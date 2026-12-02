@@ -37,3 +37,37 @@ mv /tmp/gssst-backup.sql backups/db_backup_latest.sql
 ```
 
 Database snapshots contain WordPress account data. Follow the requested backup and publishing scope when committing them.
+
+## Consolidated Academics (25 November 2026)
+
+Academics now links directly to `/academics/`, without a programme dropdown. Edit headings, programme cards, URLs, button labels, order and expandable existing sample content under **Pages → Academics** using the block editor. Old programme pages remain stored; their public URLs redirect to the corresponding section. Local timetable/calendar/curriculum examples remain labelled.
+
+The official ERP subject endpoint needs query parameters: `stuType=PG` selects postgraduate study, `splCode=GS1` selects Wireless Communications and Networks, and `curr_type=NEW` selects the new curriculum. The bare JSP does not select a course. No GSSST UG or research-degree ERP links were invented. The provided UG specialisation directory timed out during verification.
+
+Run `docker compose exec -T wordpress php < scripts/consolidate-academics.php` once to apply the content/navigation migration. It preserves original programme content and skips subsequent runs so administrator edits survive. This section supersedes the earlier dropdown-only academic navigation description.
+
+## Academic Cards and PDF reader
+
+The Academic Cards admin menu now manages the cards on `/academics/`. Add a card, edit its title/description, add any number of labelled links, choose/upload an optional PDF and set its PDF title. Publish to display it, save as draft to hide it, and use Attributes → Order to arrange it. Pages → Academics controls the page heading and introduction in the conventional editor. This supersedes the earlier block-card workflow.
+
+`inc/academic-cards.php` handles administrator permissions, validation and admin fields. `scripts/upgrade-academic-cards.php` applies the one-time content upgrade; it archives the previous copy in page metadata and preserves original programme pages. Sample programme Details and sample-resource links are removed from the overview. No official PDFs are preselected. The locally bundled Mozilla PDF.js 6.5.438 reader includes page navigation, zoom, page text for assistive technology, Close/Escape, new-tab opening and optional download. Browsers without dialog/JavaScript support follow the direct PDF link.
+
+Validate with `docker compose exec -T wordpress php < scripts/check-academic-cards.php`.
+
+## Faculty-owned research projects
+
+Faculty can use Projects → Add Project to publish a title, description, excerpt and optional image, then mark the project Ongoing or Completed. They can edit and trash their own projects; administrators can manage all projects and assign the author. Ownership is based on WordPress author ID, including REST requests. Project permissions are separate from Pages and Courses. The full project page displays the description/status and retains any optional related website link. Published project records also appear on the creator’s faculty profile.
+
+Existing saved ERP title lists remain unchanged; shared ERP entries are not automatically assigned to a guessed owner. `scripts/check-faculty-projects.php` exercises create/publish/update/complete/delete and cross-owner REST restrictions using disposable posts, without changing users or existing project content.
+
+## Research page presentation
+
+The approved Research layout uses compact topic chips, a shorter hero, and three wider project cards per desktop row (two on tablets, one on phones). Full saved titles use lighter sans-serif typography; cards show a status dot, faculty initials/name and a plain View project link. The separate research stylesheet and script are `assets/css/research.css` and `assets/js/research.js`; card markup is in `template-parts/research-projects.php`.
+
+Project search matches titles, faculty, sponsors and summaries. Ongoing/Completed filters use saved statuses. Load more reveals six projects at a time. Topics initially show 12 entries (8 on phones), with View all and the selected topic always retained. All records remain visible without JavaScript. No mockup text, invented categories or statuses were written to WordPress. `scripts/qa-research.html` can be temporarily served locally to inspect 360/390/768/1440px layouts.
+
+## News & Events carousel (27 November 2026)
+
+The homepage uses a bottom-right horizontal five-second countdown within the active pagination dot and a quiet 900ms staggered reveal with a faint passing light. Hover freezes progress and rotation; pointer leave starts a fresh countdown. Keyboard focus, the archive view, document visibility and reduced-motion settings suspend automatic changes. Category tabs, direct announcement links, pagination dots and the in-card archive remain available. Landing card hover effects are now a 1px lift, muted border/shadow and a much fainter sweep; the announcement card has no hover sweep.
+
+The one-time `scripts/refresh-landing-announcements.php` migration archives the identified test/demo records as drafts, preserving their previous content. Replacements comprise factual department updates and explicitly labelled institute events, sourced in `docs/landing-announcements-2026-11-27.md`. All posts/excerpts and carousel display counts remain editable under Landing Page → News & Events.

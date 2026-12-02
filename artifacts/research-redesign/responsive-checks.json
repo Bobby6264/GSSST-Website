@@ -1,0 +1,67 @@
+[
+  {
+    "width": 1440,
+    "documentWidth": 1425,
+    "noOverflow": true,
+    "columns": 3,
+    "titleWeight": "400",
+    "visibleProjects": 6,
+    "allProjects": 19,
+    "visibleTopics": 12,
+    "heroHeight": 143,
+    "mobileMenuExpanded": "false",
+    "headerWidth": 1425
+  },
+  {
+    "width": 360,
+    "documentWidth": 345,
+    "noOverflow": true,
+    "columns": 1,
+    "titleWeight": "400",
+    "visibleProjects": 6,
+    "allProjects": 19,
+    "visibleTopics": 8,
+    "heroHeight": 203,
+    "mobileMenuExpanded": "false",
+    "headerWidth": 345
+  },
+  {
+    "width": 360,
+    "documentWidth": 345,
+    "noOverflow": true,
+    "columns": 1,
+    "titleWeight": "400",
+    "visibleProjects": 6,
+    "allProjects": 19,
+    "visibleTopics": 8,
+    "heroHeight": 203,
+    "mobileMenuExpanded": "true",
+    "headerWidth": 345
+  },
+  {
+    "width": 390,
+    "documentWidth": 375,
+    "noOverflow": true,
+    "columns": 1,
+    "titleWeight": "400",
+    "visibleProjects": 6,
+    "allProjects": 19,
+    "visibleTopics": 8,
+    "heroHeight": 180,
+    "mobileMenuExpanded": "false",
+    "headerWidth": 375
+  },
+  {
+    "width": 768,
+    "documentWidth": 753,
+    "noOverflow": true,
+    "columns": 2,
+    "titleWeight": "400",
+    "visibleProjects": 6,
+    "allProjects": 19,
+    "visibleTopics": 12,
+    "heroHeight": 167,
+    "mobileMenuExpanded": "false",
+    "headerWidth": 753
+  }
+]

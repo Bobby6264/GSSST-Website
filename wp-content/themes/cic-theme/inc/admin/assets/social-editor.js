@@ -7,11 +7,14 @@ jQuery(function ($) {
         });
         editor.on('click', '.cic-social-remove', function () { $(this).closest('.cic-social-editor-row').remove(); });
         function defaultIcon(row) {
-            row.find('.cic-social-preview').empty().append($('<i aria-hidden="true">').attr('class', row.find('option:selected').attr('data-icon')));
+            const option = row.find('option:selected');
+            const symbol = $('<span aria-hidden="true">').addClass('cic-social-icon cic-social-icon--' + option.attr('data-brand'));
+            symbol.append($('<i>').attr('class', option.attr('data-icon')));
+            row.find('.cic-social-preview').empty().append(symbol);
         }
         editor.on('change', 'select', function () {
             const row = $(this).closest('.cic-social-editor-row');
-            if (!row.find('.cic-social-image').val()) defaultIcon(row);
+            if (!Number(row.find('.cic-social-image').val())) defaultIcon(row);
         });
         editor.on('click', '.cic-social-image-clear', function () {
             const row = $(this).closest('.cic-social-editor-row');

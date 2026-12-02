@@ -9,7 +9,6 @@
 .department-directory-body { padding-block:36px 64px; }
 .department-directory-section { margin-bottom:36px; scroll-margin-top:120px; }
 .department-directory-section h2 { font:700 28px/1.3 var(--font-heading); color:var(--text-dark); margin-bottom:20px; }
-.research-projects { margin-top:40px; }
 .academic-status { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--text-muted); }
 .department-empty { padding:24px; background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; color:var(--text-muted); }
 .department-record-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; }
@@ -22,11 +21,6 @@
 .department-record-detail, .department-record-description { font-size:14px; line-height:1.75; margin:10px 0; color:var(--text-muted); }
 .department-record-link, .department-record-copy a { color:var(--accent-blue); }
 .department-record-link { display:inline-block; margin-top:16px; font-weight:600; }
-.research-area-links { list-style:none; padding:0; margin:24px 0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
-.research-area-links a { display:flex; align-items:center; justify-content:space-between; gap:16px; height:100%; padding:18px 20px; background:var(--card-bg); border:1px solid var(--card-border); border-radius:10px; color:var(--text-dark); font-weight:600; overflow-wrap:anywhere; }
-.research-area-links a:hover, .research-area-links a[aria-current] { border-color:var(--accent-blue); color:var(--accent-blue); }
-.research-faculty-count { flex-shrink:0; border-radius:50%; padding:4px 10px; background:var(--bg-light); font-size:13px; }
-.research-faculty-count .screen-reader-text { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
 .research-faculty-heading { margin:24px 0 20px; color:var(--text-dark); }
 .programme-content { max-width:1000px; padding-block:36px 64px; color:var(--text-dark); line-height:1.8; }
 .department-content-page > .programme-content { max-width:1000px; }
@@ -47,11 +41,11 @@
 .academic-resource-search input { width:100%; padding:12px 14px; border:1px solid var(--card-border); border-radius:8px; background:var(--bg-light); color:var(--text-dark); }
 .academic-resource-results { margin:10px 0 0 !important; color:var(--text-muted); font-size:13px; }
 .academic-resource-page tr[hidden] { display:none; }
-@media(max-width:1000px) { .department-record-grid, .research-area-links { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:1000px) { .department-record-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) {
     .department-content-page > .container, .department-page-hero > .container { padding-inline:18px; }
     .department-page-hero { padding:30px 0; }
-    .department-record-grid, .research-area-links { grid-template-columns:minmax(0,1fr); }
+    .department-record-grid { grid-template-columns:minmax(0,1fr); }
     .department-record-copy { padding:20px; }
     .department-record-photo { max-width:240px; margin-inline:auto; }
 }
@@ -81,3 +75,41 @@
 .staff-directory .department-record-detail { font-size:13px; }
 @media(min-width:1440px) { .staff-directory .department-record-grid { grid-template-columns:repeat(5,minmax(0,1fr)); } }
 @media(max-width:600px) { .staff-directory-controls { padding:18px; } }
+
+/* Administrator-managed academic cards and an accessible document dialog. */
+.academics-overview .programme-content { max-width:1180px; }
+.academic-introduction { margin-bottom:30px; }
+.academics-overview .academic-programme-card { padding:28px; margin-bottom:24px; border:1px solid var(--card-border); border-radius:12px; background:var(--card-bg); scroll-margin-top:120px; box-shadow:0 4px 14px rgba(15,23,42,.05); overflow-wrap:anywhere; }
+.academics-overview .academic-programme-card h2 { margin-top:0; }
+.academic-card-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:20px; }
+.academic-card-actions .academic-card-button { display:inline-block; padding:11px 18px; border:1px solid var(--accent-blue); border-radius:8px; color:var(--accent-blue); text-decoration:none; font:500 14px/1.5 var(--font-body); }
+.academic-card-actions .academic-card-button:hover, .academic-card-actions .academic-card-button:focus-visible { background:var(--accent-blue); color:#fff; }
+.academic-pdf-open { overflow:hidden; }
+.academic-pdf-dialog { width:min(1200px,96vw); max-width:96vw; height:92vh; height:92dvh; max-height:96dvh; margin:auto; padding:0; border:1px solid var(--card-border); border-radius:12px; background:var(--card-bg); color:var(--text-dark); box-shadow:0 24px 80px #0005; }
+.academic-pdf-dialog:not([open]) { display:none; }
+.academic-pdf-dialog[open] { display:flex; flex-direction:column; }
+.academic-pdf-dialog::backdrop { background:rgba(10,24,43,.75); }
+.academic-pdf-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; padding:18px 22px; border-bottom:1px solid var(--card-border); }
+.academic-pdf-toolbar h2 { font:700 20px/1.4 var(--font-heading); margin:0; overflow-wrap:anywhere; }
+.academic-pdf-tools { display:flex; align-items:center; flex-wrap:wrap; gap:16px; font-size:14px; }
+.academic-pdf-tools a { color:var(--accent-blue); text-decoration:underline; cursor:pointer; }
+.academic-pdf-tools button { padding:8px 14px; border:1px solid var(--card-border); border-radius:6px; color:var(--text-dark); background:var(--bg-light); cursor:pointer; }
+.academic-pdf-hint { padding:10px 22px; margin:0; font:400 13px/1.5 var(--font-body); }
+.academic-pdf-controls { display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap; padding:10px 14px; border-block:1px solid var(--card-border); }
+.academic-pdf-controls button, .academic-pdf-controls select { font:inherit; color:var(--text-dark); background:var(--card-bg); padding:7px 10px; border:1px solid var(--card-border); border-radius:6px; }
+.academic-pdf-controls button { cursor:pointer; }
+.academic-pdf-controls button:disabled { opacity:.45; cursor:default; }
+.academic-pdf-status { text-align:center; font-size:14px; margin:10px; }
+.academic-pdf-status:empty { display:none; }
+.academic-pdf-pages { flex:1; min-height:0; overflow:auto; padding:16px; background:#dce1e7; text-align:center; }
+.academic-pdf-pages canvas { display:block; margin-inline:auto; background:#fff; box-shadow:0 3px 16px #0003; max-width:none; }
+.academic-pdf-controls label { white-space:nowrap; }
+.academic-pdf-dialog :focus-visible { outline:3px solid var(--accent-blue); outline-offset:3px; }
+@media(max-width:600px) {
+    .academics-overview .academic-programme-card { padding:20px; }
+    .academic-card-actions .academic-card-button { width:100%; text-align:center; }
+    .academic-pdf-dialog { width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; border-radius:0; }
+    .academic-pdf-toolbar { padding:14px; gap:10px; }
+    .academic-pdf-toolbar h2 { font-size:18px; }
+    .academic-pdf-tools { gap:14px; }
+}

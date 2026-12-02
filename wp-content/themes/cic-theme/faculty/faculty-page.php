@@ -21,10 +21,12 @@ $dir_main_desc   = get_option('cic_faculty_dir_desc', 'Meet the academics drivin
 <main id="main-content" class="faculty-page-wrapper<?php echo $single_member ? ' faculty-single-page' : ''; ?>">
 
 <?php if ($single_member) :
+    $managed_projects = cic_faculty_project_records($single_member['id']);
     $profile_sections = array();
-    foreach (array('bio' => array('profile-about', 'About'), 'research_areas' => array('profile-research', 'Research interests'), 'research_statement' => array('profile-statement', 'Research statement'), 'selected_publications' => array('profile-publications', 'Publications'), 'current_projects' => array('profile-projects', 'Current projects'), 'education' => array('profile-education', 'Education')) as $key => $section) {
+    foreach (array('bio' => array('profile-about', 'About'), 'research_areas' => array('profile-research', 'Research interests'), 'research_statement' => array('profile-statement', 'Research statement'), 'selected_publications' => array('profile-publications', 'Publications'), 'education' => array('profile-education', 'Education')) as $key => $section) {
         if (!empty($single_member[$key])) $profile_sections[] = $section;
     }
+    if ($managed_projects || $single_member['current_projects']) $profile_sections[] = array('profile-projects', 'Projects');
 ?>
     <!-- ====================================================================
          INDIVIDUAL FACULTY PROFILE VIEW
@@ -115,10 +117,10 @@ $dir_main_desc   = get_option('cic_faculty_dir_desc', 'Meet the academics drivin
                             $social_url = isset($link['url']) ? $link['url'] : '';
                             if (!$social_label || !$social_url) continue;
                         ?>
-                            <a href="<?php echo esc_url($social_url); ?>" target="_blank" rel="noopener noreferrer"><?php echo cic_social_symbol($link); ?><span><?php echo esc_html($social_label); ?></span><i class="fas fa-arrow-up-right-from-square faculty-social-external" aria-hidden="true"></i></a>
+                            <a href="<?php echo esc_url($social_url); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr($social_label . ' (opens in a new tab)'); ?>" title="<?php echo esc_attr($social_label); ?>"><?php echo cic_social_symbol($link); ?></a>
                         <?php endforeach; ?>
                         <?php if (!empty($single_member['website_url'])) : ?>
-                            <a href="<?php echo esc_url($single_member['website_url']); ?>" target="_blank" rel="noopener noreferrer"><i class="fas fa-globe" aria-hidden="true"></i><span>Personal website</span><i class="fas fa-arrow-up-right-from-square faculty-social-external" aria-hidden="true"></i></a>
+                            <a href="<?php echo esc_url($single_member['website_url']); ?>" target="_blank" rel="noopener noreferrer" aria-label="Personal website (opens in a new tab)" title="Personal website"><?php echo cic_social_symbol(array('label' => 'Website')); ?></a>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -175,11 +177,16 @@ $dir_main_desc   = get_option('cic_faculty_dir_desc', 'Meet the academics drivin
             </div>
             <?php endif; ?>
 
-            <?php if (!empty($single_member['current_projects'])) : ?>
+            <?php if ($managed_projects || !empty($single_member['current_projects'])) : ?>
             <div class="faculty-content-card" id="profile-projects">
-                <h3 class="faculty-section-title"><i class="fas fa-tasks"></i> Current projects</h3>
+                <h3 class="faculty-section-title"><i class="fas fa-tasks"></i> Projects</h3>
                 <ul class="cic-erp-list faculty-project-list">
-                    <?php foreach ($single_member['current_projects'] as $project) : ?>
+                    <?php $managed_titles = array(); foreach ($managed_projects as $record) :
+                        $managed_titles[] = strtolower(trim(preg_replace('/\s+/', ' ', $record->post_title)));
+                        $record_data = (array) get_post_meta($record->ID, 'cic_record', true); ?>
+                        <li><a href="<?php echo esc_url(get_permalink($record)); ?>"><?php echo esc_html($record->post_title); ?></a> · <?php echo ($record_data['status'] ?? 'current') === 'completed' ? 'Completed' : 'Ongoing'; ?></li>
+                    <?php endforeach; ?>
+                    <?php foreach ($single_member['current_projects'] as $project) : if (in_array(strtolower(trim(preg_replace('/\s+/', ' ', $project))), $managed_titles, true)) continue; ?>
                         <li><?php echo esc_html($project); ?></li>
                     <?php endforeach; ?>
                 </ul>

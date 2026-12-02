@@ -880,12 +880,14 @@ a.contact-value:hover {
 .faculty-page-wrapper .contact-value { color: #253d49; line-height: 1.55; font-size: 13px; overflow-wrap:anywhere; word-break:normal; }
 .faculty-social-block { margin-top: 25px; border-top: 1px solid #e9eeee; padding-top: 22px; }
 .faculty-social-block h3 { margin: 0 0 12px; color: #203946; font-size: 13px; font-weight: 800; }
-.faculty-social-links { display: flex; flex-direction: column; gap: 7px; }
+.faculty-social-links { display: flex; flex-wrap: wrap; gap: 2px; }
 .faculty-social-links a {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 9px 11px;
+    justify-content: center;
+    width: 36px;
+    min-height: 36px;
+    padding: 4px;
     border-radius: 8px;
     background: #f6f8f7;
     color: #284553;

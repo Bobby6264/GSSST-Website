@@ -128,11 +128,15 @@ function cic_research_area_faculty($area, $faculty) {
 }
 
 add_action('wp_enqueue_scripts', function () {
-    if (is_page(array('alumni', 'staff', 'laboratories', 'research')) || is_page_template('page-department-directory.php') || is_page_template('page-programme.php') || is_page_template('page-academic-resource.php')) {
+    if (is_page(array('alumni', 'staff', 'laboratories', 'research', 'academics')) || is_page_template('page-department-directory.php') || is_page_template('page-programme.php') || is_page_template('page-academic-resource.php')) {
         wp_enqueue_style('cic-department-content', get_template_directory_uri() . '/assets/css/department-content.css', array('cic-main-style'), filemtime(get_template_directory() . '/assets/css/department-content.css'));
     }
     if (is_page('staff') || (is_page_template('page-department-directory.php') && get_post_meta(get_queried_object_id(), 'cic_directory_type', true) === 'cic_staff')) {
         wp_enqueue_script('cic-staff-directory', get_template_directory_uri() . '/assets/js/staff-directory.js', array(), filemtime(get_template_directory() . '/assets/js/staff-directory.js'), true);
+    }
+    if (is_page('research') || (is_page_template('page-department-directory.php') && get_post_meta(get_queried_object_id(), 'cic_directory_type', true) === 'cic_research_area')) {
+        wp_enqueue_style('cic-research', get_template_directory_uri() . '/assets/css/research.css', array('cic-department-content'), filemtime(get_template_directory() . '/assets/css/research.css'));
+        wp_enqueue_script('cic-research', get_template_directory_uri() . '/assets/js/research.js', array(), filemtime(get_template_directory() . '/assets/js/research.js'), true);
     }
     if (is_page_template('page-academic-resource.php')) {
         wp_enqueue_script('cic-academic-resource', get_template_directory_uri() . '/assets/js/academic-resource.js', array(), filemtime(get_template_directory() . '/assets/js/academic-resource.js'), true);

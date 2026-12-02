@@ -1,0 +1,10 @@
+# Research page design choices
+
+The user rejected the table concept, heavy project titles, separate investigator column and arrow actions. The user subsequently approved a refined visual concept with compact topic chips and three wider, lightly styled project cards per row. That concept is implemented. Keep research topics compact and wrap them naturally, retain the school branding, and use moderate-weight project headings.
+
+1. Compact text cards — Microsoft Research reference: https://www.microsoft.com/en-us/research/group/enable/projects/ . Adapt to shorter two-column cards with short summaries, discreet faculty names/status, and clickable titles. No required project photography.
+2. Thumbnail stories — UCL reference: https://www.ucl.ac.uk/bartlett/research/research-projects . Adapt image-plus-text summaries into compact horizontal project blocks, with topic/status search filters and no table columns.
+3. Image gallery — MIT Media Lab reference: https://www.media.mit.edu/Research/?filter=projects . Adapt an image-led gallery into the department’s existing light palette with smaller, lighter titles. Best when genuine project images are available.
+4. Expandable project summaries — Waterloo reference: https://cs.uwaterloo.ca/current-undergraduate-students/research-opportunities/ura#projects . Use one compact project heading/status per row; expand a summary, faculty lead and a link to its full page. Best for minimal initial page height and text-heavy research.
+
+These are proposed adaptations of live references, not claims that the reference sites use the department’s exact colours or interactions. The approved refinement uses sans-serif project titles at normal weight, subtle status dots, initials/faculty names in a quiet card footer and View project links without arrows. The header remains compact. All actual titles, names, statuses and links come from saved WordPress content; the image mockup’s abbreviated titles and categories were not seeded into the database. Search, status filters, topic expansion and six-at-a-time Load more are progressive enhancements. Screenshots are under artifacts/research-design-references/.

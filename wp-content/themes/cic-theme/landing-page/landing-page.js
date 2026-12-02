@@ -217,7 +217,7 @@ document.addEventListener('DOMContentLoaded', () => {
     sync();
 });
 
-// Reveal the next announcement with a left-to-right wave every three seconds.
+// Pause while reading; leaving the card starts a fresh countdown.
 document.addEventListener('DOMContentLoaded', () => {
     const card = document.querySelector('[data-announcements]');
     if (!card) return;
@@ -226,41 +226,83 @@ document.addEventListener('DOMContentLoaded', () => {
     const panels = [...card.querySelectorAll('.announcement-panel')];
     const explore = card.querySelector('[data-announcement-explore]');
     const positions = panels.map(() => 0);
+    const duration = 5000;
+    const transitionDuration = 900;
+    card.style.setProperty('--announcement-transition-duration', `${transitionDuration}ms`);
     let category = 0;
     let listVisible = false;
-    let timer;
+    let hovered = card.matches(':hover');
+    let frame = 0;
+    let transitionTimer;
+    let transitioning = false;
+    function stop() {
+        cancelAnimationFrame(frame);
+        frame = 0;
+    }
+    function settleTransition() {
+        clearTimeout(transitionTimer);
+        transitioning = false;
+        card.classList.remove('is-changing');
+        card.querySelectorAll('.is-outgoing').forEach(slide => slide.classList.remove('is-outgoing'));
+    }
+    function blockingReason() {
+        if (listVisible) return 'list';
+        if (reducedMotion.matches) return 'reduced-motion';
+        if (document.hidden) return 'hidden';
+        if (hovered) return 'hover';
+        if (card.querySelector(':focus-visible')) return 'keyboard-focus';
+        if (panels[category].querySelectorAll('.announcement-slide').length < 2) return 'single-item';
+        return '';
+    }
+    function sync() {
+        stop();
+        const reason = blockingReason();
+        card.dataset.rotationState = reason || (transitioning ? 'transition' : 'running');
+        card.dataset.rotationEnabled = panels[category].querySelectorAll('.announcement-slide').length > 1 ? 'true' : 'false';
+        if (reason || transitioning) return;
+        card.style.setProperty('--announcement-progress', '0');
+        const started = performance.now();
+        function tick(now) {
+            if (blockingReason()) { sync(); return; }
+            const progress = Math.min(1, (now - started) / duration);
+            card.style.setProperty('--announcement-progress', String(progress));
+            if (progress >= 1) {
+                frame = 0;
+                select(positions[category] + 1);
+            } else frame = requestAnimationFrame(tick);
+        }
+        frame = requestAnimationFrame(tick);
+    }
     function select(index) {
+        stop();
+        settleTransition();
         const panel = panels[category];
         const slides = [...panel.querySelectorAll('.announcement-slide')];
-        if (!slides.length) return;
+        if (!slides.length) { sync(); return; }
         const previous = positions[category];
         const next = (index + slides.length) % slides.length;
-        card.classList.remove('is-changing');
         slides.forEach((slide, i) => {
-            slide.classList.remove('is-outgoing');
             slide.classList.toggle('is-active', i === next);
             if (i === previous && next !== previous) slide.classList.add('is-outgoing');
             slide.setAttribute('aria-hidden', String(i !== next));
             slide.inert = i !== next;
         });
-        if (previous !== next && !reducedMotion.matches) {
-            void card.offsetWidth;
-            card.classList.add('is-changing');
-        }
         positions[category] = next;
         panel.querySelectorAll('.announcement-dot').forEach((dot, i) => {
             dot.classList.toggle('is-active', i === next);
             dot.setAttribute('aria-pressed', String(i === next));
         });
-    }
-    function sync() {
-        clearInterval(timer);
-        if (listVisible || reducedMotion.matches || document.hidden) return;
-        if (panels[category].querySelectorAll('.announcement-slide').length > 1) {
-            timer = setInterval(() => select(positions[category] + 1), 3000);
-        }
+        card.style.setProperty('--announcement-progress', '0');
+        if (previous !== next && !blockingReason()) {
+            void card.offsetWidth;
+            card.classList.add('is-changing');
+            transitioning = true;
+            transitionTimer = setTimeout(() => { settleTransition(); sync(); }, transitionDuration);
+        } else settleTransition();
+        sync();
     }
     function activateTab(index) {
+        settleTransition();
         category = index;
         tabs.forEach((tab, i) => {
             tab.classList.toggle('is-active', i === index);
@@ -286,7 +328,7 @@ document.addEventListener('DOMContentLoaded', () => {
             arrow.setAttribute('aria-hidden', 'true');
             explore.append(arrow);
         }
-        card.classList.remove('is-changing');
+        settleTransition();
         sync();
     }
     explore.addEventListener('click', event => {
@@ -307,12 +349,24 @@ document.addEventListener('DOMContentLoaded', () => {
             event.preventDefault();
             activateTab(next);
             tabs[next].focus();
+            sync();
         });
     });
     panels.forEach(panel => panel.querySelectorAll('.announcement-dot').forEach(dot => {
-        dot.addEventListener('click', () => { select(Number(dot.dataset.index)); sync(); });
+        dot.addEventListener('click', () => select(Number(dot.dataset.index)));
     }));
-    reducedMotion.addEventListener('change', sync);
-    document.addEventListener('visibilitychange', sync);
+    card.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'touch') return;
+        hovered = true;
+        settleTransition();
+        sync();
+    });
+    card.addEventListener('pointerleave', () => { hovered = false; sync(); });
+    card.addEventListener('pointercancel', () => { hovered = false; sync(); });
+    card.addEventListener('focusin', () => { settleTransition(); sync(); });
+    card.addEventListener('focusout', () => requestAnimationFrame(sync));
+    card.addEventListener('keydown', () => requestAnimationFrame(sync));
+    reducedMotion.addEventListener('change', () => { settleTransition(); sync(); });
+    document.addEventListener('visibilitychange', () => { settleTransition(); sync(); });
     sync();
 });
