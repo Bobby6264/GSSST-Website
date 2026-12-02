@@ -23,6 +23,19 @@ function cic_faculty_social_icon($label) {
 function cic_social_platforms() {
     return array('Instagram', 'LinkedIn', 'Twitter', 'YouTube', 'GitHub', 'Google Scholar', 'Facebook', 'ORCID', 'Website');
 }
+
+/** Only known platforms receive a brand class; custom symbols remain attachments. */
+function cic_social_brand($label) {
+    $brand = sanitize_title((string) $label);
+    $brands = array('instagram', 'linkedin', 'twitter', 'youtube', 'github', 'google-scholar', 'facebook', 'orcid', 'website');
+    if ($brand === 'x') return 'twitter';
+    return in_array($brand, $brands, true) ? $brand : 'custom';
+}
+
+function cic_enqueue_social_styles() {
+    wp_enqueue_style('cic-social-icons', get_template_directory_uri() . '/assets/css/social-links.css', array(), filemtime(__DIR__ . '/../assets/css/social-links.css'));
+}
+add_action('wp_enqueue_scripts', 'cic_enqueue_social_styles');
 function cic_clean_social_links($input) {
     $links = array();
     foreach (is_array($input) ? $input : array() as $link) {
@@ -45,7 +58,7 @@ function cic_social_editor($name, $links) {
         </div>
         <template><?php cic_social_editor_row($name, '__INDEX__', array()); ?></template>
         <button type="button" class="button cic-social-add">Add link</button>
-        <p class="description">Choose a platform for its default icon. For another website, select Custom and choose an image as its symbol.</p>
+        <p class="description">Choose a platform for its colored default icon. For another website, select Custom and choose an image as its symbol.<?php if ($name === 'cic_department_social_links') : ?> Department links also appear at the bottom left of About the School and in the footer.<?php endif; ?></p>
     </div>
     <?php
 }
@@ -58,7 +71,7 @@ function cic_social_editor_row($name, $index, $link) {
         <span class="cic-social-preview"><?php echo cic_social_symbol(array_merge($link, array('label' => $label))); ?></span>
         <select name="<?php echo esc_attr($prefix); ?>[label]" aria-label="Platform">
             <?php foreach (array_merge(cic_social_platforms(), array('Custom')) as $platform) : ?>
-            <option data-icon="<?php echo esc_attr(cic_faculty_social_icon($platform)); ?>" <?php selected($custom ? 'Custom' : $label, $platform); ?>><?php echo esc_html($platform); ?></option>
+            <option data-icon="<?php echo esc_attr(cic_faculty_social_icon($platform)); ?>" data-brand="<?php echo esc_attr(cic_social_brand($platform)); ?>" <?php selected($custom ? 'Custom' : $label, $platform); ?>><?php echo esc_html($platform); ?></option>
             <?php endforeach; ?>
         </select>
         <input type="text" name="<?php echo esc_attr($prefix); ?>[custom_label]" value="<?php echo esc_attr($custom ? $label : ''); ?>" placeholder="Custom name" aria-label="Custom link name">
@@ -76,7 +89,8 @@ function cic_social_symbol($link) {
         $html = wp_get_attachment_image($image, 'thumbnail', false, array('class' => 'cic-social-symbol', 'alt' => ''));
         if ($html) return $html;
     }
-    return '<i class="' . esc_attr(cic_faculty_social_icon($link['label'] ?? '')) . '" aria-hidden="true"></i>';
+    $label = $link['label'] ?? '';
+    return '<span class="cic-social-icon cic-social-icon--' . esc_attr(cic_social_brand($label)) . '" aria-hidden="true"><i class="' . esc_attr(cic_faculty_social_icon($label)) . '"></i></span>';
 }
 add_action('admin_menu', function () {
     add_submenu_page('cic-landing-hero', 'Social links', 'Social Links', 'manage_options', 'cic-social-links', function () {
@@ -92,6 +106,7 @@ add_action('admin_init', function () {
 });
 add_action('admin_enqueue_scripts', function ($hook) {
     if (!in_array($hook, array('profile.php', 'user-edit.php'), true) && strpos($hook, 'cic-social-links') === false) return;
+    cic_enqueue_social_styles();
     wp_enqueue_media();
     wp_enqueue_style('font-awesome', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', array(), '6.4.0');
     wp_enqueue_script('cic-social-editor', get_template_directory_uri() . '/inc/admin/assets/social-editor.js', array('jquery'), filemtime(__DIR__ . '/admin/assets/social-editor.js'), true);

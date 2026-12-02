@@ -1,0 +1,11 @@
+{
+  "project_search_by_faculty": "5 matching saved records for Debarati",
+  "status_filter": "Completed displays 0 results and empty state with current saved data",
+  "load_more": "6 to 12 of 19 saved projects",
+  "topics": "12 initially visible on desktop, expandable to all 29; selected VLSI topic retained when collapsed",
+  "selected_topic": "VLSI Signal Processing shows matching faculty",
+  "dark_mode": "project card readability and selected-filter contrast checked",
+  "no_javascript": "all project and topic markup is rendered server-side; hidden attributes are applied only by progressive enhancement",
+  "faculty_project_permissions": "ownership, publishing, editing, completion, deletion and REST restrictions passed; completed records appear in research cards",
+  "data": "saved project titles, faculty ownership, statuses and existing destinations preserved"
+}

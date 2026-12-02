@@ -1,0 +1,32 @@
+{
+  "automaticTransition": {
+    "animations": [
+      "announcementItemReveal",
+      "announcementItemReveal",
+      "announcementItemReveal",
+      "announcementItemReveal",
+      "announcementLightSweep"
+    ],
+    "state": "running",
+    "slide": "announcement-events-2",
+    "progress": 0.51,
+    "width": 1280,
+    "overflow": false,
+    "list": false
+  },
+  "hover": {
+    "animations": [
+      "announcementItemReveal",
+      "announcementItemReveal",
+      "announcementItemReveal",
+      "announcementItemReveal",
+      "announcementLightSweep"
+    ],
+    "state": "hover",
+    "slide": "announcement-events-2",
+    "progress": 0.74,
+    "width": 1280,
+    "overflow": false,
+    "list": false
+  }
+}

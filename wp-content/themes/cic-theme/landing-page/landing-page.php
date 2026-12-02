@@ -11,6 +11,7 @@ $about_head_settings = cic_get_about_head_settings();
 $dept_settings       = cic_get_dept_settings();
 $academics_settings  = cic_get_academics_settings();
 $gallery_settings    = cic_get_gallery_settings();
+$department_links    = get_option('cic_department_social_links', array());
 
 if (!function_exists('cic_render_dept_icon')) {
     function cic_render_dept_icon($type = 'chip') {
@@ -160,10 +161,21 @@ if (!function_exists('cic_render_dept_icon')) {
                         <div class="about-body-text" <?php echo $clamp_style; ?>>
                             <?php echo wpautop(wp_kses_post($about_head_settings['about_body'])); ?>
                         </div>
-                        <?php if (!empty($about_head_settings['read_more_text'])) : ?>
-                            <a href="<?php echo esc_url($about_head_settings['read_more_url']); ?>" class="arrow-text-link"><?php echo esc_html($about_head_settings['read_more_text']); ?> <i class="fas fa-arrow-right"></i></a>
-                        <?php endif; ?>
                     </div>
+                    <?php if ($department_links || !empty($about_head_settings['read_more_text'])) : ?>
+                        <div class="about-card-actions">
+                            <?php if ($department_links) : ?>
+                                <nav class="about-social-links" aria-label="<?php esc_attr_e('School social links', 'cic-theme'); ?>">
+                                    <?php foreach ($department_links as $link) : ?>
+                                        <a href="<?php echo esc_url($link['url']); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr($link['label'] . ' (opens in a new tab)'); ?>" title="<?php echo esc_attr($link['label']); ?>"><?php echo cic_social_symbol($link); ?></a>
+                                    <?php endforeach; ?>
+                                </nav>
+                            <?php endif; ?>
+                            <?php if (!empty($about_head_settings['read_more_text'])) : ?>
+                                <a href="<?php echo esc_url($about_head_settings['read_more_url']); ?>" class="arrow-text-link"><?php echo esc_html($about_head_settings['read_more_text']); ?> <i class="fas fa-arrow-right"></i></a>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
                 </div>
                 
                 <!-- Message Section (Moved here for sticky sidebar layout) -->

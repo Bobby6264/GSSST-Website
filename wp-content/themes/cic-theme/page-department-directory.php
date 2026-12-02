@@ -17,7 +17,7 @@ if ($type === 'cic_research_area' && isset($_GET['area']) && is_scalar($_GET['ar
 }
 $groups = $type === 'cic_alumni' ? $types[$type]['fields']['category'][2] : array('all' => $types[$type]['label']);
 ?>
-<main id="main-content" class="department-content-page<?php if ($type === 'cic_staff') echo ' staff-directory'; ?>">
+<main id="main-content" class="department-content-page<?php if ($type === 'cic_staff') echo ' staff-directory'; if ($type === 'cic_research_area') echo ' research-directory'; ?>">
     <header class="department-page-hero"><div class="container">
         <a href="<?php echo esc_url(home_url('/')); ?>">Home</a>
         <?php while (have_posts()) : the_post(); ?><h1><?php the_title(); ?></h1><div class="entry-content"><?php the_content(); ?></div><?php endwhile; ?>
@@ -47,15 +47,16 @@ $groups = $type === 'cic_alumni' ? $types[$type]['fields']['category'][2] : arra
         </div>
         <?php endif; ?>
         <?php if ($type === 'cic_research_area') : ?>
-        <section class="department-directory-section" aria-labelledby="research-areas-title">
+        <section class="department-directory-section research-topics" aria-labelledby="research-areas-title">
             <h2 id="research-areas-title">Research Areas</h2><p>Select an area to meet the faculty working in it.</p>
-            <ul class="research-area-links">
+            <ul class="research-area-links" id="research-topic-list">
                 <?php foreach ($records as $area) : $members = cic_research_area_faculty($area, $faculty); ?>
                 <li><a href="<?php echo esc_url(add_query_arg('area', $area->ID, get_permalink()) . '#research-faculty'); ?>" <?php if ($selected_area && $selected_area->ID === $area->ID) echo 'aria-current="true"'; ?>>
                     <span><?php echo esc_html($area->post_title); ?></span><span class="research-faculty-count"><?php echo esc_html(count($members)); ?><span class="screen-reader-text"><?php echo count($members) === 1 ? ' faculty member' : ' faculty members'; ?></span></span>
                 </a></li>
                 <?php endforeach; ?>
             </ul>
+            <button type="button" class="research-topics-toggle" aria-expanded="false" aria-controls="research-topic-list" hidden>View all areas</button>
             <?php if (!$records) : ?><p class="department-empty">No research areas have been published yet.</p><?php endif; ?>
         </section>
         <?php if ($selected_area) : $members = cic_research_area_faculty($selected_area, $faculty); ?>
@@ -63,18 +64,20 @@ $groups = $type === 'cic_alumni' ? $types[$type]['fields']['category'][2] : arra
             <h2><?php echo esc_html($selected_area->post_title); ?></h2>
             <?php if ($selected_area->post_content) : ?><div class="entry-content"><?php echo apply_filters('the_content', $selected_area->post_content); ?></div><?php endif; ?>
             <h3 class="research-faculty-heading">Faculty working in this area</h3>
-            <div class="department-record-grid">
-                <?php foreach ($members as $member) : ?>
-                <article class="department-record-card">
-                    <?php if ($member['photo_url']) : ?><div class="department-record-photo"><img src="<?php echo esc_url($member['photo_url']); ?>" alt="<?php echo esc_attr($member['name']); ?>" loading="lazy"></div><?php endif; ?>
-                    <div class="department-record-copy"><h3><a href="<?php echo esc_url($member['profile_url']); ?>"><?php echo esc_html($member['name']); ?></a></h3>
-                        <?php if ($member['designation']) : ?><p><?php echo esc_html($member['designation']); ?></p><?php endif; ?>
-                        <p class="department-record-detail"><?php echo esc_html(implode(' · ', $member['research_areas'])); ?></p>
-                        <a class="department-record-link" href="<?php echo esc_url($member['profile_url']); ?>">View faculty profile &rarr;</a>
-                    </div>
-                </article>
+            <ul class="research-faculty-icons" aria-label="Faculty working in this research area">
+                <?php foreach ($members as $member) :
+                    $photo_url = esc_url($member['photo_url']);
+                    $name_parts = preg_split('/\s+/u', trim($member['name']), -1, PREG_SPLIT_NO_EMPTY);
+                    $initials = $name_parts ? mb_substr($name_parts[0], 0, 1) . (count($name_parts) > 1 ? mb_substr(end($name_parts), 0, 1) : '') : '';
+                ?>
+                <li><a class="research-faculty-link" href="<?php echo esc_url($member['profile_url']); ?>">
+                    <span class="research-faculty-portrait" aria-hidden="true">
+                        <?php if ($photo_url) : ?><img src="<?php echo $photo_url; ?>" alt="" width="112" height="112" loading="lazy"><?php else : ?><span><?php echo esc_html(mb_strtoupper($initials)); ?></span><?php endif; ?>
+                    </span>
+                    <span class="research-faculty-name"><?php echo esc_html($member['name']); ?></span>
+                </a></li>
                 <?php endforeach; ?>
-            </div>
+            </ul>
             <?php if (!$members) : ?><p class="department-empty">No faculty members are currently listed for this area.</p><?php endif; ?>
         </section>
         <?php endif; ?>
@@ -110,21 +113,8 @@ $groups = $type === 'cic_alumni' ? $types[$type]['fields']['category'][2] : arra
         </section>
         <?php endforeach; ?>
         <?php endif; ?>
-        <?php if ($type === 'cic_research_area') : $projects = cic_academic_projects(); ?>
-        <section id="projects" class="department-directory-section research-projects">
-            <h2>Department projects</h2>
-            <div class="department-record-grid">
-                <?php foreach ($projects as $project) : ?>
-                <article class="department-record-card"><div class="department-record-copy">
-                    <span class="academic-status"><?php echo $project['status'] === 'current' ? 'Current' : 'Completed'; ?></span>
-                    <h3><?php echo esc_html($project['title']); ?></h3>
-                    <?php foreach (array('lead', 'sponsor', 'description') as $key) : if (!empty($project[$key])) : ?><p class="department-record-detail"><?php echo esc_html($project[$key]); ?></p><?php endif; endforeach; ?>
-                    <a class="department-record-link" href="<?php echo esc_url($project['url']); ?>">Project details &rarr;</a>
-                </div></article>
-                <?php endforeach; ?>
-            </div>
-            <?php if (!$projects) : ?><p class="department-empty">No projects have been published yet.</p><?php endif; ?>
-        </section>
+        <?php if ($type === 'cic_research_area') : ?>
+        <?php get_template_part('template-parts/research-projects', null, array('projects' => cic_academic_projects())); ?>
         <div class="department-section-nav"><a href="<?php echo esc_url(home_url('/faculty/')); ?>">Faculty research &amp; publications &rarr;</a><a href="<?php echo esc_url(home_url('/laboratories/')); ?>">Laboratories &amp; facilities &rarr;</a></div>
         <?php endif; ?>
     </div>
