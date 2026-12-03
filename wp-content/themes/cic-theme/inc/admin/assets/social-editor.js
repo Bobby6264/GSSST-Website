@@ -2,10 +2,18 @@ jQuery(function ($) {
     $('.cic-social-editor').each(function () {
         const editor = $(this);
         let index = Date.now();
+        function updateEmptyState() {
+            editor.find('.cic-social-empty').prop('hidden', editor.find('.cic-social-rows > .cic-social-editor-row').length > 0);
+        }
+        updateEmptyState();
         editor.on('click', '.cic-social-add', function () {
             editor.find('.cic-social-rows').append(editor.find('template').html().replaceAll('__INDEX__', String(index++)));
+            updateEmptyState();
         });
-        editor.on('click', '.cic-social-remove', function () { $(this).closest('.cic-social-editor-row').remove(); });
+        editor.on('click', '.cic-social-remove', function () {
+            $(this).closest('.cic-social-editor-row').remove();
+            updateEmptyState();
+        });
         function defaultIcon(row) {
             const option = row.find('option:selected');
             const symbol = $('<span aria-hidden="true">').addClass('cic-social-icon cic-social-icon--' + option.attr('data-brand'));

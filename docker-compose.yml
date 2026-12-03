@@ -30,6 +30,8 @@ services:
     volumes:
       - wp_html:/var/www/html
       - ./wp-content/themes/cic-theme:/var/www/html/wp-content/themes/cic-theme
+      - ./docker/apache/privacy-logging.conf:/etc/apache2/conf-enabled/zz-privacy-logging.conf:ro
+      - ./docker/php/privacy-errors.ini:/usr/local/etc/php/conf.d/zz-privacy-errors.ini:ro
     depends_on:
       - db
       - redis

@@ -57,7 +57,14 @@ function cic_social_editor($name, $links) {
         <?php foreach ($links as $index => $link) cic_social_editor_row($name, $index, $link); ?>
         </div>
         <template><?php cic_social_editor_row($name, '__INDEX__', array()); ?></template>
-        <button type="button" class="button cic-social-add">Add link</button>
+        <?php if ($name === 'cic_department_social_links') : ?>
+            <div class="cic-social-empty" <?php if ($links) echo 'hidden'; ?>>
+                <span class="dashicons dashicons-share" aria-hidden="true"></span>
+                <h4>No social links added yet</h4>
+                <p>Add the school’s social profiles to display them on the homepage and in the footer.</p>
+            </div>
+        <?php endif; ?>
+        <button type="button" class="button cic-social-add"><span class="dashicons dashicons-plus-alt2" aria-hidden="true"></span> Add link</button>
         <p class="description">Choose a platform for its colored default icon. For another website, select Custom and choose an image as its symbol.<?php if ($name === 'cic_department_social_links') : ?> Department links also appear at the bottom left of About the School and in the footer.<?php endif; ?></p>
     </div>
     <?php
@@ -92,14 +99,25 @@ function cic_social_symbol($link) {
     $label = $link['label'] ?? '';
     return '<span class="cic-social-icon cic-social-icon--' . esc_attr(cic_social_brand($label)) . '" aria-hidden="true"><i class="' . esc_attr(cic_faculty_social_icon($label)) . '"></i></span>';
 }
+function cic_render_department_social_page() {
+    if (!current_user_can('manage_options')) return;
+    echo '<div class="wrap cic-admin-wrap cic-department-social-page">';
+    cic_admin_nav_tabs('social');
+    cic_admin_settings_notifications();
+    echo '<form action="options.php" method="post" class="cic-admin-form">';
+    settings_fields('cic_social_links');
+    echo '<div class="cic-admin-card"><div class="cic-card-header">';
+    echo '<h3><span class="dashicons dashicons-share" aria-hidden="true"></span> Department Social Links</h3>';
+    echo '<p>Manage the school’s social profiles and website links shown on the homepage and in the footer.</p></div>';
+    echo '<div class="cic-card-body">';
+    cic_social_editor('cic_department_social_links', get_option('cic_department_social_links', array()));
+    echo '</div><div class="cic-card-footer">';
+    submit_button(__('Save Social Links', 'cic-theme'), 'primary', 'submit', false);
+    echo '</div></div></form></div>';
+}
+
 add_action('admin_menu', function () {
-    add_submenu_page('cic-landing-hero', 'Social links', 'Social Links', 'manage_options', 'cic-social-links', function () {
-        echo '<div class="wrap"><h1>Department social links</h1><form action="options.php" method="post">';
-        settings_fields('cic_social_links');
-        cic_social_editor('cic_department_social_links', get_option('cic_department_social_links', array()));
-        submit_button();
-        echo '</form></div>';
-    });
+    add_submenu_page('cic-landing-hero', 'Social links', 'Social Links', 'manage_options', 'cic-social-links', 'cic_render_department_social_page');
 });
 add_action('admin_init', function () {
     register_setting('cic_social_links', 'cic_department_social_links', array('sanitize_callback' => 'cic_clean_social_links', 'default' => array()));

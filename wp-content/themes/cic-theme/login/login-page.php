@@ -211,6 +211,7 @@ $current_user    = $is_logged_in ? wp_get_current_user() : null;
                                 </span>
                                 <span class="cic-remember-label-text"><?php esc_html_e('Remember me', 'cic-theme'); ?></span>
                             </label>
+                            <a href="<?php echo esc_url(cic_recovery_url()); ?>" class="cic-forgot-password">Forgot password?</a>
                         </div>
 
                         <!-- Submit Button -->
@@ -241,6 +242,10 @@ $current_user    = $is_logged_in ? wp_get_current_user() : null;
         </div>
     </div>
 </main>
+
+<?php if (isset($_GET['password_reset']) && $_GET['password_reset'] === '1') : ?>
+<script>document.addEventListener('DOMContentLoaded',function(){window.alert('Password updated — sign in.');window.history.replaceState(null,'',<?php echo wp_json_encode(home_url('/login/')); ?>);});</script>
+<?php endif; ?>
 
 <?php
 get_footer();

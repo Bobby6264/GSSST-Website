@@ -182,13 +182,13 @@ function cic_is_code_page($post) {
 
     // Slugs reserved for JS code pages
     $slug = $post_obj->post_name;
-    if (in_array($slug, array('landing-page', 'login', 'faculty'), true)) {
+    if (in_array($slug, array('landing-page', 'login', 'faculty', 'forgot-password', 'reset-password'), true)) {
         return true;
     }
 
     // Templates designated for code pages
     $template = get_post_meta($post_obj->ID, '_wp_page_template', true);
-    if (in_array($template, array('landing-page/landing-page.php', 'login/login-page.php', 'page-login.php', 'faculty/faculty-page.php', 'page-faculty.php'), true)) {
+    if (in_array($template, array('landing-page/landing-page.php', 'login/login-page.php', 'page-login.php', 'faculty/faculty-page.php', 'page-faculty.php', 'page-password-recovery.php'), true)) {
         return true;
     }
 
