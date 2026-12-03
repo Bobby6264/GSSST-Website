@@ -5,7 +5,9 @@ require_once __DIR__ . '/recovery-mail.php';
 require_once __DIR__ . '/admin/mail-settings.php';
 
 function cic_recovery_url($reset = false) {
-    return home_url($reset ? '/reset-password/' : '/forgot-password/');
+    $slug = $reset ? 'reset-password' : 'forgot-password';
+    $page = get_page_by_path($slug, OBJECT, array('page'));
+    return $page ? get_permalink($page) : home_url('/' . $slug . '/');
 }
 
 /** A database advisory lock serializes limits and single-use key consumption. */

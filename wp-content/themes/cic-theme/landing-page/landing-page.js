@@ -336,10 +336,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const previous = positions[category];
         const next = (index + slides.length) % slides.length;
         slides.forEach((slide, i) => {
-            slide.classList.toggle('is-active', i === next);
-            if (i === previous && next !== previous) slide.classList.add('is-outgoing');
-            slide.setAttribute('aria-hidden', String(i !== next));
-            slide.inert = i !== next;
+            const visible = i === next || i === (next + 1) % slides.length;
+            const wasVisible = i === previous || i === (previous + 1) % slides.length;
+            slide.classList.toggle('is-active', visible);
+            slide.dataset.pairPosition = i === next ? 'first' : 'second';
+            if (wasVisible && !visible) slide.classList.add('is-outgoing');
+            slide.setAttribute('aria-hidden', String(!visible));
+            slide.inert = !visible;
         });
         positions[category] = next;
         panel.querySelectorAll('.announcement-dot').forEach((dot, i) => {

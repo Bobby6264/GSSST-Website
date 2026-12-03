@@ -139,7 +139,7 @@ if (!function_exists('cic_render_dept_icon')) {
                         <?php endif; ?>
                         
                         <div class="details-card-box">
-                            <?php 
+                            <?php
                             if (!empty($about_head_settings['details_table'])) :
                                 foreach ($about_head_settings['details_table'] as $d_row) :
                             ?>
@@ -147,7 +147,7 @@ if (!function_exists('cic_render_dept_icon')) {
                                     <span class="details-label"><?php echo esc_html($d_row['label']); ?></span>
                                     <span class="details-value"><?php echo esc_html($d_row['value']); ?></span>
                                 </div>
-                            <?php 
+                            <?php
                                 endforeach;
                             endif; 
                             ?>
@@ -180,6 +180,7 @@ if (!function_exists('cic_render_dept_icon')) {
                 
                 <!-- Message Section (Moved here for sticky sidebar layout) -->
                 <div class="head-message-card landing-motion-card" id="head">
+                    <?php $head_role_parts = array_map('trim', explode(',', $about_head_settings['head_role'], 2)); ?>
                     <div class="head-message-content">
                         <?php if (!empty($about_head_settings['head_tagline'])) : ?>
                             <span class="head-gold-tag"><?php echo esc_html($about_head_settings['head_tagline']); ?></span>
@@ -191,25 +192,25 @@ if (!function_exists('cic_render_dept_icon')) {
                         <?php if ((int) $about_head_settings['head_visible_lines'] > 0) : ?>
                             <button type="button" class="arrow-text-link about-text-toggle head-text-toggle" aria-expanded="false" aria-controls="head-message-text" data-more-label="<?php echo esc_attr($about_head_settings['head_read_more_text'] ?: 'Read more'); ?>" data-less-label="<?php esc_attr_e('Show less', 'cic-theme'); ?>" hidden><span><?php echo esc_html($about_head_settings['head_read_more_text'] ?: 'Read more'); ?></span> <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
                         <?php endif; ?>
-                        <div class="head-card-divider"></div>
-                        <div class="head-author-row">
-                            <div class="head-author-info">
-                                <h4 class="head-author-name"><?php echo esc_html($about_head_settings['head_name']); ?></h4>
-                                <p class="head-author-role"><?php echo esc_html($about_head_settings['head_role']); ?></p>
-                                <?php if (!empty($about_head_settings['head_email'])) : ?>
-                                    <div class="head-author-email">
-                                        <i class="far fa-envelope"></i> <a href="mailto:<?php echo esc_attr($about_head_settings['head_email']); ?>"><?php echo esc_html($about_head_settings['head_email']); ?></a>
-                                    </div>
-                                <?php endif; ?>
-                            </div>
-                        </div>
                     </div>
                     <div class="head-message-photo">
                         <div class="head-photo-frame">
-                            <?php 
+                            <?php
                             $head_photo = !empty($about_head_settings['head_photo_url']) ? $about_head_settings['head_photo_url'] : '';
                             ?>
                             <?php if ($head_photo) : ?><img src="<?php echo esc_url($head_photo); ?>" alt="<?php echo esc_attr($about_head_settings['head_name']); ?>"><?php endif; ?>
+                        </div>
+                        <div class="head-author-row">
+                            <div class="head-author-info">
+                                <h4 class="head-author-name"><?php echo esc_html($about_head_settings['head_name']); ?></h4>
+                                <p class="head-author-role"><?php echo esc_html($head_role_parts[0] ?? $about_head_settings['head_role']); ?></p>
+                                <?php if (!empty($head_role_parts[1])) : ?><p class="head-author-department"><?php echo esc_html($head_role_parts[1]); ?></p><?php endif; ?>
+                                <?php if (!empty($about_head_settings['head_email'])) : ?>
+                                    <div class="head-author-email">
+                                        <i class="far fa-envelope" aria-hidden="true"></i> <a href="mailto:<?php echo esc_attr($about_head_settings['head_email']); ?>"><?php echo esc_html($about_head_settings['head_email']); ?></a>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -237,23 +238,22 @@ if (!function_exists('cic_render_dept_icon')) {
                         <div class="announcement-layout">
                             <div class="announcement-detail">
                                 <?php foreach ($items as $index => $item) : ?>
-                                <article class="announcement-slide<?php if (!$index) echo ' is-active'; ?>" id="announcement-<?php echo esc_attr($category . '-' . $index); ?>" aria-hidden="<?php echo $index ? 'true' : 'false'; ?>" <?php if ($index) echo 'inert'; ?>>
+                                <article class="announcement-slide<?php if ($index < 2) echo ' is-active'; ?>" data-pair-position="<?php echo $index === 0 ? 'first' : 'second'; ?>" id="announcement-<?php echo esc_attr($category . '-' . $index); ?>" aria-hidden="<?php echo $index < 2 ? 'false' : 'true'; ?>" <?php if ($index >= 2) echo 'inert'; ?>>
                                     <div class="announcement-meta">
                                         <time class="announcement-date" datetime="<?php echo esc_attr(get_the_date('c', $item)); ?>"><strong><?php echo esc_html(get_the_date('d', $item)); ?></strong><span><?php echo esc_html(get_the_date('M Y', $item)); ?></span></time>
-                                        <span class="announcement-type"><?php echo esc_html($label); ?></span>
                                         <span class="announcement-published">Published <?php echo esc_html(get_the_date('j M Y', $item)); ?></span>
                                     </div>
                                     <h3><a href="<?php echo esc_url(get_permalink($item)); ?>"><?php echo esc_html(get_the_title($item)); ?></a></h3>
-                                    <p class="announcement-summary"><?php echo esc_html(wp_trim_words(wp_strip_all_tags(get_the_excerpt($item)), 48)); ?></p>
+                                    <p class="announcement-summary"><?php echo esc_html(wp_trim_words(wp_strip_all_tags(get_the_excerpt($item)), 24)); ?></p>
                                     <a class="announcement-read" href="<?php echo esc_url(get_permalink($item)); ?>">Read announcement <span aria-hidden="true">→</span></a>
                                 </article>
                                 <?php endforeach; ?>
                             </div>
                         </div>
                         <div class="announcement-controls">
-                            <div class="announcement-dots" role="group" aria-label="Choose <?php echo esc_attr(strtolower($label)); ?> announcement">
+                            <div class="announcement-dots" role="group" aria-label="Choose <?php echo esc_attr(strtolower($label)); ?> pair">
                                 <?php foreach ($items as $index => $item) : ?>
-                                <button type="button" class="announcement-dot<?php if (!$index) echo ' is-active'; ?>" data-index="<?php echo esc_attr($index); ?>" aria-label="<?php echo esc_attr(get_the_title($item)); ?>" aria-controls="announcement-<?php echo esc_attr($category . '-' . $index); ?>" aria-pressed="<?php echo $index ? 'false' : 'true'; ?>"></button>
+                                <button type="button" class="announcement-dot<?php if ($index === 0) echo ' is-active'; ?>" data-index="<?php echo esc_attr($index); ?>" aria-label="Start with <?php echo esc_attr(get_the_title($item)); ?>" aria-controls="announcement-<?php echo esc_attr($category . '-' . $index); ?>" aria-pressed="<?php echo $index === 0 ? 'true' : 'false'; ?>"></button>
                                 <?php endforeach; ?>
                             </div>
                         </div>

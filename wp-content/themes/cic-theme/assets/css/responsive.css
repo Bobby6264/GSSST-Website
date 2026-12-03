@@ -9,14 +9,25 @@ a:focus-visible, button:focus-visible { outline:3px solid #ad814f; outline-offse
 .entry-content table { display:block; max-width:100%; overflow-x:auto; }
 .entry-content iframe { max-width:100%; }
 .cic-social-symbol { width:20px; height:20px; object-fit:contain; flex-shrink:0; }
-.department-social-links { display:flex; flex-wrap:wrap; gap:10px; padding-bottom:25px; }
-.department-social-links a { display:inline-flex; align-items:center; gap:8px; border:1px solid currentColor; padding:8px 12px; border-radius:8px; font-size:13px; }
+.department-social-links { display:flex; flex-wrap:wrap; gap:8px; padding:0; margin-top:16px; }
+.department-social-links a { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border:1px solid rgba(148,163,184,.26); border-radius:50%; color:var(--footer-text); }
+.department-social-links a:hover { color:var(--footer-title); border-color:currentColor; }
+.department-social-links .cic-social-icon { font-size:12px; }
 @media(max-width:1024px) {
     .news-column { position:static; }
 }
 @media(max-width:768px) {
     .container { width:100%; max-width:100%; padding-inline:18px; }
     .site-desktop-wrapper { width:100%; max-width:100%; }
+    .department-social-links { margin-left: 0; padding-bottom: 0; }
+    .footer-brand-logos { min-height: 78px; gap: 14px; margin-bottom: 14px; }
+    .footer-brand-logo img { height: 68px; }
+    .footer-brand-logo:last-child img { height: 58px; }
+    .footer-logo-divider { height: 42px; }
+    .footer-brand-title { font-size: 20px; }
+    .footer-contact-column { grid-column: 1 / -1; }
+    .footer-bottom-row { align-items: flex-start !important; text-align: left !important; }
+    .footer-legal-links { justify-content: flex-start !important; }
     .top-bar .container { gap:8px !important; }
     .top-bar .logo { flex:1; min-width:0; }
     .top-bar .logo-link { gap:6px !important; min-width:0; }
@@ -35,6 +46,7 @@ a:focus-visible, button:focus-visible { outline:3px solid #ad814f; outline-offse
     .about-news-section .container, .departments-section .container, .academics-section .container { width:100% !important; max-width:100% !important; padding-inline:18px !important; }
     .notices-track-container { min-width:0; }
     .about-news-grid, .about-school-card, .head-message-card, .academics-grid, .footer-columns-grid { grid-template-columns:minmax(0,1fr) !important; }
+    .footer-brand-column, .footer-contact-column, .footer-map-column { grid-column: 1; }
     .about-school-card, .head-message-card { padding:22px 18px; gap:20px; }
     .about-column, .about-card-right, .head-message-content, .news-item-content { min-width:0; }
     .head-message-photo { order:-1; justify-self:center; }
