@@ -438,6 +438,23 @@ body.dark-mode #main-content {
     margin-bottom: 0;
 }
 
+.about-body-text.is-collapsed,
+.head-body-text.is-collapsed {
+    max-height: var(--about-preview-height);
+    overflow: hidden;
+}
+
+.about-text-toggle {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+}
+
+.about-text-toggle[hidden] { display: none; }
+
 .about-body-text p {
     margin-bottom: 14px;
 }

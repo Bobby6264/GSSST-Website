@@ -86,15 +86,9 @@ function cic_register_admin_menus() {
         'cic_render_gallery_page'
     );
 
-    // Submenu: Header & Footer
-    add_submenu_page(
-        'cic-landing-hero',
-        __('Header & Footer Settings', 'cic-theme'),
-        __('Header & Footer', 'cic-theme'),
-        $capability,
-        'cic-header-footer',
-        'cic_render_header_footer_page'
-    );
+    // Header and footer keep separate forms and their existing saved options.
+    add_submenu_page('cic-landing-hero', __('Header Settings', 'cic-theme'), __('Header', 'cic-theme'), $capability, 'cic-header', 'cic_render_header_page');
+    add_submenu_page('cic-landing-hero', __('Footer Settings', 'cic-theme'), __('Footer', 'cic-theme'), $capability, 'cic-footer', 'cic_render_footer_page');
 
     // Top Level Menu: Faculty Page
     add_menu_page(
@@ -113,6 +107,9 @@ add_action('admin_menu', 'cic_register_admin_menus');
  * Enqueue Admin Assets (Media uploader, scripts, styles)
  */
 function cic_admin_enqueue_assets($hook) {
+    // Apply shared sizing only inside the authenticated WordPress administration.
+    wp_enqueue_style('cic-admin-layout', get_template_directory_uri() . '/inc/admin/assets/admin-layout.css', array(), filemtime(__DIR__ . '/assets/admin-layout.css'));
+    wp_enqueue_script('cic-admin-layout', get_template_directory_uri() . '/inc/admin/assets/admin-layout.js', array(), filemtime(__DIR__ . '/assets/admin-layout.js'), true);
     // Only load on our theme settings pages
     if (strpos($hook, 'cic-') === false) {
         return;
@@ -312,6 +309,8 @@ function cic_get_about_head_settings() {
         'head_tagline'       => '— MESSAGE FROM THE HEAD',
         'head_title'         => 'Welcome to the <em>G.S. Sanyal School of Telecommunication</em>',
         'head_message'       => '',
+        'head_visible_lines' => 0,
+        'head_read_more_text' => 'Read more',
         'head_name'          => '',
         'head_role'          => '',
         'head_email'         => '',
@@ -623,6 +622,8 @@ function cic_sanitize_about_head_settings($input) {
     $clean['head_tagline'] = isset($input['head_tagline']) ? sanitize_text_field($input['head_tagline']) : '';
     $clean['head_title'] = isset($input['head_title']) ? wp_kses_post($input['head_title']) : '';
     $clean['head_message'] = isset($input['head_message']) ? wp_kses_post($input['head_message']) : '';
+    $clean['head_visible_lines'] = isset($input['head_visible_lines']) ? max(0, (int) $input['head_visible_lines']) : 0;
+    $clean['head_read_more_text'] = isset($input['head_read_more_text']) ? sanitize_text_field($input['head_read_more_text']) : 'Read more';
     $clean['head_name'] = isset($input['head_name']) ? sanitize_text_field($input['head_name']) : '';
     $clean['head_role'] = isset($input['head_role']) ? sanitize_text_field($input['head_role']) : '';
     $clean['head_email'] = isset($input['head_email']) ? sanitize_email($input['head_email']) : '';
@@ -715,3 +716,22 @@ function cic_sanitize_gallery_settings($input) {
     return $clean;
 }
 
+
+// Keep the sidebar in the same order as the settings tabs, including Social Links.
+add_action('admin_menu', function () {
+    global $submenu;
+    $parent = 'cic-landing-hero';
+    if (empty($submenu[$parent])) { return; }
+    $order = array_flip(array('cic-landing-hero', 'cic-landing-news', 'cic-landing-about-head', 'cic-landing-dept', 'cic-landing-academics', 'cic-social-links', 'cic-landing-gallery', 'cic-header', 'cic-footer'));
+    usort($submenu[$parent], function ($a, $b) use ($order) {
+        return ($order[$a[2]] ?? 99) <=> ($order[$b[2]] ?? 99);
+    });
+}, 100);
+
+// Preserve old bookmarks without keeping a combined settings screen.
+add_action('admin_init', function () {
+    if (isset($_GET['page']) && $_GET['page'] === 'cic-header-footer' && current_user_can('manage_options')) {
+        wp_safe_redirect(admin_url('admin.php?page=cic-header'));
+        exit;
+    }
+});

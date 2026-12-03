@@ -1,0 +1,182 @@
+<?php
+/** Email-only recovery, using WordPress reset keys and password hashing. */
+if (!defined('ABSPATH')) { exit; }
+require_once __DIR__ . '/recovery-mail.php';
+require_once __DIR__ . '/admin/mail-settings.php';
+
+function cic_recovery_url($reset = false) {
+    return home_url($reset ? '/reset-password/' : '/forgot-password/');
+}
+
+/** A database advisory lock serializes limits and single-use key consumption. */
+function cic_recovery_with_lock($name, $callback) {
+    global $wpdb;
+    $lock = 'cic-recovery-' . substr(hash('sha256', $name), 0, 45);
+    if ((string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 0)', $lock)) !== '1') {
+        return new WP_Error('busy', 'Request in progress. Try again shortly.');
+    }
+    try { return $callback(); }
+    finally { $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock)); }
+}
+
+function cic_recovery_attempt($purpose, $identity, $limit, $seconds) {
+    return cic_recovery_with_lock('rate-limits', function () use ($purpose, $identity, $limit, $seconds) {
+        $key = 'cic_recovery_' . hash_hmac('sha256', $purpose . '|' . $identity, wp_salt('nonce'));
+        $state = get_transient($key);
+        $now = time();
+        if (!is_array($state) || ($state['expires'] ?? 0) <= $now) { $state = array('count' => 0, 'expires' => $now + $seconds); }
+        if ($state['count'] >= $limit) { return new WP_Error('rate_limit', 'Too many attempts. Try again later.'); }
+        $state['count']++;
+        if (!set_transient($key, $state, max(1, $state['expires'] - $now))) {
+            return new WP_Error('rate_storage', 'Temporarily unavailable. Try again later.');
+        }
+        return true;
+    });
+}
+
+function cic_recovery_ip() {
+    // Never trust arbitrary forwarded headers supplied by a public caller.
+    return isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : 'unknown';
+}
+
+function cic_request_password_reset($raw_email) {
+    $email = is_string($raw_email) ? trim($raw_email) : '';
+    if (!is_email($email)) { return new WP_Error('email', 'Enter a valid email.'); }
+    $attempt = cic_recovery_attempt('request-ip', cic_recovery_ip(), 10, 15 * MINUTE_IN_SECONDS);
+    if (is_wp_error($attempt)) { return $attempt; }
+    $user = get_user_by('email', $email);
+    // Explicit missing-account feedback requested by the site owner.
+    if (!$user) { return new WP_Error('unknown_email', 'Email not registered.'); }
+    $sender = cic_recovery_sender();
+    if (is_wp_error($sender)) { return $sender; }
+    return cic_recovery_with_lock('account-' . $user->ID, function () use ($user, $email) {
+        $user = get_userdata($user->ID);
+        if (!$user || strcasecmp($user->user_email, $email) !== 0) {
+            return new WP_Error('unknown_email', 'Email not registered.');
+        }
+        $cooldown = 'cic_recovery_cooldown_' . $user->ID;
+        if (get_transient($cooldown)) { return new WP_Error('cooldown', 'Please wait 2 minutes before retrying.'); }
+        $attempt = cic_recovery_attempt('request-account', (string) $user->ID, 3, HOUR_IN_SECONDS);
+        if (is_wp_error($attempt)) { return $attempt; }
+        if (!set_transient($cooldown, 1, 2 * MINUTE_IN_SECONDS)) {
+            return new WP_Error('rate_storage', 'Temporarily unavailable. Try again later.');
+        }
+        $previous = get_userdata($user->ID)->user_activation_key;
+        $key = get_password_reset_key($user);
+        if (is_wp_error($key)) { return new WP_Error('reset_denied', 'Contact the admin to reset your password.'); }
+        $stored = get_userdata($user->ID)->user_activation_key;
+        $url = add_query_arg(array('key' => $key, 'login' => $user->user_login), cic_recovery_url(true));
+        $name = wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES);
+        $body = "A password reset was requested for your account at $name.\n\nOpen this link to choose a new password:\n$url\n\nThis link expires in 30 minutes and can be used once.\nIf you did not request this, you can ignore this email. Your password has not changed.\n";
+        $result = cic_recovery_send_mail($user->user_email, $name . ' — Reset your password', $body);
+        if (is_wp_error($result)) {
+            global $wpdb;
+            // A failed delivery must not invalidate an older, previously delivered key.
+            $wpdb->update($wpdb->users, array('user_activation_key' => $previous), array('ID' => $user->ID, 'user_activation_key' => $stored));
+            clean_user_cache($user->ID);
+        }
+        return $result;
+    });
+}
+
+add_filter('password_reset_expiration', function () { return 30 * MINUTE_IN_SECONDS; });
+
+function cic_recovery_validate_key($key, $login) {
+    if (!is_string($key) || strlen($key) !== 20 || !ctype_alnum($key) || !is_string($login) || $login === '' || strlen($login) > 240 || preg_match('/[\x00-\x1F\x7F]/', $login)) {
+        return new WP_Error('invalid_link', 'Link invalid or expired. Request a new one.');
+    }
+    return check_password_reset_key($key, $login);
+}
+
+// A link issued to a former email address must not recover the updated account.
+add_action('profile_update', function ($id, $old_user) {
+    $user = get_userdata($id);
+    if ($user && strcasecmp($user->user_email, $old_user->user_email) !== 0) {
+        global $wpdb;
+        $wpdb->update($wpdb->users, array('user_activation_key' => ''), array('ID' => $id));
+        clean_user_cache($id);
+    }
+}, 10, 2);
+
+function cic_complete_password_reset($key, $login, $password, $confirm) {
+    $attempt = cic_recovery_attempt('reset-ip', cic_recovery_ip(), 20, 15 * MINUTE_IN_SECONDS);
+    if (is_wp_error($attempt)) { return $attempt; }
+    if (!is_string($key) || !is_string($login) || !is_string($password) || !is_string($confirm)) {
+        return new WP_Error('invalid_request', 'Invalid reset request.');
+    }
+    $user = cic_recovery_validate_key($key, $login);
+    if (is_wp_error($user)) { return new WP_Error('invalid_link', 'Link invalid or expired. Request a new one.'); }
+    return cic_recovery_with_lock('account-' . $user->ID, function () use ($key, $login, $password, $confirm) {
+        $user = cic_recovery_validate_key($key, $login);
+        if (is_wp_error($user)) { return new WP_Error('invalid_link', 'Link invalid or expired. Request a new one.'); }
+        if ($password !== $confirm) { return new WP_Error('mismatch', 'Passwords do not match.'); }
+        $length = function_exists('mb_strlen') ? mb_strlen($password) : strlen($password);
+        if ($length < 12 || $length > 256 || !preg_match('/\S/u', $password) || trim($password) !== $password) {
+            return new WP_Error('password', 'Use 12–256 characters; no leading/trailing spaces.');
+        }
+        $errors = new WP_Error();
+        do_action('validate_password_reset', $errors, $user);
+        if ($errors->has_errors()) { return new WP_Error('password', 'Password not accepted. Choose another.'); }
+        reset_password($user, $password);
+        WP_Session_Tokens::get_instance($user->ID)->destroy_all();
+        return true;
+    });
+}
+
+function cic_recovery_cookie($value = '') {
+    $path = wp_parse_url(cic_recovery_url(true), PHP_URL_PATH);
+    setcookie('cic_password_reset', $value, array('expires' => $value === '' ? time() - HOUR_IN_SECONDS : time() + 30 * MINUTE_IN_SECONDS, 'path' => $path, 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax'));
+}
+
+function cic_recovery_credentials() {
+    $value = isset($_COOKIE['cic_password_reset']) && is_string($_COOKIE['cic_password_reset']) ? wp_unslash($_COOKIE['cic_password_reset']) : '';
+    if (strlen($value) > 2048) { return array('key' => '', 'login' => ''); }
+    $decoded = json_decode((string) base64_decode($value, true), true);
+    return is_array($decoded) && is_string($decoded['key'] ?? null) && is_string($decoded['login'] ?? null) ? $decoded : array('key' => '', 'login' => '');
+}
+
+add_action('template_redirect', function () {
+    if (!is_page(array('forgot-password', 'reset-password'))) { return; }
+    nocache_headers();
+    header('Referrer-Policy: no-referrer');
+    header('X-Robots-Tag: noindex, nofollow');
+    if (!is_page('reset-password')) { return; }
+    if (isset($_GET['key']) || isset($_GET['login'])) {
+        $key = isset($_GET['key']) && is_string($_GET['key']) ? wp_unslash($_GET['key']) : '';
+        $login = isset($_GET['login']) && is_string($_GET['login']) ? wp_unslash($_GET['login']) : '';
+        $user = cic_recovery_validate_key($key, $login);
+        if (is_wp_error($user)) {
+            cic_recovery_cookie();
+            wp_safe_redirect(add_query_arg('invalid', '1', cic_recovery_url(true)));
+        } else {
+            cic_recovery_cookie(base64_encode(wp_json_encode(array('key' => $key, 'login' => $login))));
+            wp_safe_redirect(cic_recovery_url(true));
+        }
+        exit;
+    }
+}, 1);
+
+// Existing WordPress entry points must not bypass the email-only request limits.
+add_filter('lostpassword_url', function () { return cic_recovery_url(); });
+add_action('login_init', function () {
+    $action = isset($_REQUEST['action']) && is_string($_REQUEST['action']) ? sanitize_key($_REQUEST['action']) : '';
+    if (in_array($action, array('lostpassword', 'retrievepassword'), true)) {
+        wp_safe_redirect(cic_recovery_url());
+        exit;
+    }
+    if (in_array($action, array('rp', 'resetpass'), true)) {
+        $url = cic_recovery_url(true);
+        if (isset($_GET['key'], $_GET['login']) && is_string($_GET['key']) && is_string($_GET['login'])) {
+            $url = add_query_arg(array('key' => wp_unslash($_GET['key']), 'login' => wp_unslash($_GET['login'])), $url);
+        }
+        wp_safe_redirect($url);
+        exit;
+    }
+}, 1);
+
+add_action('wp_enqueue_scripts', function () {
+    if (is_page(array('forgot-password', 'reset-password'))) {
+        wp_enqueue_style('cic-recovery-login', get_template_directory_uri() . '/login/login-page.css', array('cic-main-style'), filemtime(get_template_directory() . '/login/login-page.css'));
+        wp_enqueue_style('cic-recovery', get_template_directory_uri() . '/login/password-recovery.css', array('cic-recovery-login'), filemtime(get_template_directory() . '/login/password-recovery.css'));
+    }
+});

@@ -70,6 +70,7 @@ require_once get_template_directory() . '/inc/admin/admin-pages-manager.php';
 
 // Include Authentication & Role Handler
 require_once get_template_directory() . '/inc/auth.php';
+require_once get_template_directory() . '/inc/password-recovery.php';
 
 // Include Faculty Manager & Data Helper
 require_once get_template_directory() . '/inc/faculty.php';

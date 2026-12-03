@@ -7,6 +7,37 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+/** Render independent table pages without changing homepage display counts. */
+function cic_admin_table_pagination($query, $current, $parameter) {
+    $total = max(1, (int) $query->max_num_pages);
+    $current = min($total, max(1, (int) $current));
+    echo '<nav class="cic-table-pagination" aria-label="' . esc_attr($parameter === 'events_page' ? __('Events pages', 'cic-theme') : __('News pages', 'cic-theme')) . '">';
+    echo '<a class="prev page-numbers" href="' . esc_url(add_query_arg($parameter, max(1, $current - 1))) . '">' . esc_html__('Previous', 'cic-theme') . '</a>';
+    if ($total === 1) {
+        echo '<span class="page-numbers current" aria-current="page">1</span>';
+    }
+    echo wp_kses_post(paginate_links(array(
+        'base' => add_query_arg($parameter, '%#%'),
+        'format' => '',
+        'current' => $current,
+        'total' => $total,
+        'prev_next' => false,
+    )));
+    echo '<a class="next page-numbers" href="' . esc_url(add_query_arg($parameter, min($total, $current + 1))) . '">' . esc_html__('Next', 'cic-theme') . '</a>';
+    echo '</nav>';
+}
+
+/** Deliver settings results as data for the native browser notification. */
+function cic_admin_settings_notifications() {
+    $messages = array();
+    foreach (get_settings_errors() as $error) {
+        $messages[] = html_entity_decode(wp_strip_all_tags($error['message']), ENT_QUOTES, get_bloginfo('charset'));
+    }
+    if ($messages) {
+        echo '<script type="application/json" class="cic-admin-notification">' . wp_json_encode($messages, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '</script>';
+    }
+}
+
 /**
  * Common Admin Navigation Tabs Bar
  */
@@ -19,7 +50,8 @@ function cic_admin_nav_tabs($active_tab = 'hero') {
         'academics'      => array('title' => __('Academics & Resources', 'cic-theme'), 'url' => admin_url('admin.php?page=cic-landing-academics'), 'icon' => 'dashicons-welcome-learn-more'),
         'social' => array('title' => 'Social Links', 'url' => admin_url('admin.php?page=cic-social-links'), 'icon' => 'dashicons-share'),
         'gallery'        => array('title' => __('Gallery', 'cic-theme'), 'url' => admin_url('admin.php?page=cic-landing-gallery'), 'icon' => 'dashicons-format-gallery'),
-        'header-footer'  => array('title' => __('Header & Footer', 'cic-theme'), 'url' => admin_url('admin.php?page=cic-header-footer'), 'icon' => 'dashicons-layout'),
+        'header' => array('title' => __('Header', 'cic-theme'), 'url' => admin_url('admin.php?page=cic-header'), 'icon' => 'dashicons-heading'),
+        'footer' => array('title' => __('Footer', 'cic-theme'), 'url' => admin_url('admin.php?page=cic-footer'), 'icon' => 'dashicons-editor-kitchensink'),
     );
     ?>
     <div class="cic-admin-header-bar">
@@ -51,7 +83,7 @@ function cic_render_hero_page() {
     <div class="wrap cic-admin-wrap">
         <?php cic_admin_nav_tabs('hero'); ?>
 
-        <?php settings_errors(); ?>
+        <?php cic_admin_settings_notifications(); ?>
 
         <form method="post" action="options.php" class="cic-admin-form">
             <?php
@@ -160,7 +192,7 @@ function cic_render_news_page() {
     <div class="wrap cic-admin-wrap">
         <?php cic_admin_nav_tabs('news'); ?>
 
-        <?php settings_errors(); ?>
+        <?php cic_admin_settings_notifications(); ?>
 
         <form method="post" action="options.php" class="cic-admin-form">
             <?php
@@ -204,14 +236,15 @@ function cic_render_news_page() {
             <div class="cic-admin-card">
                 <div class="cic-card-header cic-header-between">
                     <div>
-                        <h3><span class="dashicons dashicons-calendar-alt"></span> <?php esc_html_e('Events Management', 'cic-theme'); ?></h3>
+                        <h3><span class="dashicons dashicons-calendar-alt"></span> <?php esc_html_e('Events Management', 'cic-theme'); ?> <a class="cic-management-view-all" href="<?php echo esc_url(admin_url('edit.php?post_type=event')); ?>"><?php esc_html_e('View all Events →', 'cic-theme'); ?></a></h3>
                         <p><?php esc_html_e('Manage events linked directly to detailed single event pages.', 'cic-theme'); ?></p>
                     </div>
                     <a href="<?php echo esc_url(admin_url('post-new.php?post_type=event')); ?>" class="button button-primary"><span class="dashicons dashicons-plus"></span> <?php esc_html_e('Add New Event', 'cic-theme'); ?></a>
                 </div>
                 <div class="cic-card-body cic-no-padding">
                     <?php
-                    $events_query = new WP_Query(array('post_type' => 'event', 'posts_per_page' => 5));
+                    $events_page = isset($_GET['events_page']) ? max(1, absint($_GET['events_page'])) : 1;
+                    $events_query = new WP_Query(array('post_type' => 'event', 'post_status' => array('publish', 'draft', 'pending', 'future', 'private'), 'posts_per_page' => 25, 'paged' => $events_page, 'orderby' => array('date' => 'DESC', 'ID' => 'DESC')));
                     if ($events_query->have_posts()) :
                     ?>
                         <table class="widefat striped">
@@ -219,7 +252,7 @@ function cic_render_news_page() {
                                 <tr>
                                     <th><?php esc_html_e('Title', 'cic-theme'); ?></th>
                                     <th style="width: 100px;"><?php esc_html_e('Date', 'cic-theme'); ?></th>
-                                    <th style="width: 120px;"><?php esc_html_e('Actions', 'cic-theme'); ?></th>
+                                    <th class="cic-actions-heading"><?php esc_html_e('Actions', 'cic-theme'); ?></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -227,7 +260,7 @@ function cic_render_news_page() {
                                     <tr>
                                         <td><strong><a href="<?php echo esc_url(get_edit_post_link()); ?>"><?php the_title(); ?></a></strong></td>
                                         <td><?php echo get_the_date('M j, Y'); ?></td>
-                                        <td>
+                                        <td class="cic-row-actions">
                                             <a href="<?php echo esc_url(get_edit_post_link()); ?>" class="button button-small" title="Edit Event"><span class="dashicons dashicons-edit"></span></a>
                                             <a href="<?php echo esc_url(get_permalink()); ?>" target="_blank" class="button button-small" title="View Event"><span class="dashicons dashicons-visibility"></span></a>
                                             <a href="<?php echo esc_url(get_delete_post_link()); ?>" class="button button-small text-danger" onclick="return confirm('Are you sure you want to delete this event?');" title="Delete"><span class="dashicons dashicons-trash"></span></a>
@@ -236,9 +269,7 @@ function cic_render_news_page() {
                                 <?php endwhile; wp_reset_postdata(); ?>
                             </tbody>
                         </table>
-                        <div class="cic-card-footer-link">
-                            <a href="<?php echo esc_url(admin_url('edit.php?post_type=event')); ?>"><?php esc_html_e('View all Events →', 'cic-theme'); ?></a>
-                        </div>
+                        <?php cic_admin_table_pagination($events_query, $events_page, 'events_page'); ?>
                     <?php else : ?>
                         <div class="cic-empty-state">
                             <p><?php esc_html_e('No events published yet. Fallback demo events are currently being displayed on the homepage.', 'cic-theme'); ?></p>
@@ -252,14 +283,15 @@ function cic_render_news_page() {
             <div class="cic-admin-card">
                 <div class="cic-card-header cic-header-between">
                     <div>
-                        <h3><span class="dashicons dashicons-format-aside"></span> <?php esc_html_e('News Management', 'cic-theme'); ?></h3>
+                        <h3><span class="dashicons dashicons-format-aside"></span> <?php esc_html_e('News Management', 'cic-theme'); ?> <a class="cic-management-view-all" href="<?php echo esc_url(admin_url('edit.php?post_type=news')); ?>"><?php esc_html_e('View all News →', 'cic-theme'); ?></a></h3>
                         <p><?php esc_html_e('Manage news stories with full articles and descriptions.', 'cic-theme'); ?></p>
                     </div>
                     <a href="<?php echo esc_url(admin_url('post-new.php?post_type=news')); ?>" class="button button-primary"><span class="dashicons dashicons-plus"></span> <?php esc_html_e('Add New News Item', 'cic-theme'); ?></a>
                 </div>
                 <div class="cic-card-body cic-no-padding">
                     <?php
-                    $news_query = new WP_Query(array('post_type' => 'news', 'posts_per_page' => 5));
+                    $news_page = isset($_GET['news_page']) ? max(1, absint($_GET['news_page'])) : 1;
+                    $news_query = new WP_Query(array('post_type' => 'news', 'post_status' => array('publish', 'draft', 'pending', 'future', 'private'), 'posts_per_page' => 25, 'paged' => $news_page, 'orderby' => array('date' => 'DESC', 'ID' => 'DESC')));
                     if ($news_query->have_posts()) :
                     ?>
                         <table class="widefat striped">
@@ -267,7 +299,7 @@ function cic_render_news_page() {
                                 <tr>
                                     <th><?php esc_html_e('Title', 'cic-theme'); ?></th>
                                     <th style="width: 100px;"><?php esc_html_e('Date', 'cic-theme'); ?></th>
-                                    <th style="width: 120px;"><?php esc_html_e('Actions', 'cic-theme'); ?></th>
+                                    <th class="cic-actions-heading"><?php esc_html_e('Actions', 'cic-theme'); ?></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -275,7 +307,7 @@ function cic_render_news_page() {
                                     <tr>
                                         <td><strong><a href="<?php echo esc_url(get_edit_post_link()); ?>"><?php the_title(); ?></a></strong></td>
                                         <td><?php echo get_the_date('M j, Y'); ?></td>
-                                        <td>
+                                        <td class="cic-row-actions">
                                             <a href="<?php echo esc_url(get_edit_post_link()); ?>" class="button button-small" title="Edit News"><span class="dashicons dashicons-edit"></span></a>
                                             <a href="<?php echo esc_url(get_permalink()); ?>" target="_blank" class="button button-small" title="View News"><span class="dashicons dashicons-visibility"></span></a>
                                             <a href="<?php echo esc_url(get_delete_post_link()); ?>" class="button button-small text-danger" onclick="return confirm('Are you sure you want to delete this news item?');" title="Delete"><span class="dashicons dashicons-trash"></span></a>
@@ -284,9 +316,7 @@ function cic_render_news_page() {
                                 <?php endwhile; wp_reset_postdata(); ?>
                             </tbody>
                         </table>
-                        <div class="cic-card-footer-link">
-                            <a href="<?php echo esc_url(admin_url('edit.php?post_type=news')); ?>"><?php esc_html_e('View all News →', 'cic-theme'); ?></a>
-                        </div>
+                        <?php cic_admin_table_pagination($news_query, $news_page, 'news_page'); ?>
                     <?php else : ?>
                         <div class="cic-empty-state">
                             <p><?php esc_html_e('No news items published yet. Fallback demo news are currently shown on the homepage.', 'cic-theme'); ?></p>
@@ -318,7 +348,7 @@ function cic_render_about_head_page() {
     <div class="wrap cic-admin-wrap">
         <?php cic_admin_nav_tabs('about-head'); ?>
 
-        <?php settings_errors(); ?>
+        <?php cic_admin_settings_notifications(); ?>
 
         <form method="post" action="options.php" class="cic-admin-form">
             <?php
@@ -351,16 +381,8 @@ function cic_render_about_head_page() {
                     <div class="cic-fields-grid-3">
                         <div class="cic-field-group">
                             <label for="visible_lines"><?php esc_html_e('Visible Lines Limit', 'cic-theme'); ?></label>
-                            <select id="visible_lines" name="cic_about_head_settings[visible_lines]">
-                                <option value="0" <?php selected($settings['visible_lines'], 0); ?>>Show All Lines (No limit)</option>
-                                <option value="2" <?php selected($settings['visible_lines'], 2); ?>>2 Lines</option>
-                                <option value="3" <?php selected($settings['visible_lines'], 3); ?>>3 Lines</option>
-                                <option value="4" <?php selected($settings['visible_lines'], 4); ?>>4 Lines</option>
-                                <option value="5" <?php selected($settings['visible_lines'], 5); ?>>5 Lines</option>
-                                <option value="6" <?php selected($settings['visible_lines'], 6); ?>>6 Lines</option>
-                                <option value="8" <?php selected($settings['visible_lines'], 8); ?>>8 Lines</option>
-                            </select>
-                            <p class="description"><?php esc_html_e('Choose how many lines of text are visible before truncation.', 'cic-theme'); ?></p>
+                            <input type="number" id="visible_lines" name="cic_about_head_settings[visible_lines]" value="<?php echo esc_attr($settings['visible_lines']); ?>" min="0" step="1" class="small-text" aria-describedby="visible-lines-help">
+                            <p class="description" id="visible-lines-help"><?php esc_html_e('Enter the number of visible lines. Use 0 to show all lines.', 'cic-theme'); ?></p>
                         </div>
 
                         <div class="cic-field-group">
@@ -445,6 +467,18 @@ function cic_render_about_head_page() {
                         <p class="description"><?php esc_html_e('You can write multiple paragraphs. Separate them with empty lines.', 'cic-theme'); ?></p>
                     </div>
 
+                    <div class="cic-fields-grid-2">
+                        <div class="cic-field-group">
+                            <label for="head_visible_lines"><?php esc_html_e('Head’s Message — Visible Lines Limit', 'cic-theme'); ?></label>
+                            <input type="number" id="head_visible_lines" name="cic_about_head_settings[head_visible_lines]" value="<?php echo esc_attr($settings['head_visible_lines']); ?>" min="0" step="1" class="small-text" aria-describedby="head-visible-lines-help">
+                            <p class="description" id="head-visible-lines-help"><?php esc_html_e('Enter the number of complete message lines to show. Use 0 to show the full message. Read more expands the message; Show less restores this limit.', 'cic-theme'); ?></p>
+                        </div>
+                        <div class="cic-field-group">
+                            <label for="head_read_more_text"><?php esc_html_e('Head’s Message — Read More Button Label', 'cic-theme'); ?></label>
+                            <input type="text" id="head_read_more_text" name="cic_about_head_settings[head_read_more_text]" value="<?php echo esc_attr($settings['head_read_more_text']); ?>" class="regular-text" placeholder="Read more">
+                        </div>
+                    </div>
+
                     <div class="cic-fields-grid-3" style="margin-top: 15px;">
                         <div class="cic-field-group">
                             <label for="head_name"><?php esc_html_e('Head Name', 'cic-theme'); ?></label>
@@ -495,7 +529,7 @@ function cic_render_dept_page() {
     <div class="wrap cic-admin-wrap">
         <?php cic_admin_nav_tabs('dept'); ?>
 
-        <?php settings_errors(); ?>
+        <?php cic_admin_settings_notifications(); ?>
 
         <form method="post" action="options.php" class="cic-admin-form">
             <?php
@@ -599,7 +633,7 @@ function cic_render_academics_page() {
     <div class="wrap cic-admin-wrap">
         <?php cic_admin_nav_tabs('academics'); ?>
 
-        <?php settings_errors(); ?>
+        <?php cic_admin_settings_notifications(); ?>
 
         <form method="post" action="options.php" class="cic-admin-form">
             <?php
@@ -711,7 +745,7 @@ function cic_render_gallery_page() {
     <div class="wrap cic-admin-wrap">
         <?php cic_admin_nav_tabs('gallery'); ?>
 
-        <?php settings_errors(); ?>
+        <?php cic_admin_settings_notifications(); ?>
 
         <form method="post" action="options.php" class="cic-admin-form">
             <?php settings_fields('cic_gallery_settings_group'); ?>
@@ -832,15 +866,25 @@ function cic_render_gallery_page() {
 /**
  * 7. Header & Footer Settings Page (Common to all pages)
  */
-function cic_render_header_footer_page() {
+function cic_render_header_page() {
+    cic_render_header_footer_page('header');
+}
+
+function cic_render_footer_page() {
+    cic_render_header_footer_page('footer');
+}
+
+function cic_render_header_footer_page($section = 'header') {
+    if (!current_user_can('manage_options')) { return; }
     $header = cic_get_header_settings();
     $footer = cic_get_footer_settings();
     ?>
     <div class="wrap cic-admin-wrap">
-        <?php cic_admin_nav_tabs('header-footer'); ?>
+        <?php cic_admin_nav_tabs($section); ?>
 
-        <?php settings_errors(); ?>
+        <?php cic_admin_settings_notifications(); ?>
 
+        <?php if ($section === 'header') : ?>
         <!-- HEADER SETTINGS -->
         <form method="post" action="options.php" class="cic-admin-form" style="margin-bottom: 40px;">
             <?php settings_fields('cic_header_settings_group'); ?>
@@ -1038,8 +1082,9 @@ function cic_render_header_footer_page() {
             <?php submit_button(__('Save Header Settings', 'cic-theme'), 'primary'); ?>
         </form>
 
-        <hr style="margin: 40px 0; border: 0; border-top: 2px dashed #ccd0d4;">
+        <?php endif; ?>
 
+        <?php if ($section === 'footer') : ?>
         <!-- FOOTER SETTINGS -->
         <form method="post" action="options.php" class="cic-admin-form">
             <?php settings_fields('cic_footer_settings_group'); ?>
@@ -1254,6 +1299,7 @@ function cic_render_header_footer_page() {
 
             <?php submit_button(__('Save Footer Settings', 'cic-theme'), 'primary'); ?>
         </form>
+        <?php endif; ?>
     </div>
     <?php
 }
@@ -1271,7 +1317,8 @@ function cic_render_faculty_page_settings() {
         update_option('cic_faculty_banner_subtitle', sanitize_text_field($_POST['cic_faculty_banner_subtitle']));
         update_option('cic_faculty_dir_title', sanitize_text_field($_POST['cic_faculty_dir_title']));
         update_option('cic_faculty_dir_desc', sanitize_text_field($_POST['cic_faculty_dir_desc']));
-        echo '<div class="notice notice-success is-dismissible"><p>Faculty Page Settings Saved.</p></div>';
+        add_settings_error('cic_faculty_page', 'saved', 'Faculty Page Settings Saved.', 'success');
+        cic_admin_settings_notifications();
     }
 
     $bg_img = get_option('cic_faculty_banner_img', get_template_directory_uri() . '/assets/images/hero-bg.jpg');

@@ -1,3 +1,57 @@
+// Expand the school introduction in place; leave it fully readable without JS.
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.about-text-toggle').forEach(button => {
+        const text = document.getElementById(button.getAttribute('aria-controls'));
+        if (!text) return;
+
+        const lines = Math.max(0, Number(text.dataset.previewLines) || 0);
+        // Measure real text lines, including paragraph gaps, rather than multiplying
+        // line-height (which can cut through the next paragraph).
+        const measurePreview = () => {
+            text.classList.remove('is-collapsed');
+            if (lines > 0) {
+                const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+                const rects = [];
+                const range = document.createRange();
+                while (walker.nextNode()) {
+                    if (!walker.currentNode.textContent.trim()) continue;
+                    range.selectNodeContents(walker.currentNode);
+                    rects.push(...Array.from(range.getClientRects()).filter(rect => rect.width > 0 && rect.height > 0));
+                }
+                rects.sort((a, b) => a.top - b.top || a.left - b.left);
+                const rows = [];
+                rects.forEach(rect => {
+                    const row = rows[rows.length - 1];
+                    if (row && rect.top < row.bottom - 1) {
+                        row.bottom = Math.max(row.bottom, rect.bottom);
+                    } else {
+                        rows.push({ top: rect.top, bottom: rect.bottom });
+                    }
+                });
+                const last = rows[Math.min(lines, rows.length) - 1];
+                const height = last ? Math.ceil(last.bottom - text.getBoundingClientRect().top) : 0;
+                text.style.setProperty('--about-preview-height', `${height}px`);
+            }
+            text.classList.toggle('is-collapsed', lines > 0 && button.getAttribute('aria-expanded') !== 'true');
+        };
+        measurePreview();
+        window.addEventListener('resize', measurePreview);
+        if (document.fonts) document.fonts.ready.then(measurePreview);
+        button.hidden = false;
+
+        button.addEventListener('click', () => {
+            const expanded = button.getAttribute('aria-expanded') !== 'true';
+            button.setAttribute('aria-expanded', String(expanded));
+            button.querySelector('span').textContent = expanded ? button.dataset.lessLabel : button.dataset.moreLabel;
+            button.querySelector('i').className = expanded ? 'fas fa-arrow-up' : 'fas fa-arrow-right';
+            measurePreview();
+            if (!expanded && button.getBoundingClientRect().top < 100) {
+                button.scrollIntoView({ block: 'center', behavior: 'instant' });
+            }
+        });
+    });
+});
+
 // Project antenna tips from the artwork's own coordinates using the image's cover sizing.
 document.addEventListener('DOMContentLoaded', () => {
     const canvas = document.getElementById('telecomCanvas');

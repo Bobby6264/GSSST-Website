@@ -156,9 +156,9 @@ if (!function_exists('cic_render_dept_icon')) {
                     <div class="about-card-right">
                         <?php 
                         $visible_lines = !empty($about_head_settings['visible_lines']) ? intval($about_head_settings['visible_lines']) : 0;
-                        $clamp_style = ($visible_lines > 0) ? 'style="display: -webkit-box; -webkit-line-clamp: ' . $visible_lines . '; -webkit-box-orient: vertical; overflow: hidden;"' : '';
+                        $preview_lines = max(0, $visible_lines);
                         ?>
-                        <div class="about-body-text" <?php echo $clamp_style; ?>>
+                        <div class="about-body-text" id="about-school-text" data-preview-lines="<?php echo esc_attr($preview_lines); ?>">
                             <?php echo wpautop(wp_kses_post($about_head_settings['about_body'])); ?>
                         </div>
                     </div>
@@ -172,7 +172,7 @@ if (!function_exists('cic_render_dept_icon')) {
                                 </nav>
                             <?php endif; ?>
                             <?php if (!empty($about_head_settings['read_more_text'])) : ?>
-                                <a href="<?php echo esc_url($about_head_settings['read_more_url']); ?>" class="arrow-text-link"><?php echo esc_html($about_head_settings['read_more_text']); ?> <i class="fas fa-arrow-right"></i></a>
+                                <button type="button" class="arrow-text-link about-text-toggle" aria-expanded="false" aria-controls="about-school-text" data-more-label="<?php echo esc_attr($about_head_settings['read_more_text']); ?>" data-less-label="<?php esc_attr_e('Show less', 'cic-theme'); ?>" hidden><span><?php echo esc_html($about_head_settings['read_more_text']); ?></span> <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
                             <?php endif; ?>
                         </div>
                     <?php endif; ?>
@@ -185,9 +185,12 @@ if (!function_exists('cic_render_dept_icon')) {
                             <span class="head-gold-tag"><?php echo esc_html($about_head_settings['head_tagline']); ?></span>
                         <?php endif; ?>
                         <h2 class="head-card-title"><?php echo wp_kses_post($about_head_settings['head_title']); ?></h2>
-                        <div class="head-body-text">
+                        <div class="head-body-text" id="head-message-text" data-preview-lines="<?php echo esc_attr(max(0, (int) $about_head_settings['head_visible_lines'])); ?>">
                             <?php echo wpautop(wp_kses_post($about_head_settings['head_message'])); ?>
                         </div>
+                        <?php if ((int) $about_head_settings['head_visible_lines'] > 0) : ?>
+                            <button type="button" class="arrow-text-link about-text-toggle head-text-toggle" aria-expanded="false" aria-controls="head-message-text" data-more-label="<?php echo esc_attr($about_head_settings['head_read_more_text'] ?: 'Read more'); ?>" data-less-label="<?php esc_attr_e('Show less', 'cic-theme'); ?>" hidden><span><?php echo esc_html($about_head_settings['head_read_more_text'] ?: 'Read more'); ?></span> <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+                        <?php endif; ?>
                         <div class="head-card-divider"></div>
                         <div class="head-author-row">
                             <div class="head-author-info">
