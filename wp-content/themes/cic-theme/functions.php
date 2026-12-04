@@ -230,3 +230,5 @@ add_action('wp_enqueue_scripts', 'cic_enqueue_responsive_styles', 100);
 require_once get_template_directory() . '/inc/academic-cards.php';
 
 require_once get_template_directory() . '/inc/projects.php';
+
+require_once get_template_directory() . '/inc/photo-gallery.php';

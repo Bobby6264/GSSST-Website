@@ -67,6 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
         width: Number(artworkImage.getAttribute('width')),
         height: Number(artworkImage.getAttribute('height'))
     };
+    const towerRingInterval = 5.5 / 3;
     const antennaPoints = JSON.parse(artworkImage.dataset.signalPoints);
     const pointer = { x: 0, y: 0, active: false, lastEmission: -1 };
     const pointerWaves = [];
@@ -147,12 +148,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         for (let i = pointerWaves.length - 1; i >= 0; i--) {
             const wave = pointerWaves[i];
-            const progress = (elapsed - wave.started) / 2.8;
-            if (progress >= 1) {
+            const age = elapsed - wave.started;
+            if (age >= 5.5) {
                 pointerWaves.splice(i, 1);
                 continue;
             }
-            sketchRing(wave.x, wave.y, 4 + progress * Math.min(width * 0.3, 340), 3, 0.7 * (1 - progress) ** 1.5);
+            const progress = age / 5.5;
+            const radius = 6 + progress * Math.max(width * 0.2, 135);
+            sketchRing(wave.x, wave.y, radius, 3, 0.72 * (1 - progress) ** 1.5);
         }
     }
 
@@ -173,7 +176,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     hero.addEventListener('pointermove', event => {
         trackPointer(event);
-        if (pointer.active && elapsed - pointer.lastEmission >= 0.14) emitPointerWave();
     });
     hero.addEventListener('pointerdown', event => {
         trackPointer(event);
@@ -210,7 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function animate(timestamp) {
         if (lastTime !== null) elapsed += Math.min((timestamp - lastTime) / 1000, 0.05);
         lastTime = timestamp;
-        if (pointer.active && elapsed - pointer.lastEmission >= 0.7) emitPointerWave();
+        if (pointer.active && elapsed - pointer.lastEmission >= towerRingInterval) emitPointerWave();
         drawScene();
         animationFrame = requestAnimationFrame(animate);
     }
@@ -336,10 +338,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const previous = positions[category];
         const next = (index + slides.length) % slides.length;
         slides.forEach((slide, i) => {
-            slide.classList.toggle('is-active', i === next);
-            if (i === previous && next !== previous) slide.classList.add('is-outgoing');
-            slide.setAttribute('aria-hidden', String(i !== next));
-            slide.inert = i !== next;
+            const visible = i === next || i === (next + 1) % slides.length;
+            const wasVisible = i === previous || i === (previous + 1) % slides.length;
+            slide.classList.toggle('is-active', visible);
+            slide.dataset.pairPosition = i === next ? 'first' : 'second';
+            if (wasVisible && !visible) slide.classList.add('is-outgoing');
+            slide.setAttribute('aria-hidden', String(!visible));
+            slide.inert = !visible;
         });
         positions[category] = next;
         panel.querySelectorAll('.announcement-dot').forEach((dot, i) => {

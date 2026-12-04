@@ -196,7 +196,7 @@ function cic_is_code_page($post) {
 }
 
 /**
- * Ensure system code pages (Landing Page & Login) always exist, are published,
+ * Ensure built-in theme pages always exist, are published,
  * and are visible in the Pages list table.
  */
 function cic_ensure_system_pages() {
@@ -262,8 +262,42 @@ function cic_ensure_system_pages() {
         wp_untrash_post($faculty_page->ID);
         update_post_meta($faculty_page->ID, '_wp_page_template', 'faculty/faculty-page.php');
     }
+
+    cic_install_recovery_pages();
 }
 add_action('admin_init', 'cic_ensure_system_pages');
+
+/** Install the two ordinary WordPress pages once, including on existing theme installations. */
+function cic_install_recovery_pages() {
+    return cic_recovery_with_lock('install-pages-' . get_current_blog_id(), function () {
+        foreach (array('forgot-password' => 'Forgot Password', 'reset-password' => 'Reset Password') as $slug => $title) {
+            $page = get_page_by_path($slug, OBJECT, array('page'));
+            if ($page) {
+                if (get_page_template_slug($page) !== 'page-password-recovery.php' || $page->post_status !== 'publish') {
+                    return new WP_Error('page_conflict', 'Existing page preserved at ' . $slug . '. Check its status and template.');
+                }
+                continue;
+            }
+
+            $id = wp_insert_post(array(
+                'post_type' => 'page',
+                'post_status' => 'publish',
+                'post_title' => $title,
+                'post_name' => $slug,
+                'page_template' => 'page-password-recovery.php',
+            ), true);
+            if (is_wp_error($id)) { return $id; }
+        }
+        update_option('cic_recovery_pages_installed', '1', true);
+        return true;
+    });
+}
+
+add_action('wp_loaded', function () {
+    if (!get_option('cic_recovery_pages_installed')) {
+        cic_install_recovery_pages();
+    }
+});
 
 
 /**
