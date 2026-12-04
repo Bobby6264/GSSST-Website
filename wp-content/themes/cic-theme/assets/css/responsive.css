@@ -37,7 +37,7 @@ a:focus-visible, button:focus-visible { outline:3px solid #ad814f; outline-offse
     .top-bar .logo-crest, .top-bar .logo-divider { flex-shrink:0; }
     .top-bar.nav-collapsed .logo-crest img { width:32px !important; height:36px !important; }
     .top-bar .mobile-actions { flex-shrink:0; gap:4px; }
-    .top-bar .mobile-dark-toggle { display:none !important; }
+    .top-bar.nav-collapsed .mobile-dark-toggle { display:inline-flex; flex-shrink:0; min-width:36px; min-height:36px; }
     .top-bar .mobile-menu-toggle { min-width:40px; min-height:40px; }
     .hero-container-wrapper { margin-block:14px; }
     .hero-section { min-height:320px; }
@@ -45,30 +45,50 @@ a:focus-visible, button:focus-visible { outline:3px solid #ad814f; outline-offse
     .hero-action-buttons .btn { width:100%; max-width:320px; white-space:normal; }
     .about-news-section .container, .departments-section .container, .academics-section .container { width:100% !important; max-width:100% !important; padding-inline:18px !important; }
     .notices-track-container { min-width:0; }
-    .about-news-grid, .about-school-card, .head-message-card, .academics-grid, .footer-columns-grid { grid-template-columns:minmax(0,1fr) !important; }
+    .about-news-grid, .about-school-card, .head-message-card, .footer-columns-grid { grid-template-columns:minmax(0,1fr) !important; }
     .footer-brand-column, .footer-contact-column, .footer-map-column { grid-column: 1; }
     .about-school-card, .head-message-card { padding:22px 18px; gap:20px; }
-    .about-column, .about-card-right, .head-message-content, .news-item-content { min-width:0; }
+    .about-column, .about-card-right, .head-message-content { min-width:0; }
     .head-message-photo { order:-1; justify-self:center; }
     .head-photo-frame { max-width:200px; }
     .head-author-email a, .details-value { overflow-wrap:anywhere; }
     .dept-cards-row { display:grid; grid-template-columns:minmax(0,1fr); }
     .department-card { width:100%; max-width:100% !important; min-width:0; }
-    .academics-column { min-width:0; width:100%; }
-    .footer-middle-column { flex-wrap:wrap; gap:24px; }
     .footer-bottom-row { align-items:flex-start; text-align:left; }
-    .standard-page-layout, .single-post-layout { padding-block:24px 40px !important; }
+    .standard-page-layout { padding-block:24px 40px !important; }
     .page-content-card, .single-article-card { padding:24px 18px !important; }
     .entry-title { font-size:28px !important; }
     .page-navigation, .entry-footer { flex-wrap:wrap; gap:12px; }
-    .faculty-profile-layout .faculty-content-card { padding:22px 18px; }
-    .faculty-cover-heading h1 { overflow-wrap:anywhere; }
-    .faculty-cover-back { position:static; align-self:flex-start; margin-top:20px; }
-    .faculty-cover-heading { padding-top:25px; }
-    .faculty-cover-inner { padding-bottom:70px; }
     .faculty-filter-tabs .filter-tab { min-height:42px; }
-    .faculty-social-links a { min-height:44px; }
 }
 @media(prefers-reduced-motion:reduce) {
     *, *::before, *::after { scroll-behavior:auto !important; animation:none !important; transition:none !important; }
+}
+
+@media (max-width:768px) {
+    .faculty-directory-container .faculty-controls-row,
+    .staff-directory .staff-directory-controls {
+        flex-wrap:wrap;
+        gap:12px;
+        overflow:visible;
+    }
+    .faculty-directory-container .faculty-filter-tabs,
+    .staff-directory .staff-directory-filters {
+        flex:1 1 100%;
+        min-width:0;
+        flex-wrap:wrap;
+    }
+    .faculty-directory-container .faculty-search-col,
+    .staff-directory .staff-directory-search {
+        flex:1 1 100%;
+        width:100%;
+        min-width:0;
+        margin-left:0;
+    }
+    .faculty-directory-container .faculty-filter-tabs .filter-tab,
+    .staff-directory .staff-directory-filters label {
+        min-height:44px;
+        max-width:100%;
+        white-space:normal;
+    }
 }

@@ -10,7 +10,6 @@
         var $filterTabs  = $('.faculty-filter-tabs .filter-tab');
         var $cards       = $('.faculty-card');
         var $noResults   = $('#facultyNoResults');
-        var $grid        = $('#facultyCardsGrid');
 
         var currentRoleFilter = 'all';
         var currentSearchTerm = '';

@@ -1312,45 +1312,27 @@ function cic_render_faculty_page_settings() {
     if (!current_user_can('manage_options')) return;
 
     if (isset($_POST['cic_faculty_settings_submit']) && check_admin_referer('cic_save_faculty_settings')) {
-        update_option('cic_faculty_banner_img', esc_url_raw($_POST['cic_faculty_banner_img']));
-        update_option('cic_faculty_banner_title', sanitize_text_field($_POST['cic_faculty_banner_title']));
-        update_option('cic_faculty_banner_subtitle', sanitize_text_field($_POST['cic_faculty_banner_subtitle']));
-        update_option('cic_faculty_dir_title', sanitize_text_field($_POST['cic_faculty_dir_title']));
-        update_option('cic_faculty_dir_desc', sanitize_text_field($_POST['cic_faculty_dir_desc']));
+        foreach (array('cic_faculty_banner_title', 'cic_faculty_banner_subtitle') as $option) {
+            if (is_string($_POST[$option] ?? null)) {
+                update_option($option, sanitize_text_field(wp_unslash($_POST[$option])));
+            }
+        }
         add_settings_error('cic_faculty_page', 'saved', 'Faculty Page Settings Saved.', 'success');
         cic_admin_settings_notifications();
     }
 
-    $bg_img = get_option('cic_faculty_banner_img', get_template_directory_uri() . '/assets/images/hero-bg.jpg');
     $title = get_option('cic_faculty_banner_title', 'Faculty Directory');
-    $subtitle = get_option('cic_faculty_banner_subtitle', 'Meet the distinguished professors, scholars, and researchers leading technological excellence at the G.S. Sanyal School of Telecommunication.');
-    $dir_title = get_option('cic_faculty_dir_title', 'Faculty Directory');
-    $dir_desc = get_option('cic_faculty_dir_desc', 'Meet the academics driving excellence at our school.');
+    $subtitle = get_option('cic_faculty_banner_subtitle', 'Meet our distinguished faculty driving the future of Telecommunication at IIT KGP');
 
     ?>
     <div class="wrap cic-admin-wrap">
         <div class="cic-admin-content">
             <h1 class="wp-heading-inline"><?php esc_html_e('Faculty Page Settings', 'cic-theme'); ?></h1>
-            <p class="description"><?php esc_html_e('Manage the banner image and text for the Faculty Directory page.', 'cic-theme'); ?></p>
+            <p class="description"><?php esc_html_e('Manage the title and subtitle for the Faculty Directory page.', 'cic-theme'); ?></p>
             
             <form method="post" action="">
                 <?php wp_nonce_field('cic_save_faculty_settings'); ?>
                 
-                <div class="cic-admin-card">
-                    <h3><span class="dashicons dashicons-format-image"></span> Header Banner Image</h3>
-                    <table class="form-table">
-                        <tr>
-                            <th scope="row"><label>Banner Background Image</label></th>
-                            <td>
-                                <div class="cic-image-uploader" style="max-width: 600px;">
-                                    <img src="<?php echo esc_url($bg_img); ?>" class="cic-image-preview" style="width:100%; height:auto; border-radius:8px; border:1px solid #ccc; margin-bottom:10px;">
-                                    <input type="hidden" name="cic_faculty_banner_img" class="cic-image-url" value="<?php echo esc_url($bg_img); ?>">
-                                    <button type="button" class="button button-secondary cic-upload-btn">Choose Image</button>
-                                </div>
-                            </td>
-                        </tr>
-                    </table>
-                </div>
 
                 <div class="cic-admin-card">
                     <h3><span class="dashicons dashicons-edit"></span> Header Text Content</h3>
@@ -1370,23 +1352,6 @@ function cic_render_faculty_page_settings() {
                     </table>
                 </div>
 
-                <div class="cic-admin-card">
-                    <h3><span class="dashicons dashicons-grid-view"></span> Grid Section Headings</h3>
-                    <table class="form-table">
-                        <tr>
-                            <th scope="row"><label>Directory Grid Title</label></th>
-                            <td>
-                                <input type="text" name="cic_faculty_dir_title" value="<?php echo esc_attr($dir_title); ?>" class="large-text">
-                            </td>
-                        </tr>
-                        <tr>
-                            <th scope="row"><label>Directory Grid Description</label></th>
-                            <td>
-                                <input type="text" name="cic_faculty_dir_desc" value="<?php echo esc_attr($dir_desc); ?>" class="large-text">
-                            </td>
-                        </tr>
-                    </table>
-                </div>
 
                 <p class="submit">
                     <button type="submit" name="cic_faculty_settings_submit" class="button button-primary button-hero">Save Faculty Settings</button>

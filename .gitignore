@@ -1,6 +1,52 @@
-node_modules/
+# Local environment and WordPress configuration
 .env
-*.tmp
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+wp-config*.php
+!wp-config-sample.php
+auth.json
+*.pem
+*.key
+*.p12
+*.pfx
+/.aws/
+/.agents/
+/.codex/
+
+# Private database dumps and site backups
+/backups/
+*.sql
+*.sql.*
+*.sqlitedb
+*.sqlite
+*.sqlite3
+*.bak
+*.backup
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+
+# WordPress runtime data
+/wp-content/uploads/
+/wp-content/upgrade/
+/wp-content/upgrade-temp-backup/
+/wp-content/cache/
+/wp-content/ai1wm-backups/
+/wp-content/updraft/
+debug.log
 *.log
-.DS_Store
+*.log.*
+
+# Local tooling and generated files
+node_modules/
 __pycache__/
+.phpunit.result.cache
+.phpunit.cache/
+coverage/
+*.tmp
+.DS_Store
+Thumbs.db

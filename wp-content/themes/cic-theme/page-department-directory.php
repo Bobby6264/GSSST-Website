@@ -18,14 +18,24 @@ if ($type === 'cic_research_area' && isset($_GET['area']) && is_scalar($_GET['ar
 $groups = $type === 'cic_alumni' ? $types[$type]['fields']['category'][2] : array('all' => $types[$type]['label']);
 ?>
 <main id="main-content" class="department-content-page<?php if ($type === 'cic_staff') echo ' staff-directory'; if ($type === 'cic_research_area') echo ' research-directory'; ?>">
-    <header class="department-page-hero"><div class="container">
-        <a href="<?php echo esc_url(home_url('/')); ?>">Home</a>
-        <?php while (have_posts()) : the_post(); ?><h1><?php the_title(); ?></h1><div class="entry-content"><?php the_content(); ?></div><?php endwhile; ?>
+    <?php if (in_array($type, array('cic_staff', 'cic_alumni'), true)) : ?>
+        <?php while (have_posts()) : the_post();
+            get_template_part('template-parts/directory-hero', null, array(
+                'title' => get_the_title(),
+                'description_html' => apply_filters('the_content', get_the_content()),
+            ));
+        endwhile; ?>
+    <?php else : ?>
+        <header class="department-page-hero<?php if ($type === 'cic_research_area') echo ' research-globe-hero'; ?>">
+            <?php if ($type === 'cic_research_area') : ?><canvas class="research-globe-canvas" aria-hidden="true"></canvas><?php endif; ?>
+            <div class="container">
+            <?php while (have_posts()) : the_post(); ?><h1><?php the_title(); ?></h1><div class="entry-content"><?php the_content(); ?></div><?php endwhile; ?>
+        </div></header>
+    <?php endif; ?>
+    <div class="container department-directory-body">
         <?php if ($type === 'cic_alumni') : ?><nav class="department-section-nav" aria-label="Alumni categories">
             <?php foreach ($groups as $key => $label) : ?><a href="#<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></a><?php endforeach; ?>
         </nav><?php endif; ?>
-    </div></header>
-    <div class="container department-directory-body">
         <?php if ($type === 'cic_staff') :
             $staff_categories = $types[$type]['fields']['category'][2];
             $staff_counts = array_fill_keys(array_keys($staff_categories), 0);
@@ -36,14 +46,18 @@ $groups = $type === 'cic_alumni' ? $types[$type]['fields']['category'][2] : arra
             }
         ?>
         <div class="staff-directory-controls" hidden>
-            <div class="staff-directory-search"><label for="staff-search">Search staff</label><input type="search" id="staff-search" placeholder="Search by name or designation" autocomplete="off"></div>
-            <fieldset class="staff-directory-filters"><legend>Filter staff</legend>
+            <fieldset class="staff-directory-filters"><legend class="screen-reader-text">Filter staff</legend>
                 <label><input type="checkbox" value="all" checked> All staff <span>(<?php echo count($records); ?>)</span></label>
                 <?php foreach ($staff_categories as $category => $category_label) : if (!$staff_counts[$category]) continue; ?>
                 <label><input type="checkbox" value="<?php echo esc_attr($category); ?>"> <?php echo esc_html($category_label); ?> <span>(<?php echo $staff_counts[$category]; ?>)</span></label>
                 <?php endforeach; ?>
             </fieldset>
-            <p class="staff-directory-results" role="status" aria-live="polite"></p>
+            <div class="staff-directory-search">
+                <label class="screen-reader-text" for="staff-search">Search staff</label>
+                <i class="fas fa-search" aria-hidden="true"></i>
+                <input type="search" id="staff-search" placeholder="Search staff by name or designation…" autocomplete="off">
+            </div>
+            <p class="staff-directory-results screen-reader-text" role="status" aria-live="polite"></p>
         </div>
         <?php endif; ?>
         <?php if ($type === 'cic_research_area') : ?>
@@ -82,14 +96,22 @@ $groups = $type === 'cic_alumni' ? $types[$type]['fields']['category'][2] : arra
         </section>
         <?php endif; ?>
         <?php else : ?>
-        <?php foreach ($groups as $key => $label) :
-            $items = array_filter($records, function ($record) use ($type, $key) {
+        <?php
+        $records_by_category = array();
+        if ($type === 'cic_alumni') {
+            foreach ($records as $record) {
                 $data = (array) get_post_meta($record->ID, 'cic_directory_record', true);
-                return $type !== 'cic_alumni' || ($data['category'] ?? 'students') === $key;
-            });
+                $category = $data['category'] ?? 'students';
+                if (is_string($category) && isset($groups[$category])) {
+                    $records_by_category[$category][] = $record;
+                }
+            }
+        }
+        foreach ($groups as $key => $label) :
+            $items = $type === 'cic_alumni' ? ($records_by_category[$key] ?? array()) : $records;
         ?>
         <section id="<?php echo esc_attr($key); ?>" class="department-directory-section">
-            <h2><?php echo esc_html($label); ?></h2>
+            <?php if ($type !== 'cic_staff') : ?><h2><?php echo esc_html($label); ?></h2><?php endif; ?>
             <?php if (!$items) : ?><p class="department-empty">No <?php echo esc_html(strtolower($label)); ?> records have been published yet.</p><?php else : ?>
             <div class="department-record-grid">
             <?php foreach ($items as $record) : $data = (array) get_post_meta($record->ID, 'cic_directory_record', true); ?>
@@ -114,7 +136,7 @@ $groups = $type === 'cic_alumni' ? $types[$type]['fields']['category'][2] : arra
         <?php endforeach; ?>
         <?php endif; ?>
         <?php if ($type === 'cic_research_area') : ?>
-        <?php get_template_part('template-parts/research-projects', null, array('projects' => cic_academic_projects())); ?>
+        <?php get_template_part('template-parts/research-projects', null, array('projects' => cic_academic_projects($faculty))); ?>
         <div class="department-section-nav"><a href="<?php echo esc_url(home_url('/faculty/')); ?>">Faculty research &amp; publications &rarr;</a><a href="<?php echo esc_url(home_url('/laboratories/')); ?>">Laboratories &amp; facilities &rarr;</a></div>
         <?php endif; ?>
     </div>
