@@ -37,7 +37,7 @@ a:focus-visible, button:focus-visible { outline:3px solid #ad814f; outline-offse
     .top-bar .logo-crest, .top-bar .logo-divider { flex-shrink:0; }
     .top-bar.nav-collapsed .logo-crest img { width:32px !important; height:36px !important; }
     .top-bar .mobile-actions { flex-shrink:0; gap:4px; }
-    .top-bar .mobile-dark-toggle { display:none !important; }
+    .top-bar.nav-collapsed .mobile-dark-toggle { display:inline-flex; flex-shrink:0; min-width:36px; min-height:36px; }
     .top-bar .mobile-menu-toggle { min-width:40px; min-height:40px; }
     .hero-container-wrapper { margin-block:14px; }
     .hero-section { min-height:320px; }
@@ -71,4 +71,32 @@ a:focus-visible, button:focus-visible { outline:3px solid #ad814f; outline-offse
 }
 @media(prefers-reduced-motion:reduce) {
     *, *::before, *::after { scroll-behavior:auto !important; animation:none !important; transition:none !important; }
+}
+
+@media (max-width:768px) {
+    .faculty-directory-container .faculty-controls-row,
+    .staff-directory .staff-directory-controls {
+        flex-wrap:wrap;
+        gap:12px;
+        overflow:visible;
+    }
+    .faculty-directory-container .faculty-filter-tabs,
+    .staff-directory .staff-directory-filters {
+        flex:1 1 100%;
+        min-width:0;
+        flex-wrap:wrap;
+    }
+    .faculty-directory-container .faculty-search-col,
+    .staff-directory .staff-directory-search {
+        flex:1 1 100%;
+        width:100%;
+        min-width:0;
+        margin-left:0;
+    }
+    .faculty-directory-container .faculty-filter-tabs .filter-tab,
+    .staff-directory .staff-directory-filters label {
+        min-height:44px;
+        max-width:100%;
+        white-space:normal;
+    }
 }
