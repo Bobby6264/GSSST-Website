@@ -3,9 +3,14 @@
 get_header(); ?>
 <main id="main-content" class="department-content-page academics-overview">
     <?php while (have_posts()) : the_post(); ?>
-    <header class="department-page-hero"><div class="container"><h1><?php the_title(); ?></h1></div></header>
+    <header class="department-page-hero academics-hero">
+        <canvas class="academics-hero-canvas" aria-hidden="true"></canvas>
+        <div class="container">
+            <h1><?php the_title(); ?></h1>
+            <div class="academic-introduction entry-content"><?php the_content(); ?></div>
+        </div>
+    </header>
     <div class="container programme-content entry-content">
-        <div class="academic-introduction"><?php the_content(); ?></div>
         <?php foreach (get_posts(array('post_type' => 'cic_academic_card', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => array('menu_order' => 'ASC', 'ID' => 'ASC'))) as $card) :
             $data = cic_academic_card_data($card->ID);
             $pdf = cic_academic_pdf($data['pdf_id']);

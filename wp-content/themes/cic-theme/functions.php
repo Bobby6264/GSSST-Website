@@ -34,10 +34,24 @@ function cic_enqueue_scripts() {
         ));
     }
 
+    $directory_type = get_post_meta(get_queried_object_id(), 'cic_directory_type', true);
+    $shared_directory_hero = is_page(array('faculty', 'staff', 'alumni'))
+        || is_page_template(array('faculty/faculty-page.php', 'page-faculty.php'))
+        || (is_page_template('page-department-directory.php') && in_array($directory_type, array('cic_staff', 'cic_alumni'), true));
+    if ($shared_directory_hero) {
+        wp_enqueue_style('cic-directory-hero', get_template_directory_uri() . '/faculty/directory-hero.css', array('cic-main-style'), filemtime(get_template_directory() . '/faculty/directory-hero.css'));
+        wp_enqueue_script('cic-faculty-tree', get_template_directory_uri() . '/faculty/faculty-tree.js', array(), filemtime(get_template_directory() . '/faculty/faculty-tree.js'), true);
+    }
+
     // Faculty Directory & Profile Specific Assets
     if (is_page('faculty') || is_page_template('faculty/faculty-page.php') || is_page_template('page-faculty.php')) {
         wp_enqueue_style('cic-faculty-style', get_template_directory_uri() . '/faculty/faculty-page.css', array('cic-main-style'), time());
         wp_enqueue_script('cic-faculty-script', get_template_directory_uri() . '/faculty/faculty-page.js', array('jquery', 'cic-main-script'), time(), true);
+        if (!empty($_GET['member'])) {
+            wp_enqueue_style('cic-profile-font', 'https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600;700&display=swap', array(), null);
+            wp_enqueue_style('cic-faculty-profile', get_template_directory_uri() . '/faculty/faculty-profile.css', array('cic-faculty-style', 'cic-profile-font'), filemtime(get_template_directory() . '/faculty/faculty-profile.css'));
+            wp_enqueue_script('cic-faculty-profile', get_template_directory_uri() . '/faculty/faculty-profile.js', array(), filemtime(get_template_directory() . '/faculty/faculty-profile.js'), true);
+        }
     }
 }
 add_action('wp_enqueue_scripts', 'cic_enqueue_scripts');

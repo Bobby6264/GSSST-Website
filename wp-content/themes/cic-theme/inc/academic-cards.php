@@ -80,6 +80,7 @@ add_action('admin_enqueue_scripts', function () {
 });
 add_action('wp_enqueue_scripts', function () {
     if (!is_page('academics') && !is_page_template('page-academics.php')) return;
+    wp_enqueue_script('cic-academics-hero', get_template_directory_uri() . '/assets/js/academics-hero.js', array(), filemtime(get_template_directory() . '/assets/js/academics-hero.js'), true);
     wp_enqueue_script('cic-academic-pdf', get_template_directory_uri() . '/assets/js/academic-pdf.js', array(), filemtime(get_template_directory() . '/assets/js/academic-pdf.js'), true);
     wp_localize_script('cic-academic-pdf', 'cicAcademicPdf', array('library' => get_template_directory_uri() . '/assets/vendor/pdfjs/'));
 });

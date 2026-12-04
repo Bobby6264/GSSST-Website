@@ -61,6 +61,15 @@ function cic_get_faculty_initials_avatar($name) {
     return 'data:image/svg+xml;utf8,' . rawurlencode($svg);
 }
 
+/** Read the cover gallery, including profiles with a legacy single cover. */
+function cic_faculty_cover_ids($user_id) {
+    $ids = get_user_meta($user_id, 'faculty_cover_images', true);
+    if (!is_array($ids)) {
+        $ids = array(get_user_meta($user_id, 'faculty_cover_image', true));
+    }
+    return array_values(array_unique(array_filter(array_map('absint', $ids), 'wp_attachment_is_image')));
+}
+
 /**
  * Retrieve all faculty members from the WordPress database.
  * Queries all users assigned the 'faculty' role.
@@ -130,8 +139,9 @@ function cic_get_faculty_members() {
         }
 
         $education = get_user_meta($user_id, 'education', true);
-        $cover_id = absint(get_user_meta($user_id, 'faculty_cover_image', true));
-        $cover_url = $cover_id ? wp_get_attachment_image_url($cover_id, 'full') : '';
+        $cover_urls = array_values(array_filter(array_map(static function ($id) {
+            return wp_get_attachment_image_url($id, 'full');
+        }, cic_faculty_cover_ids($user_id))));
         $social_links = get_user_meta($user_id, 'faculty_social_links', true);
         if (!is_array($social_links)) $social_links = array();
         $erp_areas = get_user_meta($user_id, 'erp_research_areas', true);
@@ -169,7 +179,8 @@ function cic_get_faculty_members() {
             'bio'            => $bio,
             'research_areas' => $research_areas,
             'education'      => $education,
-            'cover_url'      => $cover_url,
+            'cover_url'      => $cover_urls[0] ?? '',
+            'cover_urls'     => $cover_urls,
             'social_links'   => $social_links,
             'research_statement' => get_user_meta($user_id, 'erp_research_statement', true),
             'selected_publications' => array_filter((array) get_user_meta($user_id, 'erp_selected_publications', true)),
@@ -247,8 +258,7 @@ function cic_show_faculty_user_fields($user) {
     $research_areas = get_user_meta($user->ID, 'research_areas', true);
     $education      = get_user_meta($user->ID, 'education', true);
     $photo_id       = get_user_meta($user->ID, 'faculty_photo', true);
-    $cover_id       = absint(get_user_meta($user->ID, 'faculty_cover_image', true));
-    $cover_preview  = $cover_id ? wp_get_attachment_image_url($cover_id, 'large') : '';
+    $cover_ids      = cic_faculty_cover_ids($user->ID);
     $social_links   = get_user_meta($user->ID, 'faculty_social_links', true);
     if (!is_array($social_links)) $social_links = array();
     $photo_preview  = '';
@@ -342,13 +352,19 @@ function cic_show_faculty_user_fields($user) {
             </td>
         </tr>
         <tr>
-            <th><label for="faculty_cover_image">Profile Cover Image</label></th>
+            <th><label for="cic-upload-cover-btn">Profile Background Images</label></th>
             <td>
-                <input type="hidden" name="faculty_cover_image" id="faculty_cover_image" value="<?php echo esc_attr($cover_id); ?>">
-                <div id="faculty-cover-preview" class="cic-cover-preview"<?php if ($cover_preview) : ?> style="background-image:url('<?php echo esc_url($cover_preview); ?>')"<?php endif; ?>></div>
-                <button type="button" class="button" id="cic-upload-cover-btn">Choose Cover Image</button>
-                <button type="button" class="button" id="cic-remove-cover-btn" <?php echo $cover_id ? '' : 'style="display:none;"'; ?>>Remove Cover</button>
-                <p class="description">A wide landscape photo works best. The default navy design appears when no image is selected.</p>
+                <input type="hidden" name="faculty_cover_images" id="faculty_cover_image" value="<?php echo esc_attr(implode(',', $cover_ids)); ?>">
+                <ul id="faculty-cover-preview" style="display:flex;flex-wrap:wrap;gap:12px">
+                    <?php foreach ($cover_ids as $id) : ?>
+                    <li data-cover-id="<?php echo esc_attr($id); ?>">
+                        <?php echo wp_get_attachment_image($id, 'thumbnail', false, array('style' => 'width:120px;height:68px;object-fit:cover;display:block')); ?>
+                        <button type="button" class="button cic-remove-cover">Remove image</button>
+                    </li>
+                    <?php endforeach; ?>
+                </ul>
+                <button type="button" class="button" id="cic-upload-cover-btn">Add Background Images</button>
+                <p class="description">Choose one or more landscape images, then save the profile. Images play in the order shown, every three seconds. Remove all images to restore the default background.</p>
             </td>
         </tr>
         <tr>
@@ -386,23 +402,41 @@ function cic_show_faculty_user_fields($user) {
         });
 
         var coverFrame;
-        $('#cic-upload-cover-btn').on('click', function(e){
-            e.preventDefault();
-            if (coverFrame) { coverFrame.open(); return; }
-            coverFrame = wp.media({title: 'Select Profile Cover Image', button: {text: 'Use as cover'}, library: {type: 'image'}, multiple: false});
-            coverFrame.on('select', function(){
-                var attachment = coverFrame.state().get('selection').first().toJSON();
-                $('#faculty_cover_image').val(attachment.id);
-                $('#faculty-cover-preview').css('background-image', 'url("' + attachment.url + '")');
-                $('#cic-remove-cover-btn').show();
-            });
+        var $covers = $('#faculty-cover-preview');
+        function saveCoverSelection() {
+            $('#faculty_cover_image').val($covers.children().map(function(){
+                return this.dataset.coverId;
+            }).get().join(','));
+        }
+        $('#cic-upload-cover-btn').on('click', function(){
+            if (!coverFrame) {
+                coverFrame = wp.media({
+                    title: 'Choose Profile Background Images',
+                    button: {text: 'Add images'},
+                    library: {type: 'image'},
+                    multiple: true
+                });
+                coverFrame.on('open', function(){
+                    coverFrame.state().get('selection').reset();
+                });
+                coverFrame.on('select', function(){
+                    coverFrame.state().get('selection').forEach(function(item){
+                        var image = item.toJSON();
+                        if ($covers.children().get().some(function(row){ return Number(row.dataset.coverId) === image.id; })) return;
+                        var $row = $('<li>').attr('data-cover-id', image.id);
+                        $('<img>').attr({src: image.sizes?.thumbnail?.url || image.url, alt: ''})
+                            .css({width:120, height:68, objectFit:'cover', display:'block'}).appendTo($row);
+                        $('<button type="button" class="button cic-remove-cover">Remove image</button>').appendTo($row);
+                        $covers.append($row);
+                    });
+                    saveCoverSelection();
+                });
+            }
             coverFrame.open();
         });
-        $('#cic-remove-cover-btn').on('click', function(e){
-            e.preventDefault();
-            $('#faculty_cover_image').val('');
-            $('#faculty-cover-preview').css('background-image', 'none');
-            $(this).hide();
+        $covers.on('click', '.cic-remove-cover', function(){
+            $(this).closest('li').remove();
+            saveCoverSelection();
         });
 
         $('#cic-preview-erp-profile').on('click', function(){
@@ -492,11 +526,15 @@ function cic_save_faculty_user_fields($user_id) {
     if (isset($_POST['faculty_photo'])) {
         update_user_meta($user_id, 'faculty_photo', sanitize_text_field($_POST['faculty_photo']));
     }
-    if (isset($_POST['faculty_cover_image'])) {
-        $cover_id = absint($_POST['faculty_cover_image']);
-        $old_cover_id = absint(get_user_meta($user_id, 'faculty_cover_image', true));
-        if (!$cover_id || (wp_attachment_is_image($cover_id) && ($cover_id === $old_cover_id || current_user_can('edit_post', $cover_id)))) {
-            update_user_meta($user_id, 'faculty_cover_image', $cover_id);
+    if (isset($_POST['faculty_cover_images']) && is_string($_POST['faculty_cover_images'])) {
+        $existing = cic_faculty_cover_ids($user_id);
+        $submitted = wp_unslash($_POST['faculty_cover_images']);
+        $ids = array_values(array_unique(array_filter(array_map('absint', explode(',', $submitted)))));
+        $allowed = array_values(array_filter($ids, static function ($id) use ($existing) {
+            return wp_attachment_is_image($id) && (in_array($id, $existing, true) || current_user_can('edit_post', $id));
+        }));
+        if ($submitted === '' || $allowed) {
+            update_user_meta($user_id, 'faculty_cover_images', $allowed);
         }
     }
     $posted_links = isset($_POST['cic_social_links']) && is_array($_POST['cic_social_links']) ? wp_unslash($_POST['cic_social_links']) : array();

@@ -1323,7 +1323,7 @@ function cic_render_faculty_page_settings() {
 
     $bg_img = get_option('cic_faculty_banner_img', get_template_directory_uri() . '/assets/images/hero-bg.jpg');
     $title = get_option('cic_faculty_banner_title', 'Faculty Directory');
-    $subtitle = get_option('cic_faculty_banner_subtitle', 'Meet the distinguished professors, scholars, and researchers leading technological excellence at the G.S. Sanyal School of Telecommunication.');
+    $subtitle = get_option('cic_faculty_banner_subtitle', 'Meet our distinguished faculty driving the future of Telecommunication at IIT KGP');
     $dir_title = get_option('cic_faculty_dir_title', 'Faculty Directory');
     $dir_desc = get_option('cic_faculty_dir_desc', 'Meet the academics driving excellence at our school.');
 

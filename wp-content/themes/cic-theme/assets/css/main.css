@@ -1682,3 +1682,6 @@ body.dark-mode .entry-dot {
 .top-bar .top-nav-links li > a { font-weight: 600 !important; }
 .top-bar .top-nav-links li.has-dropdown > a,
 .top-bar .top-nav-links li.has-submenu > a { font-weight: 700 !important; }
+/* Editorial page banners share the Faculty directory dimensions. */
+:root { --cic-page-hero-height: clamp(330px, 23vw, 390px); }
+@media (max-width:767px) { :root { --cic-page-hero-height: 350px; } }
