@@ -43,14 +43,18 @@ add_action('save_post', function ($id) {
     $clean['status'] = in_array($input['status'] ?? '', $allowed, true) ? $input['status'] : 'current';
     update_post_meta($id, 'cic_record', $clean);
 });
-function cic_academic_projects() {
+function cic_academic_projects(array $faculty_members) {
     $projects = array();
-    foreach (get_posts(array('post_type' => 'cic_project', 'numberposts' => -1)) as $post) {
+    $posts = get_posts(array('post_type' => 'cic_project', 'numberposts' => -1));
+    if ($posts) {
+        cache_users(array_unique(wp_list_pluck($posts, 'post_author')));
+    }
+    foreach ($posts as $post) {
         $data = (array) get_post_meta($post->ID, 'cic_record', true);
         $key = strtolower(preg_replace('/\s+/', ' ', trim($post->post_title)));
         $projects[$key] = array_merge($data, array('title' => $post->post_title, 'status' => $data['status'] ?? 'current', 'lead' => ($data['lead'] ?? '') ?: get_the_author_meta('display_name', $post->post_author), 'url' => get_permalink($post), 'faculty_url' => in_array('faculty', (array) (get_userdata($post->post_author)->roles ?? array()), true) ? add_query_arg('member', $post->post_author, home_url('/faculty/')) : '', 'description' => get_the_excerpt($post)));
     }
-    foreach (cic_get_faculty_members() as $faculty) {
+    foreach ($faculty_members as $faculty) {
         foreach ($faculty['current_projects'] as $title) {
             $key = strtolower(preg_replace('/\s+/', ' ', trim($title)));
             if (isset($projects[$key])) continue;

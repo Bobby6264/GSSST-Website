@@ -11,9 +11,6 @@
 }
 .faculty-network-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .faculty-directory-hero .faculty-poster-container { max-width: 1240px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; pointer-events: none; }
-.faculty-directory-hero .faculty-breadcrumbs { color: rgba(255,255,255,.65); margin: 0 0 20px; font-size: 12px; }
-.faculty-directory-hero .faculty-breadcrumbs a { color: #b5cce7; pointer-events: auto; }
-.faculty-directory-hero .faculty-breadcrumbs .current { color: #fff; }
 .faculty-directory-hero .faculty-poster-header-content { max-width: 440px; margin-top: 24px; }
 .faculty-network-intro .faculty-poster-header-content {
     opacity: 0;

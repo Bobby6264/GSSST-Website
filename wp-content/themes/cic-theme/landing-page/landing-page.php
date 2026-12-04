@@ -81,6 +81,7 @@ if (!function_exists('cic_render_dept_icon')) {
                     $notices_query = new WP_Query(array(
                         'post_type'      => array('news', 'event'),
                         'posts_per_page' => $ticker_limit,
+                        'no_found_rows'  => true,
                         'meta_query'     => array(
                             'relation' => 'OR',
                             array(
@@ -96,16 +97,12 @@ if (!function_exists('cic_render_dept_icon')) {
                         'orderby'        => 'date',
                         'order'          => 'DESC'
                     ));
-                    if ($notices_query->have_posts()) {
-                        while ($notices_query->have_posts()) {
-                            $notices_query->the_post();
-                            $notices_items[] = array(
-                                'date'  => get_the_date('M j, Y'),
-                                'title' => get_the_title(),
-                                'url'   => get_permalink()
-                            );
-                        }
-                        wp_reset_postdata();
+                    foreach ($notices_query->posts as $notice) {
+                        $notices_items[] = array(
+                            'date'  => get_the_date('M j, Y', $notice),
+                            'title' => get_the_title($notice),
+                            'url'   => get_permalink($notice),
+                        );
                     }
                     // Render twice for seamless continuous infinite scroll
                     for ($loop = 0; $loop < 2; $loop++) :

@@ -927,25 +927,6 @@ body.dark-mode .top-menu ul.dropdown-menu > li.has-submenu:hover > a .nav-arrow 
     flex-shrink: 0;
 }
 
-.footer-middle-column {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: clamp(16px, 3vw, 40px);
-}
-
-.footer-crest-box {
-    display: inline-block;
-    margin-bottom: 16px;
-}
-
-.footer-crest-box img {
-    display: block;
-    width: 44px;
-    height: 44px;
-    object-fit: contain;
-    filter: brightness(0) invert(1);
-    opacity: 0.95;
-}
 
 .footer-brand-title {
     font-family: var(--font-heading);
@@ -1540,59 +1521,6 @@ body.dark-mode .arrow-text-link:hover {
     color: var(--accent-red-hover) !important;
 }
 
-body.dark-mode .news-tabs-header {
-    border-bottom-color: var(--card-border) !important;
-}
-
-body.dark-mode .news-tab-btn {
-    color: var(--text-muted) !important;
-}
-
-body.dark-mode .news-tab-btn:hover {
-    color: var(--accent-blue) !important;
-}
-
-body.dark-mode .news-tab-btn.active {
-    background: var(--card-soft-bg) !important;
-    color: var(--accent-blue) !important;
-    border-top-color: var(--accent-blue) !important;
-}
-
-body.dark-mode .news-single-item {
-    background: transparent !important;
-    border: none !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-    box-shadow: none !important;
-}
-
-body.dark-mode .news-single-item:last-child {
-    border-bottom: none !important;
-}
-
-body.dark-mode .news-single-item:hover {
-    background: rgba(255, 255, 255, 0.05) !important;
-    border-color: transparent !important;
-}
-
-body.dark-mode .news-item-icon {
-    color: #38bdf8 !important;
-}
-
-body.dark-mode .news-item-content a {
-    color: #e2e8f0 !important;
-}
-
-body.dark-mode .news-item-content a:hover {
-    color: #38bdf8 !important;
-}
-
-body.dark-mode .news-item-content a:hover {
-    color: var(--accent-blue) !important;
-}
-
-body.dark-mode .head-card-divider {
-    background-color: var(--card-border) !important;
-}
 
 body.dark-mode .head-gold-tag {
     color: var(--accent-gold) !important;
@@ -1602,9 +1530,6 @@ body.dark-mode .head-author-name {
     color: var(--text-dark) !important;
 }
 
-body.dark-mode .head-author-title {
-    color: var(--text-muted) !important;
-}
 
 body.dark-mode .head-author-email {
     color: var(--accent-blue) !important;

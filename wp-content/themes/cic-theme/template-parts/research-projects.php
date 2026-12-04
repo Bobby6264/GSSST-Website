@@ -5,7 +5,7 @@ $projects = $args['projects'] ?? array();
 ?>
 <section id="projects" class="department-directory-section research-projects" aria-labelledby="research-projects-title">
     <div class="research-projects-heading">
-        <div><p class="research-eyebrow">Research at GSSST</p><h2 id="research-projects-title">Department projects</h2></div>
+        <h2 id="research-projects-title">Department projects</h2>
         <div class="research-project-search" hidden>
             <label class="research-sr-only" for="research-project-search">Search projects by title, faculty or sponsor</label>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>

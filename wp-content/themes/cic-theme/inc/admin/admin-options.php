@@ -122,8 +122,8 @@ function cic_admin_enqueue_assets($hook) {
     wp_enqueue_style('font-awesome', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', array(), '6.4.0');
 
     // Admin CSS & JS
-    wp_enqueue_style('cic-admin-style', get_template_directory_uri() . '/inc/admin/assets/admin-style.css', array(), time());
-    wp_enqueue_script('cic-admin-script', get_template_directory_uri() . '/inc/admin/assets/admin-script.js', array('jquery', 'jquery-ui-sortable'), time(), true);
+    wp_enqueue_style('cic-admin-style', get_template_directory_uri() . '/inc/admin/assets/admin-style.css', array(), filemtime(get_template_directory() . '/inc/admin/assets/admin-style.css'));
+    wp_enqueue_script('cic-admin-script', get_template_directory_uri() . '/inc/admin/assets/admin-script.js', array('jquery', 'jquery-ui-sortable'), filemtime(get_template_directory() . '/inc/admin/assets/admin-script.js'), true);
 }
 add_action('admin_enqueue_scripts', 'cic_admin_enqueue_assets');
 
@@ -267,11 +267,6 @@ function cic_get_hero_settings() {
         'title'    => 'Advancing the Frontiers of Telecommunication',
         'headings' => "Connecting Ideas, People and Possibilities\nShaping the Future of Communication",
         'subtitle' => 'Interdisciplinary research, world-class academic programs, and industry collaborations shape the engineering leaders of tomorrow.',
-        'slides'   => array(
-            array('image_url' => ''),
-            array('image_url' => ''),
-            array('image_url' => ''),
-        ),
         'buttons'  => array(
             array('text' => 'Explore Programmes', 'url' => '#', 'style' => 'primary', 'new_tab' => 0),
             array('text' => 'Research Highlights', 'url' => '#', 'style' => 'secondary', 'new_tab' => 0),
@@ -564,14 +559,10 @@ function cic_sanitize_hero_settings($input) {
     $clean['headings'] = isset($input['headings']) ? sanitize_textarea_field($input['headings']) : '';
     $clean['subtitle'] = isset($input['subtitle']) ? sanitize_textarea_field($input['subtitle']) : '';
 
-    $clean['slides'] = array();
-    if (!empty($input['slides']) && is_array($input['slides'])) {
-        foreach ($input['slides'] as $item) {
-            $img = isset($item['image_url']) ? esc_url_raw($item['image_url']) : '';
-            if ($img !== '') {
-                $clean['slides'][] = array('image_url' => $img);
-            }
-        }
+    // Keep historical slides when saving the current hero settings.
+    $saved = get_option('cic_hero_settings', array());
+    if (isset($saved['slides'])) {
+        $clean['slides'] = $saved['slides'];
     }
 
     $clean['buttons'] = array();

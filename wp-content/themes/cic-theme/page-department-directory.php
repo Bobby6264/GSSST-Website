@@ -96,11 +96,19 @@ $groups = $type === 'cic_alumni' ? $types[$type]['fields']['category'][2] : arra
         </section>
         <?php endif; ?>
         <?php else : ?>
-        <?php foreach ($groups as $key => $label) :
-            $items = array_filter($records, function ($record) use ($type, $key) {
+        <?php
+        $records_by_category = array();
+        if ($type === 'cic_alumni') {
+            foreach ($records as $record) {
                 $data = (array) get_post_meta($record->ID, 'cic_directory_record', true);
-                return $type !== 'cic_alumni' || ($data['category'] ?? 'students') === $key;
-            });
+                $category = $data['category'] ?? 'students';
+                if (is_string($category) && isset($groups[$category])) {
+                    $records_by_category[$category][] = $record;
+                }
+            }
+        }
+        foreach ($groups as $key => $label) :
+            $items = $type === 'cic_alumni' ? ($records_by_category[$key] ?? array()) : $records;
         ?>
         <section id="<?php echo esc_attr($key); ?>" class="department-directory-section">
             <?php if ($type !== 'cic_staff') : ?><h2><?php echo esc_html($label); ?></h2><?php endif; ?>
@@ -128,7 +136,7 @@ $groups = $type === 'cic_alumni' ? $types[$type]['fields']['category'][2] : arra
         <?php endforeach; ?>
         <?php endif; ?>
         <?php if ($type === 'cic_research_area') : ?>
-        <?php get_template_part('template-parts/research-projects', null, array('projects' => cic_academic_projects())); ?>
+        <?php get_template_part('template-parts/research-projects', null, array('projects' => cic_academic_projects($faculty))); ?>
         <div class="department-section-nav"><a href="<?php echo esc_url(home_url('/faculty/')); ?>">Faculty research &amp; publications &rarr;</a><a href="<?php echo esc_url(home_url('/laboratories/')); ?>">Laboratories &amp; facilities &rarr;</a></div>
         <?php endif; ?>
     </div>

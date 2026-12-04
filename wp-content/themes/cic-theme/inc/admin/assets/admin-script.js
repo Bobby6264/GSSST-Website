@@ -40,29 +40,6 @@ jQuery(document).ready(function($) {
         });
     });
 
-    // 1. Hero Slides Repeater: Add Slide
-    $('.cic-repeater-add-slide-btn').on('click', function(e) {
-        e.preventDefault();
-        var $container = $('#hero-slides-repeater .cic-repeater-items');
-        var index = $container.children('.cic-repeater-row').length;
-        var rowHtml = `
-            <div class="cic-repeater-row cic-media-row">
-                <div class="cic-row-handle"><span class="dashicons dashicons-menu"></span></div>
-                <div class="cic-media-preview-box">
-                    <img src="" alt="Slide Preview" class="cic-img-preview" style="display:none;">
-                    <div class="cic-placeholder"><span class="dashicons dashicons-format-image"></span></div>
-                </div>
-                <div class="cic-row-fields">
-                    <input type="text" name="cic_hero_settings[slides][${index}][image_url]" value="" class="regular-text cic-media-url-input" placeholder="Image URL or choose from Media Library">
-                    <button type="button" class="button cic-media-upload-btn"><span class="dashicons dashicons-upload"></span> Choose Image</button>
-                </div>
-                <div class="cic-row-actions">
-                    <button type="button" class="button-link cic-row-delete-btn text-danger" title="Delete Slide"><span class="dashicons dashicons-trash"></span></button>
-                </div>
-            </div>`;
-        $container.append(rowHtml);
-        reindexRepeater($container);
-    });
 
     // 2. Hero Action Buttons: Add Button
     $('.cic-repeater-add-btn-btn').on('click', function(e) {
@@ -632,7 +609,6 @@ jQuery(document).ready(function($) {
     $(document).on('click', '.cic-media-upload-btn', function(e) {
         e.preventDefault();
         var $btn = $(this);
-        var $parent = $btn.closest('.cic-media-row, .cic-media-picker-group');
         var $parent = $btn.closest('.cic-repeater-row, .cic-media-picker-group, .cic-media-row');
         var $input = $parent.find('.cic-media-url-input');
         var $preview = $parent.find('.cic-img-preview');
@@ -671,34 +647,35 @@ jQuery(document).ready(function($) {
     // 11. Photo Gallery Strip Handlers
     // ==========================================
 
-    function createGalleryRowHtml(index, url, alt, caption) {
-        url = url || '';
-        alt = alt || '';
-        caption = caption || '';
-        var imgDisplay = url ? '' : 'display:none;';
-        var phDisplay  = url ? 'display:none;' : '';
-        return `
+    function createGalleryRow(index, url, alt) {
+        index = Number(index);
+        const $row = $(`
             <tr class="cic-repeater-row cic-gallery-row">
                 <td class="cic-row-handle" style="vertical-align: middle; cursor: grab;"><span class="dashicons dashicons-menu"></span></td>
                 <td style="vertical-align: middle;">
                     <div class="cic-media-preview-box cic-gallery-thumb-box">
-                        <img src="${url}" alt="Preview" class="cic-img-preview" style="${imgDisplay}">
-                        <div class="cic-placeholder" style="${phDisplay}"><span class="dashicons dashicons-format-image"></span></div>
+                        <img alt="Preview" class="cic-img-preview">
+                        <div class="cic-placeholder"><span class="dashicons dashicons-format-image"></span></div>
                     </div>
                 </td>
                 <td style="vertical-align: middle;">
                     <div class="cic-media-row" style="display: flex; gap: 8px; align-items: center;">
-                        <input type="text" name="cic_gallery_settings[images][${index}][image_url]" value="${url}" class="regular-text cic-media-url-input" placeholder="https://... or select from Media Library" style="width: 100%;" required>
+                        <input type="text" name="cic_gallery_settings[images][${index}][image_url]" value="" class="regular-text cic-media-url-input" placeholder="https://... or select from Media Library" style="width: 100%;" required>
                         <button type="button" class="button cic-media-upload-btn" style="white-space: nowrap;"><span class="dashicons dashicons-upload"></span> Choose Image</button>
                     </div>
                 </td>
                 <td style="vertical-align: middle;">
-                    <input type="text" name="cic_gallery_settings[images][${index}][alt]" value="${alt}" class="regular-text" placeholder="e.g. Robotics Lab" style="width: 100%;">
+                    <input type="text" name="cic_gallery_settings[images][${index}][alt]" value="" class="regular-text cic-gallery-alt" placeholder="e.g. Robotics Lab" style="width: 100%;">
                 </td>
                 <td style="vertical-align: middle; text-align: center;">
                     <button type="button" class="button-link cic-row-delete-btn text-danger" title="Delete Photo"><span class="dashicons dashicons-trash"></span></button>
                 </td>
-            </tr>`;
+            </tr>`);
+        $row.find('.cic-img-preview').attr('src', url || null).toggle(Boolean(url));
+        $row.find('.cic-placeholder').toggle(!url);
+        $row.find('.cic-media-url-input').val(url);
+        $row.find('.cic-gallery-alt').val(alt);
+        return $row;
     }
 
     // Add Single Image Row
@@ -706,8 +683,7 @@ jQuery(document).ready(function($) {
         e.preventDefault();
         var $container = $('#gallery-images-repeater .cic-repeater-items');
         var index = $container.children('.cic-repeater-row').length;
-        var rowHtml = createGalleryRowHtml(index, '', '', '');
-        $container.append(rowHtml);
+        $container.append(createGalleryRow(index, '', ''));
         reindexRepeater($container);
         $('#cic-gallery-count').text($container.children('.cic-repeater-row').length);
         $('.cic-gallery-clear-all-btn').show();
@@ -731,8 +707,7 @@ jQuery(document).ready(function($) {
                 var data = attachment.toJSON();
                 var imgUrl = data.url || '';
                 var altText = data.alt || data.title || '';
-                var rowHtml = createGalleryRowHtml(startIndex + i, imgUrl, altText, '');
-                $container.append(rowHtml);
+                $container.append(createGalleryRow(startIndex + i, imgUrl, altText));
             });
 
             reindexRepeater($container);

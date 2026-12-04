@@ -84,112 +84,7 @@ function cic_get_faculty_members() {
     );
 
     $users = get_users($args);
-    $faculty_list = array();
-
-    foreach ($users as $user) {
-        $user_id = $user->ID;
-        $name    = $user->display_name ?: trim($user->first_name . ' ' . $user->last_name);
-        if (empty($name)) {
-            $name = $user->user_login;
-        }
-
-        $designation = get_user_meta($user_id, 'designation', true);
-        if (empty($designation)) {
-            $designation = 'Faculty Member';
-        }
-
-        $email  = $user->user_email;
-        $phone  = get_user_meta($user_id, 'phone', true);
-        $office = get_user_meta($user_id, 'office', true);
-        $dept   = get_user_meta($user_id, 'department', true) ?: 'G.S. Sanyal School of Telecommunication';
-
-        // Resolve photo from database or local assets (ZERO external internet images)
-        $photo_url = '';
-        $raw_photo = get_user_meta($user_id, 'faculty_photo', true);
-
-        if (!empty($raw_photo)) {
-            if (is_numeric($raw_photo)) {
-                $img_src = wp_get_attachment_image_url((int) $raw_photo, 'large');
-                if ($img_src) {
-                    $photo_url = $img_src;
-                }
-            } elseif (strpos($raw_photo, 'http') === 0) {
-                // If it points to local host/media, use it
-                $photo_url = $raw_photo;
-            } elseif ($raw_photo === 'head.jpg') {
-                $photo_url = get_template_directory_uri() . '/assets/images/head.jpg';
-            }
-        }
-
-        // If still no photo, generate clean initials academic avatar (no internet requests)
-        if (empty($photo_url)) {
-            $photo_url = cic_get_faculty_initials_avatar($name);
-        }
-
-        // Bio & Research Areas
-        $bio = $user->description ?: '';
-        $raw_research = get_user_meta($user_id, 'research_areas', true);
-        $research_areas = array();
-        if (!empty($raw_research)) {
-            if (is_array($raw_research)) {
-                $research_areas = $raw_research;
-            } else {
-                $research_areas = array_map('trim', explode(',', $raw_research));
-            }
-        }
-
-        $education = get_user_meta($user_id, 'education', true);
-        $cover_urls = array_values(array_filter(array_map(static function ($id) {
-            return wp_get_attachment_image_url($id, 'full');
-        }, cic_faculty_cover_ids($user_id))));
-        $social_links = get_user_meta($user_id, 'faculty_social_links', true);
-        if (!is_array($social_links)) $social_links = array();
-        $erp_areas = get_user_meta($user_id, 'erp_research_areas', true);
-        if (is_array($erp_areas) && $erp_areas) $research_areas = $erp_areas;
-
-        // Priority weighting for sorting:
-        // Head / Professor & Head -> 1
-        // Professor -> 2
-        // Associate Professor -> 3
-        // Assistant Professor -> 4
-        // Others -> 5
-        $prio = 5;
-        $desig_lower = strtolower($designation);
-        if (strpos($desig_lower, 'head') !== false) {
-            $prio = 1;
-        } elseif (strpos($desig_lower, 'associate') !== false) {
-            $prio = 3;
-        } elseif (strpos($desig_lower, 'assistant') !== false) {
-            $prio = 4;
-        } elseif (strpos($desig_lower, 'professor') !== false) {
-            $prio = 2;
-        }
-
-        $faculty_list[] = array(
-            'id'             => $user_id,
-            'username'       => $user->user_login,
-            'name'           => $name,
-            'designation'    => $designation,
-            'priority'       => $prio,
-            'email'          => $email,
-            'phone'          => $phone,
-            'office'         => $office,
-            'department'     => $dept,
-            'photo_url'      => $photo_url,
-            'bio'            => $bio,
-            'research_areas' => $research_areas,
-            'education'      => $education,
-            'cover_url'      => $cover_urls[0] ?? '',
-            'cover_urls'     => $cover_urls,
-            'social_links'   => $social_links,
-            'research_statement' => get_user_meta($user_id, 'erp_research_statement', true),
-            'selected_publications' => array_filter((array) get_user_meta($user_id, 'erp_selected_publications', true)),
-            'current_projects' => array_filter((array) get_user_meta($user_id, 'erp_current_projects', true)),
-            'iitkgp_profile_url' => get_user_meta($user_id, 'iitkgp_profile_url', true),
-            'website_url'    => get_user_meta($user_id, 'website_url', true),
-            'profile_url'    => add_query_arg('member', $user_id, home_url('/faculty/')),
-        );
-    }
+    $faculty_list = array_map('cic_format_faculty_member', $users);
 
     // Sort by priority first (Head -> Professor -> Associate -> Assistant), then by Name
     usort($faculty_list, function($a, $b) {
@@ -202,6 +97,112 @@ function cic_get_faculty_members() {
     return $faculty_list;
 }
 
+/** Format a faculty user for the public directory and profile. */
+function cic_format_faculty_member($user) {
+    $user_id = $user->ID;
+    $name    = $user->display_name ?: trim($user->first_name . ' ' . $user->last_name);
+    if (empty($name)) {
+        $name = $user->user_login;
+    }
+
+    $designation = get_user_meta($user_id, 'designation', true);
+    if (empty($designation)) {
+        $designation = 'Faculty Member';
+    }
+
+    $email  = $user->user_email;
+    $phone  = get_user_meta($user_id, 'phone', true);
+    $office = get_user_meta($user_id, 'office', true);
+    $dept   = get_user_meta($user_id, 'department', true) ?: 'G.S. Sanyal School of Telecommunication';
+
+    // Resolve photo from database or local assets (ZERO external internet images)
+    $photo_url = '';
+    $raw_photo = get_user_meta($user_id, 'faculty_photo', true);
+
+    if (!empty($raw_photo)) {
+        if (is_numeric($raw_photo)) {
+            $img_src = wp_get_attachment_image_url((int) $raw_photo, 'large');
+            if ($img_src) {
+                $photo_url = $img_src;
+            }
+        } elseif (strpos($raw_photo, 'http') === 0) {
+            // If it points to local host/media, use it
+            $photo_url = $raw_photo;
+        } elseif ($raw_photo === 'head.jpg') {
+            $photo_url = get_template_directory_uri() . '/assets/images/head.jpg';
+        }
+    }
+
+    // If still no photo, generate clean initials academic avatar (no internet requests)
+    if (empty($photo_url)) {
+        $photo_url = cic_get_faculty_initials_avatar($name);
+    }
+
+    // Bio & Research Areas
+    $bio = $user->description ?: '';
+    $raw_research = get_user_meta($user_id, 'research_areas', true);
+    $research_areas = array();
+    if (!empty($raw_research)) {
+        if (is_array($raw_research)) {
+            $research_areas = $raw_research;
+        } else {
+            $research_areas = array_map('trim', explode(',', $raw_research));
+        }
+    }
+
+    $education = get_user_meta($user_id, 'education', true);
+    $cover_urls = array_values(array_filter(array_map(static function ($id) {
+        return wp_get_attachment_image_url($id, 'full');
+    }, cic_faculty_cover_ids($user_id))));
+    $social_links = get_user_meta($user_id, 'faculty_social_links', true);
+    if (!is_array($social_links)) $social_links = array();
+    $erp_areas = get_user_meta($user_id, 'erp_research_areas', true);
+    if (is_array($erp_areas) && $erp_areas) $research_areas = $erp_areas;
+
+    // Priority weighting for sorting:
+    // Head / Professor & Head -> 1
+    // Professor -> 2
+    // Associate Professor -> 3
+    // Assistant Professor -> 4
+    // Others -> 5
+    $prio = 5;
+    $desig_lower = strtolower($designation);
+    if (strpos($desig_lower, 'head') !== false) {
+        $prio = 1;
+    } elseif (strpos($desig_lower, 'associate') !== false) {
+        $prio = 3;
+    } elseif (strpos($desig_lower, 'assistant') !== false) {
+        $prio = 4;
+    } elseif (strpos($desig_lower, 'professor') !== false) {
+        $prio = 2;
+    }
+
+    return array(
+        'id'             => $user_id,
+        'username'       => $user->user_login,
+        'name'           => $name,
+        'designation'    => $designation,
+        'priority'       => $prio,
+        'email'          => $email,
+        'phone'          => $phone,
+        'office'         => $office,
+        'department'     => $dept,
+        'photo_url'      => $photo_url,
+        'bio'            => $bio,
+        'research_areas' => $research_areas,
+        'education'      => $education,
+
+        'cover_urls'     => $cover_urls,
+        'social_links'   => $social_links,
+        'research_statement' => get_user_meta($user_id, 'erp_research_statement', true),
+        'selected_publications' => array_filter((array) get_user_meta($user_id, 'erp_selected_publications', true)),
+        'current_projects' => array_filter((array) get_user_meta($user_id, 'erp_current_projects', true)),
+        'iitkgp_profile_url' => get_user_meta($user_id, 'iitkgp_profile_url', true),
+        'website_url'    => get_user_meta($user_id, 'website_url', true),
+        'profile_url'    => add_query_arg('member', $user_id, home_url('/faculty/')),
+    );
+}
+
 /**
  * Retrieve a single faculty member by ID or username/slug.
  *
@@ -209,13 +210,18 @@ function cic_get_faculty_members() {
  * @return array|null Faculty array or null if not found.
  */
 function cic_get_faculty_member($id_or_slug) {
-    $members = cic_get_faculty_members();
-    foreach ($members as $m) {
-        if ((string)$m['id'] === (string)$id_or_slug || strcasecmp($m['username'], (string)$id_or_slug) === 0) {
-            return $m;
+    $id_or_slug = (string) $id_or_slug;
+    if (ctype_digit($id_or_slug) && (string) (int) $id_or_slug === $id_or_slug) {
+        $user = get_user_by('id', (int) $id_or_slug);
+        if ($user && in_array('faculty', (array) $user->roles, true)) {
+            return cic_format_faculty_member($user);
         }
     }
-    return null;
+
+    $user = get_user_by('login', $id_or_slug);
+    return $user && strcasecmp($user->user_login, $id_or_slug) === 0 && in_array('faculty', (array) $user->roles, true)
+        ? cic_format_faculty_member($user)
+        : null;
 }
 
 
@@ -248,7 +254,7 @@ function cic_current_user_is_school_admin() {
  * Allows admin to edit designation, phone, office, and upload photos.
  */
 function cic_show_faculty_user_fields($user) {
-    if (!current_user_can('edit_user', $user->ID)) {
+    if (!current_user_can('edit_user', $user->ID) || !in_array('faculty', (array) $user->roles, true)) {
         return;
     }
     $designation    = get_user_meta($user->ID, 'designation', true);
@@ -268,6 +274,7 @@ function cic_show_faculty_user_fields($user) {
         $photo_preview = get_template_directory_uri() . '/assets/images/head.jpg';
     }
     ?>
+    <?php wp_nonce_field('cic_save_faculty_' . $user->ID, 'cic_faculty_nonce', false); ?>
     <h2>Faculty Details</h2>
     <table class="form-table">
         <tr>
@@ -370,6 +377,7 @@ function cic_show_faculty_user_fields($user) {
         <tr>
             <th>Social &amp; Web Links</th>
             <td>
+                <input type="hidden" name="cic_social_links_present" value="1">
                 <div id="cic_social_links"><?php cic_social_editor('cic_social_links', $social_links); ?></div>
             </td>
         </tr>
@@ -389,7 +397,9 @@ function cic_show_faculty_user_fields($user) {
                 var attachment = frame.state().get('selection').first().toJSON();
                 $('#faculty_photo').val(attachment.id);
                 var thumb = attachment.sizes && attachment.sizes.thumbnail ? attachment.sizes.thumbnail.url : attachment.url;
-                $('#faculty-photo-preview').html('<img src="' + thumb + '" style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; display: block;">');
+                $('#faculty-photo-preview').empty().append($('<img>').attr({src: thumb, alt: ''}).css({
+                    width: 100, height: 100, objectFit: 'cover', borderRadius: 8, border: '1px solid #cbd5e1', display: 'block'
+                }));
                 $('#cic-remove-photo-btn').show();
             });
             frame.open();
@@ -491,12 +501,21 @@ function cic_save_faculty_user_fields($user_id) {
         return;
     }
     $faculty_user = get_userdata($user_id);
-    if (cic_current_user_is_school_admin() && $faculty_user && in_array('faculty', (array) $faculty_user->roles, true) && isset($_POST['designation'])) {
+    $nonce = $_POST['cic_faculty_nonce'] ?? '';
+    if (!$faculty_user || !in_array('faculty', (array) $faculty_user->roles, true)
+        || !is_string($nonce) || !wp_verify_nonce(wp_unslash($nonce), 'cic_save_faculty_' . $user_id)) {
+        return;
+    }
+    if (cic_current_user_is_school_admin() && is_string($_POST['designation'] ?? null)) {
         $selected = sanitize_key(wp_unslash($_POST['designation']));
         $choices = cic_faculty_designation_choices();
         if (isset($choices[$selected])) {
             if ($selected === 'head') {
-                foreach (get_users(array('role' => 'faculty', 'fields' => 'ID')) as $other_id) {
+                $faculty_ids = get_users(array('role' => 'faculty', 'fields' => 'ID'));
+                if ($faculty_ids) {
+                    update_meta_cache('user', $faculty_ids);
+                }
+                foreach ($faculty_ids as $other_id) {
                     if ((int) $other_id !== (int) $user_id && cic_faculty_designation_key(get_user_meta($other_id, 'designation', true)) === 'head') {
                         update_user_meta($other_id, 'designation', $choices['professor']);
                     }
@@ -505,26 +524,31 @@ function cic_save_faculty_user_fields($user_id) {
             update_user_meta($user_id, 'designation', $choices[$selected]);
         }
     }
-    if (isset($_POST['department'])) {
-        update_user_meta($user_id, 'department', sanitize_text_field($_POST['department']));
+    if (is_string($_POST['department'] ?? null)) {
+        update_user_meta($user_id, 'department', sanitize_text_field(wp_unslash($_POST['department'])));
     }
-    if (isset($_POST['phone'])) {
-        update_user_meta($user_id, 'phone', sanitize_text_field($_POST['phone']));
+    if (is_string($_POST['phone'] ?? null)) {
+        update_user_meta($user_id, 'phone', sanitize_text_field(wp_unslash($_POST['phone'])));
     }
-    if (isset($_POST['office'])) {
-        update_user_meta($user_id, 'office', sanitize_text_field($_POST['office']));
+    if (is_string($_POST['office'] ?? null)) {
+        update_user_meta($user_id, 'office', sanitize_text_field(wp_unslash($_POST['office'])));
     }
-    if (isset($_POST['research_areas'])) {
-        update_user_meta($user_id, 'research_areas', sanitize_text_field($_POST['research_areas']));
+    if (is_string($_POST['research_areas'] ?? null)) {
+        update_user_meta($user_id, 'research_areas', sanitize_text_field(wp_unslash($_POST['research_areas'])));
     }
-    if (isset($_POST['education'])) {
-        update_user_meta($user_id, 'education', sanitize_text_field($_POST['education']));
+    if (is_string($_POST['education'] ?? null)) {
+        update_user_meta($user_id, 'education', sanitize_text_field(wp_unslash($_POST['education'])));
     }
-    if (isset($_POST['website_url'])) {
-        update_user_meta($user_id, 'website_url', esc_url_raw($_POST['website_url']));
+    if (is_string($_POST['website_url'] ?? null)) {
+        update_user_meta($user_id, 'website_url', esc_url_raw(wp_unslash($_POST['website_url'])));
     }
-    if (isset($_POST['faculty_photo'])) {
-        update_user_meta($user_id, 'faculty_photo', sanitize_text_field($_POST['faculty_photo']));
+    if (is_string($_POST['faculty_photo'] ?? null)) {
+        $photo = wp_unslash($_POST['faculty_photo']);
+        $attachment_id = ctype_digit($photo) ? absint($photo) : 0;
+        if ($photo === '' || $photo === get_user_meta($user_id, 'faculty_photo', true)
+            || ($attachment_id && wp_attachment_is_image($attachment_id) && current_user_can('edit_post', $attachment_id))) {
+            update_user_meta($user_id, 'faculty_photo', $photo);
+        }
     }
     if (isset($_POST['faculty_cover_images']) && is_string($_POST['faculty_cover_images'])) {
         $existing = cic_faculty_cover_ids($user_id);
@@ -537,18 +561,30 @@ function cic_save_faculty_user_fields($user_id) {
             update_user_meta($user_id, 'faculty_cover_images', $allowed);
         }
     }
-    $posted_links = isset($_POST['cic_social_links']) && is_array($_POST['cic_social_links']) ? wp_unslash($_POST['cic_social_links']) : array();
-    update_user_meta($user_id, 'faculty_social_links', cic_clean_social_links($posted_links));
+    if (($_POST['cic_social_links_present'] ?? '') === '1'
+        && is_array($_POST['cic_social_links'] ?? array())) {
+        $posted_links = wp_unslash($_POST['cic_social_links'] ?? array());
+        update_user_meta($user_id, 'faculty_social_links', cic_clean_social_links($posted_links));
+    }
+    if (is_string($_POST['iitkgp_profile_url'] ?? null)) {
+        update_user_meta($user_id, 'iitkgp_profile_url', esc_url_raw(wp_unslash($_POST['iitkgp_profile_url'])));
+    }
 }
 add_action('personal_options_update', 'cic_save_faculty_user_fields');
 add_action('edit_user_profile_update', 'cic_save_faculty_user_fields');
 
-/** Fetch a public IIT Kharagpur profile page and return a safe, read-only preview. */
+/** Import research data from a public IIT Kharagpur faculty profile. */
 function cic_preview_erp_profile() {
-    check_ajax_referer('cic_preview_erp_profile', 'nonce');
-    $user_id = isset($_POST['user_id']) ? absint($_POST['user_id']) : 0;
-    if (!$user_id || !current_user_can('edit_user', $user_id)) wp_send_json_error(array('message' => 'You cannot update this faculty profile.'), 403);
-    $url = isset($_POST['url']) ? esc_url_raw(wp_unslash($_POST['url'])) : '';
+    if (!is_string($_POST['nonce'] ?? null) || !check_ajax_referer('cic_preview_erp_profile', 'nonce', false)) {
+        wp_send_json_error(array('message' => 'Security verification failed. Refresh and try again.'), 403);
+    }
+    $submitted_id = $_POST['user_id'] ?? '';
+    $user_id = is_string($submitted_id) && ctype_digit($submitted_id) ? absint($submitted_id) : 0;
+    $faculty_user = $user_id && current_user_can('edit_user', $user_id) ? get_userdata($user_id) : false;
+    if (!$faculty_user || !in_array('faculty', (array) $faculty_user->roles, true)) {
+        wp_send_json_error(array('message' => 'You cannot update this faculty profile.'), 403);
+    }
+    $url = is_string($_POST['url'] ?? null) ? esc_url_raw(wp_unslash($_POST['url'])) : '';
     $parts = wp_parse_url($url);
     $host = isset($parts['host']) ? strtolower($parts['host']) : '';
     $path = isset($parts['path']) ? $parts['path'] : '';
@@ -591,13 +627,6 @@ function cic_preview_erp_profile() {
     wp_send_json_success($data);
 }
 add_action('wp_ajax_cic_preview_erp_profile', 'cic_preview_erp_profile');
-
-function cic_save_erp_profile_url($user_id) {
-    if (!current_user_can('edit_user', $user_id) || !isset($_POST['iitkgp_profile_url'])) return;
-    update_user_meta($user_id, 'iitkgp_profile_url', esc_url_raw(wp_unslash($_POST['iitkgp_profile_url'])));
-}
-add_action('personal_options_update', 'cic_save_erp_profile_url');
-add_action('edit_user_profile_update', 'cic_save_erp_profile_url');
 
 /**
  * Render faculty photo or high-fidelity local academic SVG avatar.

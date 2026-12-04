@@ -63,73 +63,57 @@ function cic_get_user_role_redirect_url($user) {
     return apply_filters('cic_login_role_redirect_url', $redirect_url, $user, $roles);
 }
 
-/**
- * AJAX Login Handler
- */
+/** Authenticate the email-only form through WordPress and its authentication filters. */
+function cic_sign_in_with_email($submitted_email, $submitted_password, $remember) {
+    $email = is_string($submitted_email) ? trim(wp_unslash($submitted_email)) : '';
+    $password = is_string($submitted_password) ? wp_unslash($submitted_password) : '';
+    if (!is_email($email)) {
+        return new WP_Error('email', __('Please enter a valid email address. Usernames are not accepted.', 'cic-theme'));
+    }
+    if ($password === '') {
+        return new WP_Error('password', __('Please enter your password.', 'cic-theme'));
+    }
+
+    $attempt = cic_recovery_attempt('login-ip', cic_recovery_ip(), 30, 10 * MINUTE_IN_SECONDS);
+    if (is_wp_error($attempt)) {
+        return $attempt;
+    }
+
+    $credentials_error = new WP_Error('credentials', __('Invalid email or password. Please verify your credentials.', 'cic-theme'));
+    $require_email = static function ($user) use ($email, $credentials_error) {
+        if ($user instanceof WP_User && strcasecmp($user->user_email, $email) !== 0) {
+            return $credentials_error;
+        }
+        return $user;
+    };
+    add_filter('authenticate', $require_email, PHP_INT_MAX);
+    try {
+        $user = wp_signon(array('user_login' => $email, 'user_password' => $password, 'remember' => $remember));
+    } finally {
+        remove_filter('authenticate', $require_email, PHP_INT_MAX);
+    }
+    return is_wp_error($user) && $user->get_error_code() !== 'cic_email_pending' ? $credentials_error : $user;
+}
+
 function cic_ajax_login_handler() {
-    // Check CSRF nonce
-    if (!check_ajax_referer('cic_login_nonce', 'security', false)) {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
+        || !isset($_POST['security']) || !is_string($_POST['security'])
+        || !check_ajax_referer('cic_login_nonce', 'security', false)) {
         wp_send_json_error(array(
-            'message' => __('Security verification failed. Please refresh the page and try again.', 'cic-theme')
+            'message' => __('Security verification failed. Please refresh the page and try again.', 'cic-theme'),
         ));
     }
 
-    $raw_email = isset($_POST['email']) ? trim(wp_unslash($_POST['email'])) : '';
-    $email     = sanitize_email($raw_email);
-    $password  = isset($_POST['password']) ? $_POST['password'] : '';
-    $remember  = !empty($_POST['remember']) && ($_POST['remember'] === 'true' || $_POST['remember'] === '1');
-
-    if (empty($raw_email)) {
-        wp_send_json_error(array(
-            'message' => __('Please enter your email address.', 'cic-theme'),
-            'field'   => 'email'
-        ));
+    $remember = in_array($_POST['remember'] ?? '', array('true', '1'), true);
+    $user = cic_sign_in_with_email($_POST['email'] ?? '', $_POST['password'] ?? '', $remember);
+    if (is_wp_error($user)) {
+        wp_send_json_error(array('message' => $user->get_error_message()));
     }
-
-    // Strictly enforce valid email address format (no usernames allowed)
-    if (empty($email) || !is_email($email)) {
-        wp_send_json_error(array(
-            'message' => __('Please enter a valid email address (e.g., name@domain.com). Usernames are not accepted.', 'cic-theme'),
-            'field'   => 'email'
-        ));
-    }
-
-    if (empty($password)) {
-        wp_send_json_error(array(
-            'message' => __('Please enter your password.', 'cic-theme'),
-            'field'   => 'password'
-        ));
-    }
-
-    // Strictly look up user ONLY by email (do NOT look up by username or fallback to username)
-    $user_obj = get_user_by('email', $email);
-    if (!$user_obj) {
-        wp_send_json_error(array(
-            'message' => __('Invalid email or password. Please verify your credentials.', 'cic-theme')
-        ));
-    }
-
-    // Verify password for this user
-    if (!wp_check_password($password, $user_obj->user_pass, $user_obj->ID)) {
-        wp_send_json_error(array(
-            'message' => __('Invalid email or password. Please verify your credentials.', 'cic-theme')
-        ));
-    }
-
-    // Authenticate and set login session
-    wp_set_current_user($user_obj->ID, $user_obj->user_login);
-    wp_set_auth_cookie($user_obj->ID, $remember, is_ssl());
-    do_action('wp_login', $user_obj->user_login, $user_obj);
-
-    $user = $user_obj;
-
-    // Determine target redirect based on role
-    $redirect_url = cic_get_user_role_redirect_url($user);
 
     wp_send_json_success(array(
-        'message'      => __('Authentication successful. Redirecting...', 'cic-theme'),
-        'redirect_url' => $redirect_url,
-        'user_name'    => $user->display_name ?: $user->user_login
+        'message' => __('Authentication successful. Redirecting...', 'cic-theme'),
+        'redirect_url' => wp_validate_redirect(cic_get_user_role_redirect_url($user), admin_url()),
+        'user_name' => $user->display_name ?: $user->user_login,
     ));
 }
 add_action('wp_ajax_nopriv_cic_ajax_login', 'cic_ajax_login_handler');

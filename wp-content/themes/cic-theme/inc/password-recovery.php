@@ -49,6 +49,9 @@ function cic_request_password_reset($raw_email) {
     $user = get_user_by('email', $email);
     // Explicit missing-account feedback requested by the site owner.
     if (!$user) { return new WP_Error('unknown_email', 'Email not registered.'); }
+    if (cic_account_pending($user->ID)) {
+        return new WP_Error('cic_email_pending', 'Use your account invitation to set your first password. Contact the administrator for a new invitation.');
+    }
     $sender = cic_recovery_sender();
     if (is_wp_error($sender)) { return $sender; }
     return cic_recovery_with_lock('account-' . $user->ID, function () use ($user, $email) {
@@ -87,7 +90,12 @@ function cic_recovery_validate_key($key, $login) {
     if (!is_string($key) || strlen($key) !== 20 || !ctype_alnum($key) || !is_string($login) || $login === '' || strlen($login) > 240 || preg_match('/[\x00-\x1F\x7F]/', $login)) {
         return new WP_Error('invalid_link', 'Link invalid or expired. Request a new one.');
     }
-    return check_password_reset_key($key, $login);
+    $user = check_password_reset_key($key, $login);
+    if ($user instanceof WP_User && cic_account_pending($user->ID)
+        && !hash_equals((string) get_user_meta($user->ID, '_cic_invite_key', true), hash('sha256', strtolower($user->user_email) . '|' . $key))) {
+        return new WP_Error('invalid_link', 'Link invalid or expired. Ask the administrator for a new invitation.');
+    }
+    return $user;
 }
 
 // A link issued to a former email address must not recover the updated account.
@@ -120,6 +128,10 @@ function cic_complete_password_reset($key, $login, $password, $confirm) {
         do_action('validate_password_reset', $errors, $user);
         if ($errors->has_errors()) { return new WP_Error('password', 'Password not accepted. Choose another.'); }
         reset_password($user, $password);
+        if (cic_account_pending($user->ID)) {
+            update_user_meta($user->ID, '_cic_email_status', 'verified');
+            delete_user_meta($user->ID, '_cic_invite_key');
+        }
         WP_Session_Tokens::get_instance($user->ID)->destroy_all();
         return true;
     });

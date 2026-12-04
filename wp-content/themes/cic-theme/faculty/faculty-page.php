@@ -7,15 +7,11 @@
 
 get_header();
 
-$member_query  = isset($_GET['member']) ? sanitize_text_field(wp_unslash($_GET['member'])) : '';
+$member_query  = (isset($_GET['member']) && is_string($_GET['member'])) ? sanitize_text_field(wp_unslash($_GET['member'])) : '';
 $single_member = !empty($member_query) ? cic_get_faculty_member($member_query) : null;
-$faculty_list  = cic_get_faculty_members();
 
-$poster_bg       = get_option('cic_faculty_banner_img', get_template_directory_uri() . '/assets/images/hero-bg.jpg');
 $poster_title    = get_option('cic_faculty_banner_title', 'Faculty Directory');
 $poster_subtitle = get_option('cic_faculty_banner_subtitle', 'Meet our distinguished faculty driving the future of Telecommunication at IIT KGP');
-$dir_main_title  = get_option('cic_faculty_dir_title', 'Faculty Directory');
-$dir_main_desc   = get_option('cic_faculty_dir_desc', 'Meet the academics driving excellence at our school.');
 ?>
 
 <main id="main-content" class="faculty-page-wrapper<?php echo $single_member ? ' faculty-single-page' : ''; ?>">
@@ -23,7 +19,11 @@ $dir_main_desc   = get_option('cic_faculty_dir_desc', 'Meet the academics drivin
 <?php if ($single_member) : ?>
     <?php require get_template_directory() . '/faculty/faculty-profile.php'; ?>
 
-<?php else : ?>
+<?php else :
+    $faculty_list = cic_get_faculty_members();
+    wp_enqueue_script('cic-faculty-tree');
+    wp_enqueue_script('cic-faculty-script');
+?>
     <!-- ====================================================================
          FACULTY DIRECTORY LISTING VIEW
          ==================================================================== -->

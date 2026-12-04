@@ -14,36 +14,18 @@ if (!defined('ABSPATH')) {
 
 // Handle standard server-side POST authentication fallback
 $login_error = '';
-if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cic_login_submit'])) {
-    if (!isset($_POST['cic_login_nonce']) || !wp_verify_nonce($_POST['cic_login_nonce'], 'cic_login_action')) {
+$submitted_email = $_POST['user_email'] ?? '';
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['cic_login_submit'])) {
+    $nonce = $_POST['cic_login_nonce'] ?? '';
+    if (!is_string($nonce) || !wp_verify_nonce(wp_unslash($nonce), 'cic_login_action')) {
         $login_error = __('Security verification failed. Please refresh and try again.', 'cic-theme');
     } else {
-        $raw_email = isset($_POST['user_email']) ? trim(wp_unslash($_POST['user_email'])) : '';
-        $email     = sanitize_email($raw_email);
-        $password  = isset($_POST['user_password']) ? $_POST['user_password'] : '';
-        $remember  = !empty($_POST['remember_me']);
-
-        if (empty($raw_email)) {
-            $login_error = __('Please enter your email address.', 'cic-theme');
-        } elseif (empty($email) || !is_email($email)) {
-            $login_error = __('Please enter a valid email address (e.g., name@domain.com). Usernames are not accepted.', 'cic-theme');
-        } elseif (empty($password)) {
-            $login_error = __('Please enter your password.', 'cic-theme');
+        $user = cic_sign_in_with_email($submitted_email, $_POST['user_password'] ?? '', ($_POST['remember_me'] ?? '') === '1');
+        if (is_wp_error($user)) {
+            $login_error = $user->get_error_message();
         } else {
-            // Strictly look up user ONLY by email (do not look up by username or fallback to username)
-            $user_obj = get_user_by('email', $email);
-
-            if (!$user_obj || !wp_check_password($password, $user_obj->user_pass, $user_obj->ID)) {
-                $login_error = __('Invalid email or password. Please verify your credentials.', 'cic-theme');
-            } else {
-                wp_set_current_user($user_obj->ID, $user_obj->user_login);
-                wp_set_auth_cookie($user_obj->ID, $remember, is_ssl());
-                do_action('wp_login', $user_obj->user_login, $user_obj);
-
-                $redirect_url = cic_get_user_role_redirect_url($user_obj);
-                wp_safe_redirect($redirect_url);
-                exit;
-            }
+            wp_safe_redirect(cic_get_user_role_redirect_url($user));
+            exit;
         }
     }
 }
@@ -159,7 +141,7 @@ $current_user    = $is_logged_in ? wp_get_current_user() : null;
                                     title="<?php esc_attr_e('Please enter a valid email address (e.g., name@domain.com)', 'cic-theme'); ?>"
                                     required 
                                     spellcheck="false"
-                                    value="<?php echo isset($_POST['user_email']) ? esc_attr($_POST['user_email']) : ''; ?>"
+                                    value="<?php echo is_string($submitted_email) ? esc_attr(wp_unslash($submitted_email)) : ''; ?>"
                                 >
                             </div>
                         </div>
