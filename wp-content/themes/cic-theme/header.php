@@ -7,7 +7,17 @@
 </head>
 <body <?php body_class(); ?>>
     <div class="site-desktop-wrapper">
-        <?php $header_settings = cic_get_header_settings(); ?>
+        <?php $header_settings = cic_get_header_settings();
+        foreach ($header_settings['nav_headings'] as &$gallery_heading) {
+            if (strcasecmp(trim($gallery_heading['title']), 'About Us') !== 0) continue;
+            $found = false;
+            foreach ($gallery_heading['subheadings'] ?? array() as $sub) {
+                if (strcasecmp(trim($sub['title']), 'Photo Gallery') === 0) $found = true;
+            }
+            if (!$found) $gallery_heading['subheadings'][] = array('title'=>'Photo Gallery', 'url'=>cic_gallery_url(), 'sub_subheadings'=>array());
+        }
+        unset($gallery_heading);
+        ?>
         <!-- Top Bar: Sticky Navbar -->
         <header class="site-header top-bar">
         <div class="container">
