@@ -50,16 +50,14 @@ function cic_admin_nav_tabs($active_tab = 'hero') {
         'academics'      => array('title' => __('Academics & Resources', 'cic-theme'), 'url' => admin_url('admin.php?page=cic-landing-academics'), 'icon' => 'dashicons-welcome-learn-more'),
         'social' => array('title' => 'Social Links', 'url' => admin_url('admin.php?page=cic-social-links'), 'icon' => 'dashicons-share'),
         'gallery'        => array('title' => __('Gallery', 'cic-theme'), 'url' => admin_url('admin.php?page=cic-landing-gallery'), 'icon' => 'dashicons-format-gallery'),
-        'header' => array('title' => __('Header', 'cic-theme'), 'url' => admin_url('admin.php?page=cic-header'), 'icon' => 'dashicons-heading'),
-        'footer' => array('title' => __('Footer', 'cic-theme'), 'url' => admin_url('admin.php?page=cic-footer'), 'icon' => 'dashicons-editor-kitchensink'),
     );
     ?>
     <div class="cic-admin-header-bar">
         <div class="cic-admin-brand">
             <span class="dashicons dashicons-welcome-widgets-menus"></span>
             <div>
-                <h2><?php esc_html_e('GSSST Website Settings', 'cic-theme'); ?></h2>
-                <p class="cic-admin-tagline"><?php esc_html_e('Manage Landing Page content, Navigation menus, and Site-wide Header & Footer', 'cic-theme'); ?></p>
+                <h2><?php esc_html_e('Landing Page Settings', 'cic-theme'); ?></h2>
+                <p class="cic-admin-tagline"><?php esc_html_e('Manage the content shown on the landing page.', 'cic-theme'); ?></p>
             </div>
         </div>
         <nav class="cic-admin-tabs">
@@ -208,7 +206,7 @@ function cic_render_news_page() {
                         <div class="cic-field-group">
                             <label for="ticker_count"><?php esc_html_e('Latest Ticker Messages Count', 'cic-theme'); ?></label>
                             <input type="number" id="ticker_count" name="cic_news_settings[ticker_count]" value="<?php echo esc_attr($settings['ticker_count']); ?>" min="1" max="50" class="small-text">
-                            <p class="description"><?php esc_html_e('Number of notices/announcements scrolling in the ticker.', 'cic-theme'); ?></p>
+                            <p class="description"><?php esc_html_e('Number of news and event items scrolling in the ticker.', 'cic-theme'); ?></p>
                         </div>
 
                         <div class="cic-field-group">
@@ -230,12 +228,8 @@ function cic_render_news_page() {
             </div>
         </form>
 
-        <!-- Direct News, Events, and Notices Management Dashboard -->
-        <p><?php esc_html_e('Before publishing or scheduling an event or news item, add its summary under Post settings → Add an excerpt. The summary appears on the homepage and archive. Use the main editor for the full article.', 'cic-theme'); ?></p>
-        <p>
-            <a class="button" href="<?php echo esc_url(admin_url('edit.php?post_type=notice')); ?>"><?php esc_html_e('Manage Notices', 'cic-theme'); ?></a>
-            <a class="button" href="<?php echo esc_url(admin_url('edit.php?post_type=announcement')); ?>"><?php esc_html_e('Manage Announcements', 'cic-theme'); ?></a>
-        </p>
+        <!-- News and Events management -->
+        <p><?php esc_html_e('Before publishing or scheduling an event or news item, add its summary under Post settings → Add an excerpt. The summary appears on the homepage and archive. Use the + inserter to build the article from any available block. Select text to open formatting controls such as bold, italic and links.', 'cic-theme'); ?></p>
         <div class="cic-admin-grid-2">
             <!-- Events Section -->
             <div class="cic-admin-card">
@@ -906,7 +900,7 @@ function cic_render_header_footer_page($section = 'header') {
     $footer = cic_get_footer_settings();
     ?>
     <div class="wrap cic-admin-wrap">
-        <?php cic_admin_nav_tabs($section); ?>
+        <h1><?php echo esc_html($section === 'header' ? __('Header Settings', 'cic-theme') : __('Footer Settings', 'cic-theme')); ?></h1>
 
         <?php cic_admin_settings_notifications(); ?>
 
@@ -1354,6 +1348,15 @@ function cic_render_faculty_page_settings() {
     <div class="wrap cic-admin-wrap">
         <div class="cic-admin-content">
             <h1 class="wp-heading-inline"><?php esc_html_e('Faculty Page Settings', 'cic-theme'); ?></h1>
+            <p>
+                <?php if (current_user_can('create_users')) : ?>
+                    <a class="button button-primary" href="<?php echo esc_url(cic_add_user_url('faculty')); ?>">Add Faculty</a>
+                <?php endif; ?>
+                <?php if (current_user_can('list_users')) : ?>
+                    <a class="button" href="<?php echo esc_url(admin_url('users.php?role=faculty')); ?>">List Faculty</a>
+                <?php endif; ?>
+                <a class="button" href="<?php echo esc_url(home_url('/faculty/')); ?>">View Faculty Directory</a>
+            </p>
             <p class="description"><?php esc_html_e('Manage the title and subtitle for the Faculty Directory page.', 'cic-theme'); ?></p>
             
             <form method="post" action="">

@@ -2,6 +2,7 @@
 get_header();
 $is_events = is_post_type_archive('event');
 $type = $is_events ? 'event' : 'news';
+$label = get_post_type_object($type)->labels->name;
 $archive_url = get_post_type_archive_link($type);
 $other_url = get_post_type_archive_link($is_events ? 'news' : 'event');
 $filters = cic_announcement_archive_filters();
@@ -10,7 +11,7 @@ $filters = cic_announcement_archive_filters();
     <header class="announcement-archive-hero">
         <?php get_template_part('template-parts/announcement-hero-art', null, array('is_events' => $is_events)); ?>
         <div class="container">
-            <h1><?php echo $is_events ? 'Events' : 'News'; ?></h1>
+            <h1><?php echo esc_html($label); ?></h1>
             <p><?php echo $is_events ? 'Browse event announcements from the School.' : 'Read the latest updates from the School.'; ?></p>
             <a href="<?php echo esc_url($other_url); ?>"><?php echo $is_events ? 'Explore news' : 'Explore events'; ?> <span aria-hidden="true">→</span></a>
         </div>
@@ -22,7 +23,7 @@ $filters = cic_announcement_archive_filters();
                 <input type="hidden" name="post_type" value="<?php echo esc_attr($type); ?>">
             <?php endif; ?>
             <label>Search
-                <input type="search" name="keyword" value="<?php echo esc_attr($filters['keyword']); ?>" placeholder="<?php echo $is_events ? 'Search events' : 'Search news'; ?>">
+                <input type="search" name="keyword" value="<?php echo esc_attr($filters['keyword']); ?>" placeholder="<?php echo esc_attr('Search ' . strtolower($label)); ?>">
             </label>
             <label>Publication year
                 <input type="number" name="published_year" min="1000" max="9999" value="<?php echo esc_attr($filters['published_year']); ?>" placeholder="Any year">
@@ -46,15 +47,12 @@ $filters = cic_announcement_archive_filters();
                         <time datetime="<?php echo esc_attr(get_the_date('c')); ?>">Published <?php echo esc_html(get_the_date('j M Y')); ?></time>
                         <h2><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h2>
                         <p><?php echo esc_html(cic_announcement_summary(get_post(), 30)); ?></p>
-                        <span class="announcement-archive-read" aria-hidden="true">
-                            <?php echo $is_events ? 'View event' : 'Read news'; ?> <span>→</span>
-                        </span>
                     </article>
                 <?php endwhile; ?>
             </div>
             <?php the_posts_pagination(array('prev_text' => 'Previous', 'next_text' => 'Next')); ?>
         <?php else : ?>
-            <p>No <?php echo $is_events ? 'events' : 'news items'; ?> found.</p>
+            <p>No <?php echo esc_html($type === 'news' ? 'news items' : strtolower($label)); ?> found.</p>
         <?php endif; ?>
     </div>
 </main>

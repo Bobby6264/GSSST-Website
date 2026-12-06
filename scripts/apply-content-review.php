@@ -10,7 +10,7 @@ if (!get_option('cic_review_labs_seeded_20261104')) {
     $names = array_map(function ($lab) { return strtolower(trim($lab->post_title)); }, $labs);
     foreach (array('Hardware Laboratory', 'MSPC Lab', 'Network Lab', 'Project Lab') as $name) {
         if (in_array(strtolower($name), $names, true)) continue;
-        $id = wp_insert_post(array('post_type' => 'cic_lab', 'post_status' => 'publish', 'post_title' => $name, 'post_content' => '<p>Listed on <a href="https://www.iitkgp.ac.in/department/GS">IIT Kharagpur’s GSSST page</a>.</p>'), true);
+        $id = wp_insert_post(array('post_type' => 'cic_lab', 'post_status' => 'publish', 'post_title' => $name), true);
         if (is_wp_error($id)) throw new RuntimeException($id->get_error_message());
     }
     update_option('cic_review_labs_seeded_20261104', 1);

@@ -23,7 +23,7 @@ add_filter('wp_send_new_user_notification_to_user', function ($send, $user) {
 function cic_send_account_invitation($user_id) {
     return cic_recovery_with_lock('account-' . $user_id, function () use ($user_id) {
         $user = get_userdata($user_id);
-        if (!$user || !cic_account_pending($user_id)) {
+        if (!cic_user_has_login_role($user) || !cic_account_pending($user_id)) {
             return new WP_Error('cic_invite_unavailable', 'This account is not awaiting verification.');
         }
         $sender = cic_recovery_sender();
@@ -31,55 +31,109 @@ function cic_send_account_invitation($user_id) {
 
         $attempt = cic_recovery_attempt('invite-account', (string) $user_id, 5, HOUR_IN_SECONDS);
         if (is_wp_error($attempt)) { return $attempt; }
+        $previous_key = $user->user_activation_key;
         $key = get_password_reset_key($user);
         if (is_wp_error($key)) { return $key; }
+        $stored_key = get_userdata($user_id)->user_activation_key;
         // Bind verification to the invitation we issued, even if core later generates another key.
-        update_user_meta($user_id, '_cic_invite_key', hash('sha256', strtolower($user->user_email) . '|' . $key));
-        $url = add_query_arg(array('key' => $key, 'login' => $user->user_login), cic_recovery_url(true));
-        return cic_recovery_send_mail($user->user_email, 'GSSST — Verify your email and set your password',
-            "Open this link to verify your email and choose a password:\n\n$url\n\nThe link expires in 30 minutes. Ask the department administrator for a new link if it expires.");
+        $previous_binding = get_user_meta($user_id, '_cic_invite_key', true);
+        $binding = hash('sha256', strtolower($user->user_email) . '|' . $key);
+        $url = cic_recovery_link($key, $user->user_login);
+        if (!update_user_meta($user_id, '_cic_invite_key', $binding)) {
+            $result = new WP_Error('invite_storage', 'The verification link could not be saved. Try again.');
+        } else {
+            $result = cic_recovery_send_mail($user->user_email, 'GSSST — Verify your email and set your password',
+                "Open this link to verify your email and choose a password:\n\n$url\n\nThe link expires in 30 minutes. Ask the department administrator for a new link if it expires.");
+        }
+        if (is_wp_error($result)) {
+            global $wpdb;
+            $restored = $wpdb->update($wpdb->users, array('user_activation_key' => $previous_key), array('ID' => $user_id, 'user_activation_key' => $stored_key));
+            if ($restored && get_user_meta($user_id, '_cic_invite_key', true) === $binding) {
+                if ($previous_binding === '') delete_user_meta($user_id, '_cic_invite_key', $binding);
+                else update_user_meta($user_id, '_cic_invite_key', $previous_binding, $binding);
+            }
+            clean_user_cache($user_id);
+        }
+        return $result;
     });
 }
 
 function cic_register_pending_account($user_id) {
+    if (!cic_user_has_login_role(get_userdata($user_id))) return;
     update_user_meta($user_id, '_cic_email_status', 'pending');
     cic_send_account_invitation($user_id);
 }
 add_action('user_register', 'cic_register_pending_account');
 
-function cic_render_invitation_controls($user) {
-    if (!cic_account_pending($user->ID) || !current_user_can('create_users') || !current_user_can('edit_user', $user->ID)) { return; }
-    $result = $_GET['cic_invitation'] ?? '';
-    ?>
-    <h2>Email verification</h2>
-    <p>Pending verification. This user can sign in after setting a password through their invitation.</p>
-    <?php if ($result === 'sent') : ?><p>Invitation sent.</p><?php endif; ?>
-    <?php if ($result === 'failed') : ?><p>Invitation could not be sent. Check the mail settings and try again.</p><?php endif; ?>
-    <button type="submit" class="button" form="cic-resend-invitation">Resend invitation</button>
-    <p class="description">Save any email address correction before resending.</p>
-    <?php
-    add_action('admin_footer', function () use ($user) {
+function cic_admin_can_resend_invitation($user) {
+    return cic_user_has_login_role($user) && cic_account_pending($user->ID)
+        && cic_recovery_mail_can_manage() && current_user_can('create_users') && current_user_can('edit_user', $user->ID);
+}
+
+/** Both the Users list and the profile already contain a form. Submit a separate form from the footer. */
+function cic_invitation_resend_button($user, $return_to) {
+    $form_id = 'cic-resend-invitation-' . $user->ID;
+    add_action('admin_footer', function () use ($user, $form_id, $return_to) {
         ?>
-        <form id="cic-resend-invitation" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+        <form id="<?php echo esc_attr($form_id); ?>" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
             <input type="hidden" name="action" value="cic_resend_invitation">
             <input type="hidden" name="account" value="<?php echo esc_attr($user->ID); ?>">
-            <?php wp_nonce_field('cic_resend_invitation_' . $user->ID, 'cic_invitation_nonce', false); ?>
+            <input type="hidden" name="return_to" value="<?php echo esc_attr($return_to); ?>">
+            <?php wp_nonce_field('cic_resend_invitation_' . $user->ID, 'cic_invitation_nonce'); ?>
         </form>
         <?php
     });
+    return sprintf('<button type="submit" class="button button-small" form="%s" aria-label="%s">Resend verification link</button>',
+        esc_attr($form_id), esc_attr(sprintf('Resend verification link to %s', $user->display_name)));
+}
+
+function cic_render_invitation_controls($user) {
+    if (!cic_admin_can_resend_invitation($user)) return;
+    ?>
+    <h2>Email verification</h2>
+    <p>Pending verification. This user can sign in after setting a password through their invitation.</p>
+    <p><?php echo cic_invitation_resend_button($user, 'profile'); ?></p>
+    <p class="description">Save any email address correction before resending.</p>
+    <?php
 }
 add_action('edit_user_profile', 'cic_render_invitation_controls');
 
 add_action('admin_post_cic_resend_invitation', function () {
     $id = is_string($_POST['account'] ?? null) && ctype_digit($_POST['account']) ? absint($_POST['account']) : 0;
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !$id
-        || !current_user_can('create_users') || !current_user_can('edit_user', $id)) {
+    $user = $id ? get_userdata($id) : null;
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !cic_admin_can_resend_invitation($user)) {
         wp_die('You cannot send this invitation.', '', array('response' => 403));
     }
     check_admin_referer('cic_resend_invitation_' . $id, 'cic_invitation_nonce');
     $result = cic_send_account_invitation($id);
-    wp_safe_redirect(add_query_arg('cic_invitation', is_wp_error($result) ? 'failed' : 'sent', get_edit_user_link($id)));
+    $redirect = get_edit_user_link($id);
+    if (($_POST['return_to'] ?? '') === 'users') {
+        $redirect = admin_url('users.php');
+        $referer = wp_get_referer();
+        if ($referer && wp_parse_url($referer, PHP_URL_PATH) === wp_parse_url($redirect, PHP_URL_PATH)) {
+            $redirect = wp_validate_redirect($referer, $redirect);
+        }
+    }
+    $status = is_wp_error($result) ? sanitize_key((string) $result->get_error_code()) : 'sent';
+    set_transient('cic_invitation_notice_' . get_current_user_id(), $status, MINUTE_IN_SECONDS);
+    wp_safe_redirect(remove_query_arg('cic_invitation', $redirect), 303);
     exit;
+});
+
+add_action('admin_notices', function () {
+    $screen = get_current_screen();
+    if (!$screen || !in_array($screen->id, array('users', 'user-edit'), true) || !cic_recovery_mail_can_manage()) return;
+    $notice = 'cic_invitation_notice_' . get_current_user_id();
+    $status = get_transient($notice);
+    if (!is_string($status) || $status === '' || !delete_transient($notice)) return;
+    $messages = array(
+        'sent' => 'Verification link sent.',
+        'mail_unavailable' => 'Verification link could not be sent. Configure a sender under Settings → Password Reset Email.',
+        'rate_limit' => 'Too many verification links requested for this account. Try again later.',
+    );
+    printf('<div class="notice notice-%s is-dismissible"><p>%s</p></div>',
+        $status === 'sent' ? 'success' : 'error',
+        esc_html($messages[$status] ?? 'Verification link could not be sent. Check the mail settings and try again.'));
 });
 
 add_filter('manage_users_columns', function ($columns) {
@@ -88,7 +142,10 @@ add_filter('manage_users_columns', function ($columns) {
 });
 add_filter('manage_users_custom_column', function ($output, $column, $id) {
     if ($column !== 'cic_email_status') { return $output; }
-    if (cic_account_pending($id)) { return 'Pending verification'; }
+    if (cic_account_pending($id)) {
+        $user = get_userdata($id);
+        return 'Pending verification' . (cic_admin_can_resend_invitation($user) ? '<br>' . cic_invitation_resend_button($user, 'users') : '');
+    }
     return get_user_meta($id, '_cic_email_status', true) === 'verified' ? 'Verified' : 'Existing account';
 }, 10, 3);
 

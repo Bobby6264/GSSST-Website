@@ -25,7 +25,7 @@ get_header(); ?>
         <?php foreach (get_posts(array('post_type' => 'cic_academic_card', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => array('menu_order' => 'ASC', 'ID' => 'ASC'))) as $card) :
             $data = cic_academic_card_data($card->ID);
             $pdf = cic_academic_pdf($data['pdf_id']);
-            $pdf_title = $data['pdf_label'] ?: get_the_title($data['pdf_id']); ?>
+            $pdf_title = $pdf ? ($data['pdf_label'] !== '' ? $data['pdf_label'] : cic_academic_pdf_filename($data['pdf_id'])) : ''; ?>
         <section class="academic-programme-card" id="<?php echo esc_attr($card->post_name); ?>" aria-labelledby="academic-card-<?php echo absint($card->ID); ?>">
             <h2 id="academic-card-<?php echo absint($card->ID); ?>"><?php echo esc_html($card->post_title); ?></h2>
             <?php if ($data['description']) : ?><div class="academic-card-description"><?php echo wpautop(esc_html($data['description'])); ?></div><?php endif; ?>
@@ -36,7 +36,7 @@ get_header(); ?>
                 <?php if ($pdf) : ?>
                 <a class="academic-card-button academic-pdf-button" href="<?php echo esc_url($pdf); ?>" data-academic-pdf data-pdf-title="<?php echo esc_attr($pdf_title); ?>"><?php echo esc_html($pdf_title); ?></a>
                 <?php endif; ?>
-                <?php if ($data['external_url']) : ?><a class="academic-card-button" href="<?php echo esc_url($data['external_url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($data['pdf_label'] ?: 'Open link'); ?></a><?php endif; ?>
+                <?php if ($data['external_url']) : ?><a class="academic-card-button" href="<?php echo esc_url($data['external_url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($data['external_label'] !== '' ? $data['external_label'] : 'Open link'); ?></a><?php endif; ?>
             </div><?php endif; ?>
         </section>
         <?php endforeach; ?>

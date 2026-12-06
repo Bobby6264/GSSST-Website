@@ -2,51 +2,58 @@
  * GSSST Theme Admin Panel JavaScript
  * Handles dynamic repeaters (Add, Delete, Reorder) and Media Uploader
  */
-jQuery(document).ready(function($) {
-    'use strict';
+jQuery(document).ready(function ($) {
+  "use strict";
 
-    // Helper: Re-index input names in a repeater
-    function reindexRepeater($container) {
-        var baseName = $container.data('name');
-        if (!baseName) return;
+  // Helper: Re-index input names in a repeater
+  function reindexRepeater($container) {
+    var baseName = $container.data("name");
+    if (!baseName) return;
 
-        $container.children('.cic-repeater-row').each(function(rowIndex) {
-            $(this).find('input, select, textarea').each(function() {
-                var name = $(this).attr('name');
-                if (name) {
-                    // Replace the index in pattern baseName[0][field]
-                    var newName = name.replace(new RegExp('^' + escapeRegExp(baseName) + '\\[\\d+\\]'), baseName + '[' + rowIndex + ']');
-                    $(this).attr('name', newName);
-                }
-            });
-        });
-    }
-
-    function escapeRegExp(string) {
-        return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    }
-
-    // Generic row deletion
-    $(document).on('click', '.cic-row-delete-btn', function(e) {
-        e.preventDefault();
-        var $row = $(this).closest('.cic-repeater-row');
-        var $container = $row.closest('.cic-repeater-items');
-        $row.fadeOut(200, function() {
-            $(this).remove();
-            reindexRepeater($container);
-            if ($('#cic-gallery-count').length) {
-                $('#cic-gallery-count').text($('#gallery-images-repeater .cic-repeater-items .cic-repeater-row').length);
-            }
+    $container.children(".cic-repeater-row").each(function (rowIndex) {
+      $(this)
+        .find("input, select, textarea")
+        .each(function () {
+          var name = $(this).attr("name");
+          if (name) {
+            // Replace the index in pattern baseName[0][field]
+            var newName = name.replace(
+              new RegExp("^" + escapeRegExp(baseName) + "\\[\\d+\\]"),
+              baseName + "[" + rowIndex + "]",
+            );
+            $(this).attr("name", newName);
+          }
         });
     });
+  }
 
+  function escapeRegExp(string) {
+    return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
 
-    // 2. Hero Action Buttons: Add Button
-    $('.cic-repeater-add-btn-btn').on('click', function(e) {
-        e.preventDefault();
-        var $container = $('#hero-buttons-repeater .cic-repeater-items');
-        var index = $container.children('.cic-repeater-row').length;
-        var rowHtml = `
+  // Generic row deletion
+  $(document).on("click", ".cic-row-delete-btn", function (e) {
+    e.preventDefault();
+    var $row = $(this).closest(".cic-repeater-row");
+    var $container = $row.closest(".cic-repeater-items");
+    $row.fadeOut(200, function () {
+      $(this).remove();
+      reindexRepeater($container);
+      if ($("#cic-gallery-count").length) {
+        $("#cic-gallery-count").text(
+          $("#gallery-images-repeater .cic-repeater-items .cic-repeater-row")
+            .length,
+        );
+      }
+    });
+  });
+
+  // 2. Hero Action Buttons: Add Button
+  $(".cic-repeater-add-btn-btn").on("click", function (e) {
+    e.preventDefault();
+    var $container = $("#hero-buttons-repeater .cic-repeater-items");
+    var index = $container.children(".cic-repeater-row").length;
+    var rowHtml = `
             <tr class="cic-repeater-row">
                 <td class="cic-row-handle"><span class="dashicons dashicons-menu"></span></td>
                 <td>
@@ -69,16 +76,16 @@ jQuery(document).ready(function($) {
                     <button type="button" class="button-link cic-row-delete-btn text-danger" title="Delete Button"><span class="dashicons dashicons-trash"></span></button>
                 </td>
             </tr>`;
-        $container.append(rowHtml);
-        reindexRepeater($container);
-    });
+    $container.append(rowHtml);
+    reindexRepeater($container);
+  });
 
-    // 3. About Us Details Table: Add Row
-    $('.cic-repeater-add-detail-btn').on('click', function(e) {
-        e.preventDefault();
-        var $container = $('#about-details-repeater .cic-repeater-items');
-        var index = $container.children('.cic-repeater-row').length;
-        var rowHtml = `
+  // 3. About Us Details Table: Add Row
+  $(".cic-repeater-add-detail-btn").on("click", function (e) {
+    e.preventDefault();
+    var $container = $("#about-details-repeater .cic-repeater-items");
+    var index = $container.children(".cic-repeater-row").length;
+    var rowHtml = `
             <tr class="cic-repeater-row">
                 <td class="cic-row-handle"><span class="dashicons dashicons-menu"></span></td>
                 <td>
@@ -91,16 +98,16 @@ jQuery(document).ready(function($) {
                     <button type="button" class="button-link cic-row-delete-btn text-danger" title="Delete Row"><span class="dashicons dashicons-trash"></span></button>
                 </td>
             </tr>`;
-        $container.append(rowHtml);
-        reindexRepeater($container);
-    });
+    $container.append(rowHtml);
+    reindexRepeater($container);
+  });
 
-    // 4. Explore Department Cards: Add Card
-    $('.cic-repeater-add-dept-card-btn').on('click', function(e) {
-        e.preventDefault();
-        var $container = $('#dept-cards-repeater .cic-repeater-items');
-        var index = $container.children('.cic-repeater-row').length;
-        var rowHtml = `
+  // 4. Explore Department Cards: Add Card
+  $(".cic-repeater-add-dept-card-btn").on("click", function (e) {
+    e.preventDefault();
+    var $container = $("#dept-cards-repeater .cic-repeater-items");
+    var index = $container.children(".cic-repeater-row").length;
+    var rowHtml = `
             <div class="cic-repeater-row cic-card-item">
                 <div class="cic-card-item-header">
                     <span class="cic-row-handle"><span class="dashicons dashicons-menu"></span></span>
@@ -141,21 +148,24 @@ jQuery(document).ready(function($) {
                     </div>
                 </div>
             </div>`;
-        $container.append(rowHtml);
-        reindexRepeater($container);
-    });
+    $container.append(rowHtml);
+    reindexRepeater($container);
+  });
 
-    $(document).on('input', '.card-title-input', function() {
-        var val = $(this).val();
-        $(this).closest('.cic-card-item').find('.cic-card-item-title').text(val ? val : 'Untitled Card');
-    });
+  $(document).on("input", ".card-title-input", function () {
+    var val = $(this).val();
+    $(this)
+      .closest(".cic-card-item")
+      .find(".cic-card-item-title")
+      .text(val ? val : "Untitled Card");
+  });
 
-    // 5. Academics: Add Column & Sub items
-    $('.cic-repeater-add-acad-col-btn').on('click', function(e) {
-        e.preventDefault();
-        var $container = $('#academics-cols-repeater .cic-repeater-items');
-        var index = $container.children('.cic-repeater-row').length;
-        var rowHtml = `
+  // 5. Academics: Add Column & Sub items
+  $(".cic-repeater-add-acad-col-btn").on("click", function (e) {
+    e.preventDefault();
+    var $container = $("#academics-cols-repeater .cic-repeater-items");
+    var index = $container.children(".cic-repeater-row").length;
+    var rowHtml = `
             <div class="cic-repeater-row cic-card-item cic-acad-col-item">
                 <div class="cic-card-item-header">
                     <span class="cic-row-handle"><span class="dashicons dashicons-menu"></span></span>
@@ -185,16 +195,18 @@ jQuery(document).ready(function($) {
                     </div>
                 </div>
             </div>`;
-        $container.append(rowHtml);
-        reindexRepeater($container);
-    });
+    $container.append(rowHtml);
+    reindexRepeater($container);
+  });
 
-    $(document).on('click', '.cic-sub-add-item-btn', function(e) {
-        e.preventDefault();
-        var parentIdx = $(this).data('parent-idx');
-        var $tbody = $(this).closest('.cic-sub-repeater').find('.cic-sub-repeater-items');
-        var subIdx = $tbody.children('.cic-sub-row').length;
-        var subHtml = `
+  $(document).on("click", ".cic-sub-add-item-btn", function (e) {
+    e.preventDefault();
+    var parentIdx = $(this).data("parent-idx");
+    var $tbody = $(this)
+      .closest(".cic-sub-repeater")
+      .find(".cic-sub-repeater-items");
+    var subIdx = $tbody.children(".cic-sub-row").length;
+    var subHtml = `
             <tr class="cic-sub-row">
                 <td>
                     <input type="text" name="cic_academics_settings[columns][${parentIdx}][items][${subIdx}][title]" value="" class="regular-text" placeholder="Title">
@@ -206,251 +218,345 @@ jQuery(document).ready(function($) {
                     <button type="button" class="button-link cic-sub-row-delete-btn text-danger" title="Delete Item"><span class="dashicons dashicons-trash"></span></button>
                 </td>
             </tr>`;
-        $tbody.append(subHtml);
+    $tbody.append(subHtml);
+  });
+
+  $(document).on("click", ".cic-sub-row-delete-btn", function (e) {
+    e.preventDefault();
+    $(this).closest(".cic-sub-row").remove();
+  });
+
+  // ==========================================
+  // 6. Hierarchical Navigation Menu Builder Handlers
+  // ==========================================
+
+  function updateHeadingLimit() {
+    var count = $(
+      "#cic-nav-builder .cic-nav-headings-list > .cic-heading-item",
+    ).length;
+    var $btn = $(".cic-add-heading-btn");
+    var $countNum = $("#cic-heading-count-num");
+    if ($countNum.length) {
+      $countNum.text(count);
+    }
+    if (count >= 8) {
+      $btn
+        .prop("disabled", true)
+        .addClass("disabled")
+        .html(
+          '<span class="dashicons dashicons-lock"></span> Maximum 8 Headings Reached',
+        );
+      if ($("#cic-heading-limit-notice").length === 0) {
+        $btn
+          .parent()
+          .append(
+            '<span id="cic-heading-limit-notice" style="color: #d63638; font-weight: 600; font-size: 13px;">(Maximum 8 navbar headings allowed)</span>',
+          );
+      }
+    } else {
+      $btn
+        .prop("disabled", false)
+        .removeClass("disabled")
+        .html(
+          '<span class="dashicons dashicons-plus-alt2"></span> Add Heading (Top-Level Menu)',
+        );
+      $("#cic-heading-limit-notice").remove();
+    }
+  }
+
+  function updateHeadingOrderButtons() {
+    var $headings = $(
+      "#cic-nav-builder .cic-nav-headings-list > .cic-heading-item",
+    );
+    $headings.each(function (index) {
+      var isFirst = index === 0;
+      var isLast = index === $headings.length - 1;
+      $(this)
+        .find("> .cic-heading-header .cic-move-heading-up-btn")
+        .prop("disabled", isFirst);
+      $(this)
+        .find("> .cic-heading-header .cic-move-heading-down-btn")
+        .prop("disabled", isLast);
+      $(this)
+        .find("> .cic-heading-header .badge-heading")
+        .text("HEADING " + (index + 1));
     });
 
-    $(document).on('click', '.cic-sub-row-delete-btn', function(e) {
-        e.preventDefault();
-        $(this).closest('.cic-sub-row').remove();
+    $("#cic-nav-builder .cic-subheadings-list").each(function () {
+      var $subs = $(this).children(".cic-subheading-item");
+      $subs.each(function (sIndex) {
+        var sFirst = sIndex === 0;
+        var sLast = sIndex === $subs.length - 1;
+        $(this)
+          .find("> .cic-subheading-header .cic-move-sub-up-btn")
+          .prop("disabled", sFirst);
+        $(this)
+          .find("> .cic-subheading-header .cic-move-sub-down-btn")
+          .prop("disabled", sLast);
+      });
     });
+  }
 
-    // ==========================================
-    // 6. Hierarchical Navigation Menu Builder Handlers
-    // ==========================================
+  function initNavSortables() {
+    if ($.fn.sortable) {
+      $("#cic-nav-builder .cic-nav-headings-list").sortable({
+        handle: ".cic-heading-header",
+        items: "> .cic-heading-item",
+        placeholder: "cic-heading-sortable-placeholder",
+        axis: "y",
+        cursor: "grab",
+        opacity: 0.85,
+        stop: function () {
+          reindexNavBuilder();
+          updateHeadingOrderButtons();
+        },
+      });
 
-    function updateHeadingLimit() {
-        var count = $('#cic-nav-builder .cic-nav-headings-list > .cic-heading-item').length;
-        var $btn = $('.cic-add-heading-btn');
-        var $countNum = $('#cic-heading-count-num');
-        if ($countNum.length) {
-            $countNum.text(count);
-        }
-        if (count >= 8) {
-            $btn.prop('disabled', true).addClass('disabled').html('<span class="dashicons dashicons-lock"></span> Maximum 8 Headings Reached');
-            if ($('#cic-heading-limit-notice').length === 0) {
-                $btn.parent().append('<span id="cic-heading-limit-notice" style="color: #d63638; font-weight: 600; font-size: 13px;">(Maximum 8 navbar headings allowed)</span>');
+      $("#cic-nav-builder .cic-subheadings-list").sortable({
+        handle: ".cic-subheading-header",
+        items: "> .cic-subheading-item",
+        placeholder: "cic-subheading-sortable-placeholder",
+        axis: "y",
+        cursor: "grab",
+        opacity: 0.85,
+        stop: function () {
+          reindexNavBuilder();
+          updateHeadingOrderButtons();
+        },
+      });
+    }
+  }
+
+  // Move Heading Up
+  $(document).on("click", ".cic-move-heading-up-btn", function (e) {
+    e.preventDefault();
+    var $item = $(this).closest(".cic-heading-item");
+    var $prev = $item.prev(".cic-heading-item");
+    if ($prev.length > 0) {
+      $item.insertBefore($prev);
+      reindexNavBuilder();
+      updateHeadingLimit();
+      updateHeadingOrderButtons();
+      $item.css("background-color", "#e8f4fd");
+      setTimeout(function () {
+        $item.css("background-color", "");
+      }, 400);
+    }
+  });
+
+  // Move Heading Down
+  $(document).on("click", ".cic-move-heading-down-btn", function (e) {
+    e.preventDefault();
+    var $item = $(this).closest(".cic-heading-item");
+    var $next = $item.next(".cic-heading-item");
+    if ($next.length > 0) {
+      $item.insertAfter($next);
+      reindexNavBuilder();
+      updateHeadingLimit();
+      updateHeadingOrderButtons();
+      $item.css("background-color", "#e8f4fd");
+      setTimeout(function () {
+        $item.css("background-color", "");
+      }, 400);
+    }
+  });
+
+  // Move Subheading Up
+  $(document).on("click", ".cic-move-sub-up-btn", function (e) {
+    e.preventDefault();
+    var $item = $(this).closest(".cic-subheading-item");
+    var $prev = $item.prev(".cic-subheading-item");
+    if ($prev.length > 0) {
+      $item.insertBefore($prev);
+      reindexNavBuilder();
+      updateHeadingOrderButtons();
+      $item.css("background-color", "#edf7ed");
+      setTimeout(function () {
+        $item.css("background-color", "");
+      }, 400);
+    }
+  });
+
+  // Move Subheading Down
+  $(document).on("click", ".cic-move-sub-down-btn", function (e) {
+    e.preventDefault();
+    var $item = $(this).closest(".cic-subheading-item");
+    var $next = $item.next(".cic-subheading-item");
+    if ($next.length > 0) {
+      $item.insertAfter($next);
+      reindexNavBuilder();
+      updateHeadingOrderButtons();
+      $item.css("background-color", "#edf7ed");
+      setTimeout(function () {
+        $item.css("background-color", "");
+      }, 400);
+    }
+  });
+
+  function reindexNavBuilder() {
+    $("#cic-nav-builder .cic-nav-headings-list > .cic-heading-item").each(
+      function (hIdx) {
+        var $heading = $(this);
+        $heading.attr("data-heading-idx", hIdx);
+
+        // Reindex Heading inputs
+        $heading
+          .find("> .cic-tree-card-body > .cic-fields-grid-2 input")
+          .each(function () {
+            var name = $(this).attr("name");
+            if (!name) return;
+            if (name.indexOf("[title]") !== -1) {
+              $(this).attr(
+                "name",
+                "cic_header_settings[nav_headings][" + hIdx + "][title]",
+              );
+            } else if (name.indexOf("[url]") !== -1) {
+              $(this).attr(
+                "name",
+                "cic_header_settings[nav_headings][" + hIdx + "][url]",
+              );
             }
-        } else {
-            $btn.prop('disabled', false).removeClass('disabled').html('<span class="dashicons dashicons-plus-alt2"></span> Add Heading (Top-Level Menu)');
-            $('#cic-heading-limit-notice').remove();
-        }
-    }
+          });
 
-    function updateHeadingOrderButtons() {
-        var $headings = $('#cic-nav-builder .cic-nav-headings-list > .cic-heading-item');
-        $headings.each(function(index) {
-            var isFirst = (index === 0);
-            var isLast = (index === $headings.length - 1);
-            $(this).find('> .cic-heading-header .cic-move-heading-up-btn').prop('disabled', isFirst);
-            $(this).find('> .cic-heading-header .cic-move-heading-down-btn').prop('disabled', isLast);
-            $(this).find('> .cic-heading-header .badge-heading').text('HEADING ' + (index + 1));
-        });
+        // Reindex subheadings
+        $heading
+          .find(".cic-subheadings-list > .cic-subheading-item")
+          .each(function (sIdx) {
+            var $sub = $(this);
+            $sub.attr("data-sub-idx", sIdx);
 
-        $('#cic-nav-builder .cic-subheadings-list').each(function() {
-            var $subs = $(this).children('.cic-subheading-item');
-            $subs.each(function(sIndex) {
-                var sFirst = (sIndex === 0);
-                var sLast = (sIndex === $subs.length - 1);
-                $(this).find('> .cic-subheading-header .cic-move-sub-up-btn').prop('disabled', sFirst);
-                $(this).find('> .cic-subheading-header .cic-move-sub-down-btn').prop('disabled', sLast);
-            });
-        });
-    }
-
-    function initNavSortables() {
-        if ($.fn.sortable) {
-            $('#cic-nav-builder .cic-nav-headings-list').sortable({
-                handle: '.cic-heading-header',
-                items: '> .cic-heading-item',
-                placeholder: 'cic-heading-sortable-placeholder',
-                axis: 'y',
-                cursor: 'grab',
-                opacity: 0.85,
-                stop: function() {
-                    reindexNavBuilder();
-                    updateHeadingOrderButtons();
-                }
-            });
-
-            $('#cic-nav-builder .cic-subheadings-list').sortable({
-                handle: '.cic-subheading-header',
-                items: '> .cic-subheading-item',
-                placeholder: 'cic-subheading-sortable-placeholder',
-                axis: 'y',
-                cursor: 'grab',
-                opacity: 0.85,
-                stop: function() {
-                    reindexNavBuilder();
-                    updateHeadingOrderButtons();
-                }
-            });
-        }
-    }
-
-    // Move Heading Up
-    $(document).on('click', '.cic-move-heading-up-btn', function(e) {
-        e.preventDefault();
-        var $item = $(this).closest('.cic-heading-item');
-        var $prev = $item.prev('.cic-heading-item');
-        if ($prev.length > 0) {
-            $item.insertBefore($prev);
-            reindexNavBuilder();
-            updateHeadingLimit();
-            updateHeadingOrderButtons();
-            $item.css('background-color', '#e8f4fd');
-            setTimeout(function() { $item.css('background-color', ''); }, 400);
-        }
-    });
-
-    // Move Heading Down
-    $(document).on('click', '.cic-move-heading-down-btn', function(e) {
-        e.preventDefault();
-        var $item = $(this).closest('.cic-heading-item');
-        var $next = $item.next('.cic-heading-item');
-        if ($next.length > 0) {
-            $item.insertAfter($next);
-            reindexNavBuilder();
-            updateHeadingLimit();
-            updateHeadingOrderButtons();
-            $item.css('background-color', '#e8f4fd');
-            setTimeout(function() { $item.css('background-color', ''); }, 400);
-        }
-    });
-
-    // Move Subheading Up
-    $(document).on('click', '.cic-move-sub-up-btn', function(e) {
-        e.preventDefault();
-        var $item = $(this).closest('.cic-subheading-item');
-        var $prev = $item.prev('.cic-subheading-item');
-        if ($prev.length > 0) {
-            $item.insertBefore($prev);
-            reindexNavBuilder();
-            updateHeadingOrderButtons();
-            $item.css('background-color', '#edf7ed');
-            setTimeout(function() { $item.css('background-color', ''); }, 400);
-        }
-    });
-
-    // Move Subheading Down
-    $(document).on('click', '.cic-move-sub-down-btn', function(e) {
-        e.preventDefault();
-        var $item = $(this).closest('.cic-subheading-item');
-        var $next = $item.next('.cic-subheading-item');
-        if ($next.length > 0) {
-            $item.insertAfter($next);
-            reindexNavBuilder();
-            updateHeadingOrderButtons();
-            $item.css('background-color', '#edf7ed');
-            setTimeout(function() { $item.css('background-color', ''); }, 400);
-        }
-    });
-
-    function reindexNavBuilder() {
-        $('#cic-nav-builder .cic-nav-headings-list > .cic-heading-item').each(function(hIdx) {
-            var $heading = $(this);
-            $heading.attr('data-heading-idx', hIdx);
-
-            // Reindex Heading inputs
-            $heading.find('> .cic-tree-card-body > .cic-fields-grid-2 input').each(function() {
-                var name = $(this).attr('name');
+            $sub
+              .find("> .cic-tree-card-body > .cic-fields-grid-2 input")
+              .each(function () {
+                var name = $(this).attr("name");
                 if (!name) return;
-                if (name.indexOf('[title]') !== -1) {
-                    $(this).attr('name', 'cic_header_settings[nav_headings][' + hIdx + '][title]');
-                } else if (name.indexOf('[url]') !== -1) {
-                    $(this).attr('name', 'cic_header_settings[nav_headings][' + hIdx + '][url]');
+                if (name.indexOf("[title]") !== -1) {
+                  $(this).attr(
+                    "name",
+                    "cic_header_settings[nav_headings][" +
+                      hIdx +
+                      "][subheadings][" +
+                      sIdx +
+                      "][title]",
+                  );
+                } else if (name.indexOf("[url]") !== -1) {
+                  $(this).attr(
+                    "name",
+                    "cic_header_settings[nav_headings][" +
+                      hIdx +
+                      "][subheadings][" +
+                      sIdx +
+                      "][url]",
+                  );
                 }
-            });
+              });
 
-            // Reindex subheadings
-            $heading.find('.cic-subheadings-list > .cic-subheading-item').each(function(sIdx) {
-                var $sub = $(this);
-                $sub.attr('data-sub-idx', sIdx);
-
-                $sub.find('> .cic-tree-card-body > .cic-fields-grid-2 input').each(function() {
-                    var name = $(this).attr('name');
-                    if (!name) return;
-                    if (name.indexOf('[title]') !== -1) {
-                        $(this).attr('name', 'cic_header_settings[nav_headings][' + hIdx + '][subheadings][' + sIdx + '][title]');
-                    } else if (name.indexOf('[url]') !== -1) {
-                        $(this).attr('name', 'cic_header_settings[nav_headings][' + hIdx + '][subheadings][' + sIdx + '][url]');
-                    }
+            // Reindex sub-subheadings
+            $sub
+              .find(".cic-subsubheadings-list > .cic-subsubheading-row")
+              .each(function (ssIdx) {
+                var $sub3 = $(this);
+                $sub3.find("input").each(function () {
+                  var name = $(this).attr("name");
+                  if (!name) return;
+                  if (name.indexOf("[title]") !== -1) {
+                    $(this).attr(
+                      "name",
+                      "cic_header_settings[nav_headings][" +
+                        hIdx +
+                        "][subheadings][" +
+                        sIdx +
+                        "][sub_subheadings][" +
+                        ssIdx +
+                        "][title]",
+                    );
+                  } else if (name.indexOf("[url]") !== -1) {
+                    $(this).attr(
+                      "name",
+                      "cic_header_settings[nav_headings][" +
+                        hIdx +
+                        "][subheadings][" +
+                        sIdx +
+                        "][sub_subheadings][" +
+                        ssIdx +
+                        "][url]",
+                    );
+                  }
                 });
+              });
+          });
+      },
+    );
+  }
 
-                // Reindex sub-subheadings
-                $sub.find('.cic-subsubheadings-list > .cic-subsubheading-row').each(function(ssIdx) {
-                    var $sub3 = $(this);
-                    $sub3.find('input').each(function() {
-                        var name = $(this).attr('name');
-                        if (!name) return;
-                        if (name.indexOf('[title]') !== -1) {
-                            $(this).attr('name', 'cic_header_settings[nav_headings][' + hIdx + '][subheadings][' + sIdx + '][sub_subheadings][' + ssIdx + '][title]');
-                        } else if (name.indexOf('[url]') !== -1) {
-                            $(this).attr('name', 'cic_header_settings[nav_headings][' + hIdx + '][subheadings][' + sIdx + '][sub_subheadings][' + ssIdx + '][url]');
-                        }
-                    });
-                });
-            });
-        });
+  // Live update heading & subheading previews
+  $(document).on("input", ".cic-heading-title-input", function () {
+    var val = $(this).val().trim();
+    $(this)
+      .closest(".cic-heading-item")
+      .find("> .cic-heading-header .cic-heading-label-preview")
+      .text(val ? val : "New Heading");
+  });
+
+  $(document).on("input", ".cic-subheading-title-input", function () {
+    var val = $(this).val().trim();
+    $(this)
+      .closest(".cic-subheading-item")
+      .find("> .cic-subheading-header .cic-subheading-label-preview")
+      .text(val ? val : "New Subheading");
+  });
+
+  // Delete Heading
+  $(document).on("click", ".cic-delete-heading-btn", function (e) {
+    e.preventDefault();
+    if (
+      confirm(
+        "Are you sure you want to delete this Heading and all its dropdown subheadings?",
+      )
+    ) {
+      var $item = $(this).closest(".cic-heading-item");
+      $item.fadeOut(200, function () {
+        $item.remove();
+        reindexNavBuilder();
+        updateHeadingLimit();
+        updateHeadingOrderButtons();
+      });
     }
+  });
 
-    // Live update heading & subheading previews
-    $(document).on('input', '.cic-heading-title-input', function() {
-        var val = $(this).val().trim();
-        $(this).closest('.cic-heading-item').find('> .cic-heading-header .cic-heading-label-preview').text(val ? val : 'New Heading');
+  // Delete Subheading
+  $(document).on("click", ".cic-delete-subheading-btn", function (e) {
+    e.preventDefault();
+    var $item = $(this).closest(".cic-subheading-item");
+    var $list = $item.closest(".cic-subheadings-list");
+    $item.fadeOut(200, function () {
+      $item.remove();
+      reindexNavBuilder();
+      updateHeadingOrderButtons();
     });
+  });
 
-    $(document).on('input', '.cic-subheading-title-input', function() {
-        var val = $(this).val().trim();
-        $(this).closest('.cic-subheading-item').find('> .cic-subheading-header .cic-subheading-label-preview').text(val ? val : 'New Subheading');
+  // Delete Sub-subheading
+  $(document).on("click", ".cic-delete-subsubheading-btn", function (e) {
+    e.preventDefault();
+    var $row = $(this).closest(".cic-subsubheading-row");
+    $row.fadeOut(150, function () {
+      $row.remove();
+      reindexNavBuilder();
     });
+  });
 
-    // Delete Heading
-    $(document).on('click', '.cic-delete-heading-btn', function(e) {
-        e.preventDefault();
-        if (confirm('Are you sure you want to delete this Heading and all its dropdown subheadings?')) {
-            var $item = $(this).closest('.cic-heading-item');
-            $item.fadeOut(200, function() {
-                $item.remove();
-                reindexNavBuilder();
-                updateHeadingLimit();
-                updateHeadingOrderButtons();
-            });
-        }
-    });
-
-    // Delete Subheading
-    $(document).on('click', '.cic-delete-subheading-btn', function(e) {
-        e.preventDefault();
-        var $item = $(this).closest('.cic-subheading-item');
-        var $list = $item.closest('.cic-subheadings-list');
-        $item.fadeOut(200, function() {
-            $item.remove();
-            reindexNavBuilder();
-            updateHeadingOrderButtons();
-        });
-    });
-
-    // Delete Sub-subheading
-    $(document).on('click', '.cic-delete-subsubheading-btn', function(e) {
-        e.preventDefault();
-        var $row = $(this).closest('.cic-subsubheading-row');
-        $row.fadeOut(150, function() {
-            $row.remove();
-            reindexNavBuilder();
-        });
-    });
-
-    // Add Heading (Max 8)
-    $(document).on('click', '.cic-add-heading-btn', function(e) {
-        e.preventDefault();
-        var $list = $('#cic-nav-builder .cic-nav-headings-list');
-        var count = $list.children('.cic-heading-item').length;
-        if (count >= 8) {
-            alert('You cannot add more than 8 buttons in the navbar.');
-            return;
-        }
-        var hIdx = count;
-        var headingHtml = `
+  // Add Heading (Max 8)
+  $(document).on("click", ".cic-add-heading-btn", function (e) {
+    e.preventDefault();
+    var $list = $("#cic-nav-builder .cic-nav-headings-list");
+    var count = $list.children(".cic-heading-item").length;
+    if (count >= 8) {
+      alert("You cannot add more than 8 buttons in the navbar.");
+      return;
+    }
+    var hIdx = count;
+    var headingHtml = `
             <div class="cic-heading-item cic-tree-card" data-heading-idx="${hIdx}">
                 <div class="cic-tree-card-header cic-heading-header" style="cursor: grab;">
                     <span class="cic-tree-badge badge-heading">HEADING ${hIdx + 1}</span>
@@ -485,21 +591,21 @@ jQuery(document).ready(function($) {
                     </div>
                 </div>
             </div>`;
-        $list.append(headingHtml);
-        reindexNavBuilder();
-        updateHeadingLimit();
-        updateHeadingOrderButtons();
-        initNavSortables();
-    });
+    $list.append(headingHtml);
+    reindexNavBuilder();
+    updateHeadingLimit();
+    updateHeadingOrderButtons();
+    initNavSortables();
+  });
 
-    // Add Subheading
-    $(document).on('click', '.cic-add-subheading-btn', function(e) {
-        e.preventDefault();
-        var $heading = $(this).closest('.cic-heading-item');
-        var hIdx = $heading.attr('data-heading-idx') || 0;
-        var $subList = $heading.find('.cic-subheadings-list');
-        var sIdx = $subList.children('.cic-subheading-item').length;
-        var subHtml = `
+  // Add Subheading
+  $(document).on("click", ".cic-add-subheading-btn", function (e) {
+    e.preventDefault();
+    var $heading = $(this).closest(".cic-heading-item");
+    var hIdx = $heading.attr("data-heading-idx") || 0;
+    var $subList = $heading.find(".cic-subheadings-list");
+    var sIdx = $subList.children(".cic-subheading-item").length;
+    var subHtml = `
             <div class="cic-subheading-item cic-tree-card-sub" data-sub-idx="${sIdx}">
                 <div class="cic-tree-card-header cic-subheading-header" style="cursor: grab;">
                     <span class="cic-tree-badge badge-subheading">SUBHEADING</span>
@@ -534,122 +640,124 @@ jQuery(document).ready(function($) {
                     </div>
                 </div>
             </div>`;
-        $subList.append(subHtml);
-        reindexNavBuilder();
-        updateHeadingOrderButtons();
-        initNavSortables();
-    });
+    $subList.append(subHtml);
+    reindexNavBuilder();
+    updateHeadingOrderButtons();
+    initNavSortables();
+  });
 
-    // Add Sub-subheading
-    $(document).on('click', '.cic-add-subsubheading-btn', function(e) {
-        e.preventDefault();
-        var $heading = $(this).closest('.cic-heading-item');
-        var $sub = $(this).closest('.cic-subheading-item');
-        var hIdx = $heading.attr('data-heading-idx') || 0;
-        var sIdx = $sub.attr('data-sub-idx') || 0;
-        var $ssList = $sub.find('.cic-subsubheadings-list');
-        var ssIdx = $ssList.children('.cic-subsubheading-row').length;
-        var ssHtml = `
+  // Add Sub-subheading
+  $(document).on("click", ".cic-add-subsubheading-btn", function (e) {
+    e.preventDefault();
+    var $heading = $(this).closest(".cic-heading-item");
+    var $sub = $(this).closest(".cic-subheading-item");
+    var hIdx = $heading.attr("data-heading-idx") || 0;
+    var sIdx = $sub.attr("data-sub-idx") || 0;
+    var $ssList = $sub.find(".cic-subsubheadings-list");
+    var ssIdx = $ssList.children(".cic-subsubheading-row").length;
+    var ssHtml = `
             <div class="cic-subsubheading-row">
                 <span class="cic-tree-badge badge-subsub">LEVEL 3</span>
                 <input type="text" name="cic_header_settings[nav_headings][${hIdx}][subheadings][${sIdx}][sub_subheadings][${ssIdx}][title]" value="" class="regular-text" placeholder="e.g. Professors" required>
                 <input type="text" name="cic_header_settings[nav_headings][${hIdx}][subheadings][${sIdx}][sub_subheadings][${ssIdx}][url]" value="#" class="regular-text" placeholder="https://... or #">
                 <button type="button" class="button-link cic-delete-subsubheading-btn text-danger" title="Delete Sub-subheading"><span class="dashicons dashicons-trash"></span></button>
             </div>`;
-        $ssList.append(ssHtml);
-        reindexNavBuilder();
-    });
+    $ssList.append(ssHtml);
+    reindexNavBuilder();
+  });
 
-    // 8. Footer Quick Links: Add
-    $('.cic-repeater-add-quick-btn').on('click', function(e) {
-        e.preventDefault();
-        var $container = $('#footer-quick-links-repeater .cic-repeater-items');
-        var index = $container.children('.cic-repeater-row').length;
-        var rowHtml = `
+  // 8. Footer Quick Links: Add
+  $(".cic-repeater-add-quick-btn").on("click", function (e) {
+    e.preventDefault();
+    var $container = $("#footer-quick-links-repeater .cic-repeater-items");
+    var index = $container.children(".cic-repeater-row").length;
+    var rowHtml = `
             <tr class="cic-repeater-row">
                 <td><input type="text" name="cic_footer_settings[quick_links][${index}][title]" value="" class="regular-text" placeholder="Title"></td>
                 <td><input type="text" name="cic_footer_settings[quick_links][${index}][url]" value="#" class="regular-text" placeholder="URL"></td>
                 <td><button type="button" class="button-link cic-row-delete-btn text-danger"><span class="dashicons dashicons-trash"></span></button></td>
             </tr>`;
-        $container.append(rowHtml);
-        reindexRepeater($container);
-    });
+    $container.append(rowHtml);
+    reindexRepeater($container);
+  });
 
-    // 9. Footer Academics Links: Add
-    $('.cic-repeater-add-acad-btn').on('click', function(e) {
-        e.preventDefault();
-        var $container = $('#footer-acad-links-repeater .cic-repeater-items');
-        var index = $container.children('.cic-repeater-row').length;
-        var rowHtml = `
+  // 9. Footer Academics Links: Add
+  $(".cic-repeater-add-acad-btn").on("click", function (e) {
+    e.preventDefault();
+    var $container = $("#footer-acad-links-repeater .cic-repeater-items");
+    var index = $container.children(".cic-repeater-row").length;
+    var rowHtml = `
             <tr class="cic-repeater-row">
                 <td><input type="text" name="cic_footer_settings[academics_links][${index}][title]" value="" class="regular-text" placeholder="Title"></td>
                 <td><input type="text" name="cic_footer_settings[academics_links][${index}][url]" value="#" class="regular-text" placeholder="URL"></td>
                 <td><button type="button" class="button-link cic-row-delete-btn text-danger"><span class="dashicons dashicons-trash"></span></button></td>
             </tr>`;
-        $container.append(rowHtml);
-        reindexRepeater($container);
-    });
+    $container.append(rowHtml);
+    reindexRepeater($container);
+  });
 
-    // 10. Footer Legal Links: Add
-    $('.cic-repeater-add-legal-btn').on('click', function(e) {
-        e.preventDefault();
-        var $container = $('#footer-legal-links-repeater .cic-repeater-items');
-        var index = $container.children('.cic-repeater-row').length;
-        var rowHtml = `
+  // 10. Footer Legal Links: Add
+  $(".cic-repeater-add-legal-btn").on("click", function (e) {
+    e.preventDefault();
+    var $container = $("#footer-legal-links-repeater .cic-repeater-items");
+    var index = $container.children(".cic-repeater-row").length;
+    var rowHtml = `
             <tr class="cic-repeater-row">
                 <td><input type="text" name="cic_footer_settings[legal_links][${index}][title]" value="" class="regular-text" placeholder="Title"></td>
                 <td><input type="text" name="cic_footer_settings[legal_links][${index}][url]" value="#" class="regular-text" placeholder="URL"></td>
                 <td><button type="button" class="button-link cic-row-delete-btn text-danger"><span class="dashicons dashicons-trash"></span></button></td>
             </tr>`;
-        $container.append(rowHtml);
-        reindexRepeater($container);
+    $container.append(rowHtml);
+    reindexRepeater($container);
+  });
+
+  // WordPress Media Uploader Handling
+  $(document).on("click", ".cic-media-upload-btn", function (e) {
+    e.preventDefault();
+    var $btn = $(this);
+    var $parent = $btn.closest(
+      ".cic-repeater-row, .cic-media-picker-group, .cic-media-row",
+    );
+    var $input = $parent.find(".cic-media-url-input");
+    var $preview = $parent.find(".cic-img-preview");
+    var $placeholder = $parent.find(".cic-placeholder");
+    var $removeBtn = $parent.find(".cic-media-remove-btn");
+
+    var frame = wp.media({
+      title: "Select or Upload Image",
+      button: { text: "Use this image" },
+      multiple: false,
     });
 
-    // WordPress Media Uploader Handling
-    $(document).on('click', '.cic-media-upload-btn', function(e) {
-        e.preventDefault();
-        var $btn = $(this);
-        var $parent = $btn.closest('.cic-repeater-row, .cic-media-picker-group, .cic-media-row');
-        var $input = $parent.find('.cic-media-url-input');
-        var $preview = $parent.find('.cic-img-preview');
-        var $placeholder = $parent.find('.cic-placeholder');
-        var $removeBtn = $parent.find('.cic-media-remove-btn');
-
-        var frame = wp.media({
-            title: 'Select or Upload Image',
-            button: { text: 'Use this image' },
-            multiple: false
-        });
-
-        frame.on('select', function() {
-            var attachment = frame.state().get('selection').first().toJSON();
-            $input.val(attachment.url);
-            $preview.attr('src', attachment.url).show();
-            $placeholder.hide();
-            if ($removeBtn.length) {
-                $removeBtn.show();
-            }
-        });
-
-        frame.open();
+    frame.on("select", function () {
+      var attachment = frame.state().get("selection").first().toJSON();
+      $input.val(attachment.url);
+      $preview.attr("src", attachment.url).show();
+      $placeholder.hide();
+      if ($removeBtn.length) {
+        $removeBtn.show();
+      }
     });
 
-    $(document).on('click', '.cic-media-remove-btn', function(e) {
-        e.preventDefault();
-        var $parent = $(this).closest('.cic-media-picker-group');
-        $parent.find('.cic-media-url-input').val('');
-        $parent.find('.cic-img-preview').attr('src', '').hide();
-        $parent.find('.cic-placeholder').show();
-        $(this).hide();
-    });
+    frame.open();
+  });
 
-    // ==========================================
-    // 11. Photo Gallery Strip Handlers
-    // ==========================================
+  $(document).on("click", ".cic-media-remove-btn", function (e) {
+    e.preventDefault();
+    var $parent = $(this).closest(".cic-media-picker-group");
+    $parent.find(".cic-media-url-input").val("");
+    $parent.find(".cic-img-preview").attr("src", "").hide();
+    $parent.find(".cic-placeholder").show();
+    $(this).hide();
+  });
 
-    function createGalleryRow(index, url, alt, type = 'image') {
-        index = Number(index);
-        const $row = $(`
+  // ==========================================
+  // 11. Photo Gallery Strip Handlers
+  // ==========================================
+
+  function createGalleryRow(index, url, alt, type = "image") {
+    index = Number(index);
+    const $row = $(`
             <tr class="cic-repeater-row cic-gallery-row">
                 <td class="cic-row-handle" style="vertical-align: middle; cursor: grab;"><span class="dashicons dashicons-menu"></span></td>
                 <td style="vertical-align: middle;">
@@ -671,117 +779,154 @@ jQuery(document).ready(function($) {
                     <button type="button" class="button-link cic-row-delete-btn text-danger" title="Delete Photo"><span class="dashicons dashicons-trash"></span></button>
                 </td>
             </tr>`);
-        $row.find('.cic-img-preview').attr('src', url || null).toggle(Boolean(url));
-        $row.find('.cic-placeholder').toggle(!url);
-        $row.find('.cic-media-url-input').val(url);
-        $row.find('.cic-gallery-alt').val(alt);
-        $row.find(`input[name="cic_gallery_settings[images][${index}][name]"]`).val(alt);
-        $row.find('.cic-gallery-type').val(type);
-        return $row;
+    $row
+      .find(".cic-img-preview")
+      .attr("src", url || null)
+      .toggle(Boolean(url));
+    $row.find(".cic-placeholder").toggle(!url);
+    $row.find(".cic-media-url-input").val(url);
+    $row.find(".cic-gallery-alt").val(alt);
+    $row
+      .find(`input[name="cic_gallery_settings[images][${index}][name]"]`)
+      .val(alt);
+    $row.find(".cic-gallery-type").val(type);
+    return $row;
+  }
+
+  // Add Single Image Row
+  $(".cic-repeater-add-gallery-btn").on("click", function (e) {
+    e.preventDefault();
+    var $container = $("#gallery-images-repeater .cic-repeater-items");
+    var index = $container.children(".cic-repeater-row").length;
+    $container.append(createGalleryRow(index, "", ""));
+    reindexRepeater($container);
+    $("#cic-gallery-count").text(
+      $container.children(".cic-repeater-row").length,
+    );
+    $(".cic-gallery-clear-all-btn").show();
+  });
+
+  $(".cic-gallery-add-video-btn").on("click", function (e) {
+    e.preventDefault();
+    var $container = $("#gallery-images-repeater .cic-repeater-items");
+    $container.append(
+      createGalleryRow(
+        $container.children(".cic-repeater-row").length,
+        "",
+        "",
+        "video",
+      ),
+    );
+    reindexRepeater($container);
+    $container
+      .children(".cic-repeater-row")
+      .last()
+      .find(".cic-gallery-type")
+      .trigger("change");
+    $("#cic-gallery-count").text(
+      $container.children(".cic-repeater-row").length,
+    );
+  });
+
+  $(document).on("change", ".cic-gallery-type", function () {
+    const video = this.value === "video";
+    const $row = $(this).closest(".cic-gallery-row");
+    $row.find(".cic-media-upload-btn").toggle(!video);
+    const cover =
+      window.cicGalleryCover && window.cicGalleryCover.url
+        ? window.cicGalleryCover.url
+        : "";
+    $row
+      .find(".cic-img-preview")
+      .attr("src", video ? cover : $row.find(".cic-media-url-input").val())
+      .toggle(
+        Boolean((video && cover) || $row.find(".cic-media-url-input").val()),
+      );
+    $row
+      .find(".cic-placeholder")
+      .toggle(!video && !$row.find(".cic-media-url-input").val());
+  });
+
+  // Batch Add Multiple Images from Media Library
+  $(".cic-gallery-batch-upload-btn").on("click", function (e) {
+    e.preventDefault();
+    var frame = wp.media({
+      title: "Select or Upload Multiple Gallery Images",
+      button: { text: "Add Selected Photos" },
+      multiple: true,
+    });
+
+    frame.on("select", function () {
+      var selection = frame.state().get("selection");
+      var $container = $("#gallery-images-repeater .cic-repeater-items");
+      var startIndex = $container.children(".cic-repeater-row").length;
+
+      selection.each(function (attachment, i) {
+        var data = attachment.toJSON();
+        var imgUrl = data.url || "";
+        var altText = data.alt || data.title || "";
+        $container.append(createGalleryRow(startIndex + i, imgUrl, altText));
+      });
+
+      reindexRepeater($container);
+      $("#cic-gallery-count").text(
+        $container.children(".cic-repeater-row").length,
+      );
+      $(".cic-gallery-clear-all-btn").show();
+    });
+
+    frame.open();
+  });
+
+  // Remove All Images Button
+  $(document).on("click", ".cic-gallery-clear-all-btn", function (e) {
+    e.preventDefault();
+    if (
+      confirm(
+        "Are you sure you want to remove all photos? If no images are present, the gallery will be completely hidden from the landing page.",
+      )
+    ) {
+      var $container = $("#gallery-images-repeater .cic-repeater-items");
+      $container.empty();
+      $("#cic-gallery-count").text("0");
+      $(this).hide();
     }
+  });
 
-    // Add Single Image Row
-    $('.cic-repeater-add-gallery-btn').on('click', function(e) {
-        e.preventDefault();
-        var $container = $('#gallery-images-repeater .cic-repeater-items');
-        var index = $container.children('.cic-repeater-row').length;
-        $container.append(createGalleryRow(index, '', ''));
-        reindexRepeater($container);
-        $('#cic-gallery-count').text($container.children('.cic-repeater-row').length);
-        $('.cic-gallery-clear-all-btn').show();
-    });
-
-    $('.cic-gallery-add-video-btn').on('click', function(e) {
-        e.preventDefault();
-        var $container = $('#gallery-images-repeater .cic-repeater-items');
-        $container.append(createGalleryRow($container.children('.cic-repeater-row').length, '', '', 'video'));
-        reindexRepeater($container);
-        $container.children('.cic-repeater-row').last().find('.cic-gallery-type').trigger('change');
-        $('#cic-gallery-count').text($container.children('.cic-repeater-row').length);
-    });
-
-    $(document).on('change', '.cic-gallery-type', function() {
-        const video = this.value === 'video';
-        const $row = $(this).closest('.cic-gallery-row');
-        $row.find('.cic-media-upload-btn').toggle(!video);
-        const cover = window.cicGalleryCover && window.cicGalleryCover.url ? window.cicGalleryCover.url : '';
-        $row.find('.cic-img-preview').attr('src', video ? cover : $row.find('.cic-media-url-input').val()).toggle(Boolean((video && cover) || $row.find('.cic-media-url-input').val()));
-        $row.find('.cic-placeholder').toggle(!video && !$row.find('.cic-media-url-input').val());
-    });
-
-    // Batch Add Multiple Images from Media Library
-    $('.cic-gallery-batch-upload-btn').on('click', function(e) {
-        e.preventDefault();
-        var frame = wp.media({
-            title: 'Select or Upload Multiple Gallery Images',
-            button: { text: 'Add Selected Photos' },
-            multiple: true
-        });
-
-        frame.on('select', function() {
-            var selection = frame.state().get('selection');
-            var $container = $('#gallery-images-repeater .cic-repeater-items');
-            var startIndex = $container.children('.cic-repeater-row').length;
-
-            selection.each(function(attachment, i) {
-                var data = attachment.toJSON();
-                var imgUrl = data.url || '';
-                var altText = data.alt || data.title || '';
-                $container.append(createGalleryRow(startIndex + i, imgUrl, altText));
-            });
-
-            reindexRepeater($container);
-            $('#cic-gallery-count').text($container.children('.cic-repeater-row').length);
-            $('.cic-gallery-clear-all-btn').show();
-        });
-
-        frame.open();
-    });
-
-    // Remove All Images Button
-    $(document).on('click', '.cic-gallery-clear-all-btn', function(e) {
-        e.preventDefault();
-        if (confirm('Are you sure you want to remove all photos? If no images are present, the gallery will be completely hidden from the landing page.')) {
-            var $container = $('#gallery-images-repeater .cic-repeater-items');
-            $container.empty();
-            $('#cic-gallery-count').text('0');
-            $(this).hide();
-        }
-    });
-
-    // Live Thumbnail update on URL typing
-    $(document).on('input', '.cic-gallery-row .cic-media-url-input', function() {
-        var val = $(this).val();
-        var $row = $(this).closest('.cic-gallery-row');
-        var $img = $row.find('.cic-img-preview');
-        var $ph = $row.find('.cic-placeholder');
-        if (val && $row.find('.cic-gallery-type').val() !== 'video') {
-            $img.attr('src', val).show();
-            $ph.hide();
-        } else if (!val) {
-            $img.attr('src', '').hide();
-            $ph.show();
-        }
-    });
-
-    // Make Gallery rows sortable
-    if ($.fn.sortable && $('#gallery-images-repeater .cic-repeater-items').length) {
-        $('#gallery-images-repeater .cic-repeater-items').sortable({
-            handle: '.cic-row-handle',
-            axis: 'y',
-            placeholder: 'cic-gallery-sortable-placeholder',
-            update: function() {
-                reindexRepeater($(this));
-            }
-        });
+  // Live Thumbnail update on URL typing
+  $(document).on("input", ".cic-gallery-row .cic-media-url-input", function () {
+    var val = $(this).val();
+    var $row = $(this).closest(".cic-gallery-row");
+    var $img = $row.find(".cic-img-preview");
+    var $ph = $row.find(".cic-placeholder");
+    if (val && $row.find(".cic-gallery-type").val() !== "video") {
+      $img.attr("src", val).show();
+      $ph.hide();
+    } else if (!val) {
+      $img.attr("src", "").hide();
+      $ph.show();
     }
+  });
 
-    // Initialize Nav Builder limits, order buttons, and sortables
-    if ($('#cic-nav-builder').length) {
-        updateHeadingLimit();
-        updateHeadingOrderButtons();
-        initNavSortables();
-    }
+  // Make Gallery rows sortable
+  if (
+    $.fn.sortable &&
+    $("#gallery-images-repeater .cic-repeater-items").length
+  ) {
+    $("#gallery-images-repeater .cic-repeater-items").sortable({
+      handle: ".cic-row-handle",
+      axis: "y",
+      placeholder: "cic-gallery-sortable-placeholder",
+      update: function () {
+        reindexRepeater($(this));
+      },
+    });
+  }
+
+  // Initialize Nav Builder limits, order buttons, and sortables
+  if ($("#cic-nav-builder").length) {
+    updateHeadingLimit();
+    updateHeadingOrderButtons();
+    initNavSortables();
+  }
 });
-
-

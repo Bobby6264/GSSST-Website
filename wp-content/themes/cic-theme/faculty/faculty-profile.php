@@ -2,6 +2,7 @@
 /** Faculty dashboard and filtered project, student and teaching views. */
 if (!defined('ABSPATH')) exit;
 $member = $single_member;
+$statement = cic_erp_restore_statement_spacing((string) ($member['research_statement'] ?? ''));
 $view = isset($_GET['view']) && is_string($_GET['view']) ? sanitize_key(wp_unslash($_GET['view'])) : 'dashboard';
 if (!in_array($view, array('dashboard', 'projects', 'students', 'teaching'), true)) $view = 'dashboard';
 $profile_url = $member['profile_url'];
@@ -9,23 +10,18 @@ $view_url = static function ($target) use ($profile_url) { return add_query_arg(
 $dashboard_url = $view_url('dashboard');
 $dashboard_section_url = static function ($section) use ($dashboard_url) { return $dashboard_url . '#faculty-' . sanitize_html_class($section); };
 $projects = array();
-$project_titles = array();
-$normalize_title = static function ($title) { return strtolower(trim(preg_replace('/\s+/', ' ', $title))); };
+$managed_project_titles = array();
 foreach (cic_faculty_project_records($member['id']) as $record) {
     $data = (array) get_post_meta($record->ID, 'cic_record', true);
-    $project_titles[] = $normalize_title($record->post_title);
-    $projects[] = array('id' => $record->ID, 'title' => $record->post_title, 'url' => get_permalink($record), 'sponsor' => $data['sponsor'] ?? '', 'status' => ($data['status'] ?? 'current') === 'completed' ? 'Completed' : 'Ongoing', 'description' => get_the_excerpt($record));
+    $managed_project_titles[cic_project_title_key($record->post_title)] = true;
+    $projects[] = array(
+        'title' => cic_project_title($record->post_title),
+        'url' => get_permalink($record),
+        'status' => $data['status'] ?? 'current',
+        'summary' => cic_project_summary($record),
+    );
 }
-foreach ((array) $member['current_projects'] as $title) {
-    if (!trim($title) || in_array($normalize_title($title), $project_titles, true)) continue;
-    $project_titles[] = $normalize_title($title);
-    $projects[] = array('title' => $title, 'url' => '', 'sponsor' => '', 'status' => 'Ongoing', 'description' => '');
-}
-foreach ((array) ($member['completed_projects'] ?? array()) as $title) {
-    if (!trim($title) || in_array($normalize_title($title), $project_titles, true)) continue;
-    $project_titles[] = $normalize_title($title);
-    $projects[] = array('title' => $title, 'url' => '', 'sponsor' => '', 'status' => 'Completed', 'description' => '');
-}
+$projects = array_merge($projects, array_values(array_diff_key(cic_imported_projects($member), $managed_project_titles)));
 $students = array();
 foreach ((array) ($member['students'] ?? array()) as $student) {
     if (!is_array($student) || empty($student['name'])) continue;
@@ -44,7 +40,7 @@ $student_types = array('PhD' => 'Ph.D.', 'MTech' => 'M.Tech', 'MS' => 'MS', 'BTe
 $courses = get_posts(array('post_type' => 'cic_course', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC'));
 $courses = array_values(array_filter($courses, static function ($course) use ($member) {
     $data = (array) get_post_meta($course->ID, 'cic_record', true);
-    return (int) $course->post_author === (int) $member['id'] || strcasecmp(trim((string) ($data['lead'] ?? '')), trim($member['name'])) === 0;
+    return (int) $course->post_author === (int) $member['id'] || (empty($data['semester']) && strcasecmp(trim((string) ($data['lead'] ?? '')), trim($member['name'])) === 0);
 }));
 $record_page = max(1, absint($_GET['record_page'] ?? 1));
 $record_page_size = 20;
@@ -54,7 +50,22 @@ $record_page = min($record_page, $record_page_count);
 $record_offset = ($record_page - 1) * $record_page_size;
 $students_page = array_slice($students, $record_offset, $record_page_size);
 $projects_page = array_slice($projects, $record_offset, $record_page_size);
-$courses_page = $courses;
+$course_dates = array();
+if ($view === 'teaching') {
+    $semester_order = array('spring' => 1, 'autumn' => 2);
+    foreach ($courses as $course) {
+        $data = (array) get_post_meta($course->ID, 'cic_record', true);
+        $year = trim((string) ($data['year'] ?? ''));
+        $semester = strtolower(trim((string) ($data['semester'] ?? '')));
+        $course_dates[$course->ID] = preg_match('/^[1-9][0-9]{3}$/D', $year)
+            ? (int) $year * 10 + ($semester_order[$semester] ?? 0)
+            : 0;
+    }
+    // Courses arrive alphabetically, which breaks ties within the same start term.
+    usort($courses, static function ($left, $right) use ($course_dates) {
+        return $course_dates[$right->ID] <=> $course_dates[$left->ID];
+    });
+}
 $render_record_pagination = static function () use ($record_page, $record_page_count, $view, $view_url) {
     if ($record_page_count <= 1) return;
     $url_for = static function ($page) use ($view, $view_url) { return add_query_arg('record_page', $page, $view_url($view)); };
@@ -80,58 +91,145 @@ foreach ((array) ($member['managed_publications'] ?? array()) as $publication) {
 ?>
 <div class="faculty-detail">
     <section class="faculty-detail-hero">
-        <?php if (!empty($member['cover_urls'])) : ?><div class="faculty-detail-covers" aria-hidden="true"><?php foreach ($member['cover_urls'] as $index => $url) : ?><img src="<?php echo esc_url($url); ?>" alt="" <?php if ($index) echo 'hidden'; ?>><?php endforeach; ?></div><?php endif; ?>
-        <div class="faculty-detail-wrap"><h1><?php echo esc_html($member['name']); ?></h1><p class="faculty-detail-role"><?php echo esc_html($member['designation']); ?></p><a class="faculty-directory-back" href="<?php echo esc_url(home_url('/faculty/')); ?>">← All faculty</a></div>
-    </section>
-    <nav class="faculty-dashboard-nav" aria-label="Faculty profile dashboard">
+        <?php if (!empty($member['cover_urls'])) : ?><div class="faculty-detail-covers" aria-hidden="true"><?php foreach ($member['cover_urls'] as $index => $url) : ?><img src="<?php echo esc_url($url); ?>" alt="" style="<?php echo esc_attr(cic_image_frame_style($member['cover_frames'][$url] ?? array())); ?>" <?php if ($index) echo 'hidden'; ?>><?php endforeach; ?></div><?php endif; ?>
         <div class="faculty-detail-wrap">
-            <a class="<?php echo $view === 'dashboard' ? 'is-active' : ''; ?>" href="<?php echo esc_url($profile_url); ?>">Dashboard</a>
-            <a href="<?php echo esc_url($dashboard_section_url('interests')); ?>">Research interests</a>
-            <?php if (!empty($member['research_statement'])) : ?><a href="<?php echo esc_url($dashboard_section_url('statement')); ?>">Statement</a><?php endif; ?>
-            <?php if ($publications) : ?><a href="<?php echo esc_url($dashboard_section_url('publications')); ?>">Publications</a><?php endif; ?>
-            <a class="<?php echo $view === 'projects' ? 'is-active' : ''; ?>" href="<?php echo esc_url($view_url('projects')); ?>">Projects <span><?php echo count($projects); ?></span></a>
-            <a class="<?php echo $view === 'students' ? 'is-active' : ''; ?>" href="<?php echo esc_url($view_url('students')); ?>">Students <span><?php echo count($students); ?></span></a>
-            <a class="<?php echo $view === 'teaching' ? 'is-active' : ''; ?>" href="<?php echo esc_url($view_url('teaching')); ?>">Teaching <span><?php echo count($courses); ?></span></a>
+            <div class="faculty-hero-actions">
+                <a class="faculty-directory-back" href="<?php echo esc_url(home_url('/faculty/')); ?>">
+                    <span aria-hidden="true">←</span> Back to Faculty
+                </a>
+                <?php if ((int) $member['id'] === get_current_user_id() && cic_is_faculty_manager(wp_get_current_user())) : ?>
+                    <a class="faculty-manage-page" href="<?php echo esc_url(cic_faculty_management_url()); ?>">
+                        Manage My Page <span aria-hidden="true">→</span>
+                    </a>
+                <?php endif; ?>
+            </div>
+            <h1><?php echo esc_html($member['name']); ?></h1>
+            <?php if ($member['designation'] !== '') : ?>
+                <p class="faculty-detail-role"><?php echo esc_html($member['designation']); ?></p>
+            <?php endif; ?>
+        </div>
+    </section>
+    <div class="faculty-dashboard-nav">
+        <div class="faculty-detail-wrap">
+            <nav class="faculty-dashboard-links" aria-label="Faculty profile dashboard">
+                <a class="<?php echo $view === 'dashboard' ? 'is-active' : ''; ?>" href="<?php echo esc_url($profile_url); ?>">Dashboard</a>
+                <a href="<?php echo esc_url($dashboard_section_url('interests')); ?>">Research interests</a>
+                <?php if ($statement !== '') : ?><a href="<?php echo esc_url($dashboard_section_url('statement')); ?>">Statement</a><?php endif; ?>
+                <?php if ($publications) : ?><a href="<?php echo esc_url($dashboard_section_url('publications')); ?>">Publications</a><?php endif; ?>
+                <a class="<?php echo $view === 'projects' ? 'is-active' : ''; ?>" href="<?php echo esc_url($view_url('projects')); ?>">Projects <span><?php echo count($projects); ?></span></a>
+                <a class="<?php echo $view === 'students' ? 'is-active' : ''; ?>" href="<?php echo esc_url($view_url('students')); ?>">Students <span><?php echo count($students); ?></span></a>
+                <a class="<?php echo $view === 'teaching' ? 'is-active' : ''; ?>" href="<?php echo esc_url($view_url('teaching')); ?>">Teaching <span><?php echo count($courses); ?></span></a>
+            </nav>
             <label class="faculty-profile-search"><span class="screen-reader-text">Search this faculty profile</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4.2 4.2"/></svg><input type="search" data-faculty-profile-search placeholder="Search this profile"><button type="button" data-profile-search-clear aria-label="Clear search" hidden>×</button></label>
         </div>
-    </nav>
+    </div>
     <div class="faculty-detail-wrap faculty-dashboard-layout">
         <div class="faculty-dashboard-main">
         <?php if ($view === 'dashboard') : ?>
             <section class="faculty-dashboard-card faculty-dashboard-interests" id="faculty-interests" data-profile-search-item><div class="faculty-dashboard-section-heading"><div><h2>Research interests</h2></div></div>
                 <?php if (!empty($member['research_areas'])) : ?><div class="faculty-detail-tags"><?php foreach ($member['research_areas'] as $area) : ?><span><?php echo esc_html($area); ?></span><?php endforeach; ?></div><?php else : ?><div class="faculty-detail-tags"></div><?php endif; ?>
             </section>
-            <?php if (!empty($member['research_statement'])) : ?><section class="faculty-dashboard-card" id="faculty-statement" data-profile-search-item><h2>Research statement</h2><div class="faculty-detail-statement" data-collapsible-text><?php echo wpautop(esc_html($member['research_statement'])); ?></div><button class="faculty-detail-expand" type="button" data-text-toggle hidden>Show more</button></section><?php endif; ?>
+            <?php if ($statement !== '') : ?><section class="faculty-dashboard-card" id="faculty-statement" data-profile-search-item><h2>Research statement</h2><div class="faculty-detail-statement" data-collapsible-text><?php echo wpautop(esc_html($statement)); ?></div><button class="faculty-detail-expand" type="button" data-text-toggle hidden>Show more</button></section><?php endif; ?>
             <div class="faculty-dashboard-grid">
-                <a class="faculty-dashboard-tile" data-profile-search-item href="<?php echo esc_url($view_url('projects')); ?>"><span class="faculty-dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7.5h6l2 2h8v9H4z"/><path d="M4 7.5V5h6l2 2"/></svg></span><span><strong>Projects</strong><small>Explore ongoing and completed work</small></span><b><?php echo count($projects); ?></b></a>
-                <a class="faculty-dashboard-tile" data-profile-search-item href="<?php echo esc_url($view_url('students')); ?>"><span class="faculty-dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3.5 19v-1.3a5.5 5.5 0 0 1 11 0V19zM16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 3.5 4.8V19h-4"/></svg></span><span><strong>Students</strong><small>Browse students by programme</small></span><b><?php echo count($students); ?></b></a>
-                <a class="faculty-dashboard-tile" data-profile-search-item href="<?php echo esc_url($view_url('teaching')); ?>"><span class="faculty-dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3.5h10l4 4V21H5z"/><path d="M15 3.5V8h4M8 12h8M8 16h8"/></svg></span><span><strong>Teaching</strong><small>Courses and course information</small></span><b><?php echo count($courses); ?></b></a>
+                <a class="faculty-dashboard-tile" data-profile-search-item href="<?php echo esc_url($view_url('projects')); ?>"><span class="faculty-dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7.5h6l2 2h8v9H4z"/><path d="M4 7.5V5h6l2 2"/></svg></span><strong>Projects</strong><b><?php echo count($projects); ?></b></a>
+                <a class="faculty-dashboard-tile" data-profile-search-item href="<?php echo esc_url($view_url('students')); ?>"><span class="faculty-dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3.5 19v-1.3a5.5 5.5 0 0 1 11 0V19zM16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 3.5 4.8V19h-4"/></svg></span><strong>Students</strong><b><?php echo count($students); ?></b></a>
+                <a class="faculty-dashboard-tile" data-profile-search-item href="<?php echo esc_url($view_url('teaching')); ?>"><span class="faculty-dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3.5h10l4 4V21H5z"/><path d="M15 3.5V8h4M8 12h8M8 16h8"/></svg></span><strong>Teaching</strong><b><?php echo count($courses); ?></b></a>
             </div>
             <?php if ($publications) : ?><section class="faculty-dashboard-card" id="faculty-publications" data-profile-search-item><h2>Selected publications</h2><ul class="faculty-dashboard-publications" data-collapsible-list data-preview-limit="3"><?php foreach ($publications as $publication) : ?><li data-preview-item><?php if ($publication['url']) : ?><a href="<?php echo esc_url($publication['url']); ?>"><?php echo esc_html($publication['title']); ?></a><?php else : echo esc_html($publication['title']); endif; ?><?php if ($publication['details']) : ?><small><?php echo esc_html($publication['details']); ?></small><?php endif; ?><?php if (!empty($publication['id']) && current_user_can('edit_post', $publication['id'])) : ?><a class="faculty-project-card-link" href="<?php echo esc_url(admin_url('post.php?post=' . absint($publication['id']) . '&action=edit')); ?>">Edit publication</a><?php endif; ?></li><?php endforeach; ?></ul><button class="faculty-detail-expand" type="button" data-collapsible-toggle hidden>Show more</button></section><?php endif; ?>
             <?php if (!empty($member['bio'])) : ?><section class="faculty-dashboard-card" data-profile-search-item><h2>About</h2><?php echo wpautop(esc_html($member['bio'])); ?></section><?php endif; ?>
+            <?php if (!empty($member['education'])) : ?><section class="faculty-dashboard-card" data-profile-search-item><h2>Education</h2><?php echo wpautop(esc_html($member['education'])); ?></section><?php endif; ?>
         <?php elseif ($view === 'students') : ?>
-            <section class="faculty-dashboard-card faculty-records-page">
-                <div class="faculty-dashboard-section-heading"><div><h2>Students</h2><p>Students supervised by <?php echo esc_html($member['name']); ?>, grouped by programme.</p></div></div>
-                <div class="faculty-filter-row" role="group" aria-label="Filter students by programme"><button type="button" class="faculty-record-filter is-active" data-record-filter="all">All <span><?php echo count($students); ?></span></button><?php foreach ($student_types as $key => $label) : $count = count(array_filter($students, static function ($student) use ($key) { return $student['display_type'] === $key; })); ?><button type="button" class="faculty-record-filter" data-record-filter="<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?> <span><?php echo $count; ?></span></button><?php endforeach; ?><button type="button" class="faculty-record-filter" data-record-filter="alumni" data-filter-kind="alumni">Alumni <span><?php echo count(array_filter($students, static function ($student) { return !empty($student['is_alumni']); })); ?></span></button></div>
-                <?php if ($students) : ?><div class="faculty-student-grid"><?php foreach ($students_page as $student) : ?><article class="faculty-student-card" data-profile-search-item data-record-type="<?php echo esc_attr($student['display_type']); ?>" data-record-alumni="<?php echo !empty($student['is_alumni']) ? '1' : '0'; ?>"><div class="faculty-student-card-top"><span class="faculty-student-mark" aria-hidden="true"><?php echo esc_html(strtoupper(mb_substr($student['name'], 0, 1))); ?></span><span class="faculty-student-type"><?php echo !empty($student['is_alumni']) ? 'Alumni · ' : ''; ?><?php echo esc_html($student_types[$student['display_type']]); ?><?php if (!empty($student['year'])) : ?> · <?php echo esc_html($student['year']); ?><?php endif; ?></span></div><h3><?php echo esc_html($student['name']); ?></h3><?php if (!empty($student['research'])) : ?><p><?php echo esc_html($student['research']); ?></p><?php endif; ?><?php if (!empty($student['thesis'])) : ?><p class="faculty-student-thesis"><strong>Thesis:</strong> <?php echo esc_html($student['thesis']); ?></p><?php endif; ?></article><?php endforeach; ?></div><?php $render_record_pagination(); ?><?php endif; ?>
+            <section class="faculty-dashboard-card faculty-records-page faculty-students-panel">
+                <div class="faculty-dashboard-section-heading"><h2>Students</h2></div>
+                <?php if ($students) : ?>
+                    <div class="faculty-filter-row" role="group" aria-label="Filter students by programme">
+                        <button type="button" class="faculty-record-filter is-active" data-record-filter="all">All <span><?php echo count($students); ?></span></button>
+                        <?php foreach ($student_types as $key => $label) :
+                            $count = count(array_filter($students, static function ($student) use ($key) { return $student['display_type'] === $key; }));
+                            if (!$count) continue; ?>
+                            <button type="button" class="faculty-record-filter" data-record-filter="<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?> <span><?php echo $count; ?></span></button>
+                        <?php endforeach; ?>
+                        <?php $alumni_count = count(array_filter($students, static function ($student) { return !empty($student['is_alumni']); })); ?>
+                        <?php if ($alumni_count) : ?>
+                            <button type="button" class="faculty-record-filter" data-record-filter="alumni" data-filter-kind="alumni">Alumni <span><?php echo $alumni_count; ?></span></button>
+                        <?php endif; ?>
+                    </div>
+                    <div class="faculty-student-grid">
+                        <?php foreach ($students_page as $student) : ?>
+                            <article class="faculty-student-card" data-profile-search-item data-record-type="<?php echo esc_attr($student['display_type']); ?>" data-record-alumni="<?php echo !empty($student['is_alumni']) ? '1' : '0'; ?>">
+                                <?php if (!empty($student['photo_id'])) : ?>
+                                    <span class="student-card-photo"><?php echo wp_get_attachment_image($student['photo_id'], 'medium', array('alt' => '', 'loading' => 'lazy', 'style' => cic_image_frame_style($student['photo_frame'] ?? array()))); ?></span>
+                                <?php endif; ?>
+                                <h3><?php echo esc_html($student['name']); ?></h3>
+                                <div class="faculty-student-meta">
+                                    <?php if ($student['display_type'] !== 'Other' || !empty($student['programme'])) : ?>
+                                        <span class="faculty-student-type"><?php echo esc_html($student['display_type'] === 'Other' ? $student['programme'] : $student_types[$student['display_type']]); ?></span>
+                                    <?php endif; ?>
+                                    <?php if (!empty($student['year'])) : ?><span><?php echo esc_html($student['year']); ?></span><?php endif; ?>
+                                    <?php if (!empty($student['is_alumni'])) : ?><span class="faculty-student-alumni">Alumni</span><?php endif; ?>
+                                </div>
+                                <?php if ($student['research'] !== '' || $student['thesis'] !== '') : ?>
+                                    <dl class="faculty-student-details">
+                                        <?php if ($student['research'] !== '') : ?>
+                                            <div><dt>Research area</dt><dd><?php echo esc_html($student['research']); ?></dd></div>
+                                        <?php endif; ?>
+                                        <?php if ($student['thesis'] !== '') : ?>
+                                            <div><dt>Thesis</dt><dd class="faculty-student-thesis"><?php echo esc_html($student['thesis']); ?></dd></div>
+                                        <?php endif; ?>
+                                    </dl>
+                                <?php endif; ?>
+                                <?php if (!empty($student['email'])) : ?><p><a href="<?php echo esc_url('mailto:' . $student['email']); ?>"><?php echo esc_html($student['email']); ?></a></p><?php endif; ?>
+                                <?php if (!empty($student['id']) && current_user_can('edit_post', $student['id'])) : ?>
+                                    <a class="faculty-project-card-link" href="<?php echo esc_url(get_edit_post_link($student['id'], 'raw')); ?>">Edit student</a>
+                                <?php endif; ?>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php $render_record_pagination(); ?>
+                <?php else : ?>
+                    <p>No students are listed for this profile.</p>
+                <?php endif; ?>
             </section>
         <?php elseif ($view === 'projects') : ?>
-            <section class="faculty-dashboard-card faculty-records-page">
-                <div class="faculty-dashboard-section-heading"><div><h2>Projects</h2><p>Ongoing and completed projects led by <?php echo esc_html($member['name']); ?>.</p></div></div>
-                <div class="faculty-filter-row" role="group" aria-label="Filter projects"><button type="button" class="faculty-record-filter is-active" data-record-filter="all">All <span><?php echo count($projects); ?></span></button><?php foreach (array('Ongoing', 'Completed') as $status) : ?><button type="button" class="faculty-record-filter" data-record-filter="<?php echo esc_attr($status); ?>"><?php echo esc_html($status); ?> <span><?php echo count(array_filter($projects, static function ($project) use ($status) { return $project['status'] === $status; })); ?></span></button><?php endforeach; ?></div>
-                <?php if ($projects) : ?><div class="faculty-project-grid"> <?php foreach ($projects_page as $project) : ?><article class="faculty-project-card" data-profile-search-item data-record-type="<?php echo esc_attr($project['status']); ?>"><div class="faculty-project-card-meta"><span class="faculty-project-status <?php echo strtolower($project['status']) === 'completed' ? 'is-completed' : ''; ?>"><i></i><?php echo esc_html($project['status']); ?></span><?php if ($project['sponsor']) : ?><span><?php echo esc_html($project['sponsor']); ?></span><?php endif; ?></div><h3><?php if ($project['url']) : ?><a href="<?php echo esc_url($project['url']); ?>"><?php echo esc_html($project['title']); ?></a><?php else : echo esc_html($project['title']); endif; ?></h3><?php if ($project['description']) : ?><p><?php echo esc_html($project['description']); ?></p><?php endif; ?><?php if ($project['url']) : ?><a class="faculty-project-card-link" href="<?php echo esc_url($project['url']); ?>">View project <span aria-hidden="true">↗</span></a><?php endif; ?><?php if (!empty($project['id']) && current_user_can('edit_post', $project['id'])) : ?><a class="faculty-project-card-link" href="<?php echo esc_url(admin_url('post.php?post=' . absint($project['id']) . '&action=edit')); ?>">Edit project</a><?php endif; ?></article><?php endforeach; ?></div><?php $render_record_pagination(); ?><?php endif; ?>
+            <section class="faculty-dashboard-card faculty-records-page faculty-projects-panel">
+                <div class="faculty-dashboard-section-heading"><h2 class="project-list-title">Projects</h2></div>
+                <div class="faculty-filter-row" role="group" aria-label="Filter projects">
+                    <button type="button" class="faculty-record-filter is-active" data-record-filter="all">All <span><?php echo count($projects); ?></span></button>
+                    <?php foreach (array('current' => 'Ongoing', 'completed' => 'Completed') as $status => $label) : ?>
+                        <button type="button" class="faculty-record-filter" data-record-filter="<?php echo esc_attr($status); ?>">
+                            <?php echo esc_html($label); ?> <span><?php echo count(array_filter($projects, static function ($project) use ($status) { return $project['status'] === $status; })); ?></span>
+                        </button>
+                    <?php endforeach; ?>
+                </div>
+                <?php if ($projects) : ?>
+                    <div class="faculty-project-grid">
+                        <?php foreach ($projects_page as $project) : ?>
+                            <article class="faculty-project-card project-preview" data-profile-search-item data-record-type="<?php echo esc_attr($project['status']); ?>">
+                                <?php get_template_part('template-parts/project-preview', null, $project); ?>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php $render_record_pagination(); ?>
+                <?php endif; ?>
             </section>
         <?php else : ?>
             <section class="faculty-dashboard-card faculty-records-page">
-                <div class="faculty-dashboard-section-heading"><div><h2>Courses taught</h2><p>Filter courses by name or year taught.</p></div></div>
-                <?php if ($courses) : ?><div class="faculty-teaching-controls"><label>Course name<input type="search" data-teaching-name placeholder="Search course names"></label><label>Year taught<select data-teaching-year><option value="">All years</option><?php $course_years = array_values(array_unique(array_filter(array_map(static function ($course) { $meta = (array) get_post_meta($course->ID, 'cic_record', true); return trim((string) ($meta['year'] ?? '')); }, $courses)))); rsort($course_years, SORT_NATURAL); foreach ($course_years as $year) : ?><option value="<?php echo esc_attr($year); ?>"><?php echo esc_html($year); ?></option><?php endforeach; ?></select></label></div><div class="faculty-course-list" data-teaching-list><?php foreach ($courses_page as $course) : $data = (array) get_post_meta($course->ID, 'cic_record', true); $year = trim((string) ($data['year'] ?? '')); ?><article class="faculty-course-row" data-teaching-item data-course-name="<?php echo esc_attr(mb_strtolower($course->post_title)); ?>" data-course-year="<?php echo esc_attr($year); ?>"><div class="faculty-course-row-main"><h3><?php if (!empty($data['url'])) : ?><a href="<?php echo esc_url($data['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($course->post_title); ?></a><?php else : echo esc_html($course->post_title); endif; ?></h3><?php if ($year !== '') : ?><span class="faculty-course-year"><?php echo esc_html($year); ?></span><?php endif; ?></div></article><?php endforeach; ?></div><p class="faculty-teaching-empty" data-teaching-empty hidden>No courses match these filters.</p><nav class="faculty-record-pagination" data-teaching-pagination aria-label="Teaching pages"></nav><?php endif; ?>
+                <div class="faculty-dashboard-section-heading"><div><h2>Courses taught</h2></div></div>
+                <?php if ($courses) : ?><div class="faculty-teaching-controls"><label>Course name<input type="search" data-teaching-name placeholder="Search course names"></label><label>Start year<select data-teaching-year><option value="">All years</option><?php $course_years = array_values(array_unique(array_filter(array_map(static function ($course) { $meta = (array) get_post_meta($course->ID, 'cic_record', true); return trim((string) ($meta['year'] ?? '')); }, $courses)))); rsort($course_years, SORT_NATURAL); foreach ($course_years as $year) : ?><option value="<?php echo esc_attr($year); ?>"><?php echo esc_html($year); ?></option><?php endforeach; ?></select></label>
+                    <label hidden data-teaching-sort-control>Sort by
+                        <select data-teaching-sort>
+                            <option value="newest">Start date (newest first)</option>
+                            <option value="oldest">Start date (oldest first)</option>
+                            <option value="name">Course name (A–Z)</option>
+                        </select>
+                    </label>
+                    </div><div class="faculty-course-list" data-teaching-list><?php foreach ($courses as $course) : $data = (array) get_post_meta($course->ID, 'cic_record', true); $year = trim((string) ($data['year'] ?? '')); ?><article class="faculty-course-row" data-teaching-item data-course-date="<?php echo esc_attr($course_dates[$course->ID]); ?>" data-course-name="<?php echo esc_attr(mb_strtolower($course->post_title)); ?>" data-course-year="<?php echo esc_attr($year); ?>"><div class="faculty-course-row-main"><h3><?php if (!empty($data['url'])) : ?><a href="<?php echo esc_url($data['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($course->post_title); ?></a><?php else : echo esc_html($course->post_title); endif; ?></h3><?php $term = trim(($data['semester'] ?? '') . ' ' . $year); if ($term !== '') : ?><span class="faculty-course-year"><?php echo esc_html($term); ?></span><?php endif; ?></div></article><?php endforeach; ?></div><p class="faculty-teaching-empty" data-teaching-empty hidden>No courses match these filters.</p><nav class="faculty-record-pagination" data-teaching-pagination aria-label="Teaching pages"></nav><?php endif; ?>
             </section>
         <?php endif; ?>
         </div>
         <aside class="faculty-detail-card" aria-label="Faculty contact and profile links">
             <div class="faculty-detail-photo"><?php echo cic_render_faculty_photo($member, 'faculty-detail-portrait'); ?></div>
             <dl><?php if ($member['email']) : ?><dt>Email</dt><dd><a href="mailto:<?php echo esc_attr($member['email']); ?>"><?php echo esc_html($member['email']); ?></a></dd><?php endif; ?><?php if ($member['phone']) : ?><dt>Phone</dt><dd><a href="tel:<?php echo esc_attr($member['phone']); ?>"><?php echo esc_html($member['phone']); ?></a></dd><?php endif; ?><?php if ($member['office']) : ?><dt>Office</dt><dd><?php echo esc_html($member['office']); ?></dd><?php endif; ?></dl>
-            <?php if ($member['email']) : ?><a class="faculty-detail-mail" href="mailto:<?php echo esc_attr($member['email']); ?>">Send an email</a><?php endif; ?>
             <div class="faculty-detail-links"><?php if ($member['iitkgp_profile_url']) : ?><a href="<?php echo esc_url($member['iitkgp_profile_url']); ?>" target="_blank" rel="noopener noreferrer">Institute profile</a><?php endif; ?><?php if ($member['website_url']) : ?><a href="<?php echo esc_url($member['website_url']); ?>" target="_blank" rel="noopener noreferrer">Personal website</a><?php endif; ?><div class="faculty-detail-social"><?php foreach ($member['social_links'] as $link) : if (empty($link['url']) || empty($link['label'])) continue; ?><a href="<?php echo esc_url($link['url']); ?>" target="_blank" rel="noopener noreferrer" title="<?php echo esc_attr($link['label']); ?>" aria-label="<?php echo esc_attr($link['label'] . ' (opens in a new tab)'); ?>"><?php echo cic_social_symbol($link); ?></a><?php endforeach; ?></div></div>
         </aside>
     </div>

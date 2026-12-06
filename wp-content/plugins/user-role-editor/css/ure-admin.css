@@ -10,7 +10,6 @@
    Syntax recommendation http://www.w3.org/TR/REC-CSS2/
 */
 
-
 .txt_left {
   text-align: left;
 }
@@ -22,45 +21,46 @@
 }
 
 .nowrap {
-    white-space: nowrap;
+  white-space: nowrap;
 }
 
 img.input_radio {
-	vertical-align: middle;
+  vertical-align: middle;
 }
 
 a.ure_rsb_link {
-	padding:4px;
-	display:block;
-	padding-left:25px;
-	background-repeat:no-repeat;
-	background-position:5px 50%;
-	text-decoration:none;
-	border:none;
+  padding: 4px;
+  display: block;
+  padding-left: 25px;
+  background-repeat: no-repeat;
+  background-position: 5px 50%;
+  text-decoration: none;
+  border: none;
 }
 
 a.ure_rsb_link:hover {
-	border-bottom-width:1px;
+  border-bottom-width: 1px;
 }
 
-input.warning:hover, a.warning:hover {
-	color: red;
+input.warning:hover,
+a.warning:hover {
+  color: red;
 }
 
 #ure_container {
-    display: table;
-    width: 100%;
+  display: table;
+  width: 100%;
 }
 
 .ure-table {
-    display: table;
+  display: table;
 }
 
 .ure-table-cell {
-    display: table-cell;
-    margin: 0;
-    padding: 0;
-    vertical-align: top;
+  display: table-cell;
+  margin: 0;
+  padding: 0;
+  vertical-align: top;
 }
 
 #ure-sidebar {
@@ -68,43 +68,41 @@ input.warning:hover, a.warning:hover {
   padding-left: 20px;
 }
 
-.filtered, .hidden {
-	display: none;
+.filtered,
+.hidden {
+  display: none;
 }
 
 #user_role_editor {
-    
 }
-
 
 #ure_form_controls {
 }
 
-#ure_role_selector {    
-    padding: 10px 0 0 10px;    
+#ure_role_selector {
+  padding: 10px 0 0 10px;
 }
 
 #ure_user_caps_header {
-    padding: 10px 0 0 10px;
-    font-size: 16px;
+  padding: 10px 0 0 10px;
+  font-size: 16px;
 }
 
-#ure_user_caps_title {        
-    font-weight: bold;
+#ure_user_caps_title {
+  font-weight: bold;
 }
 
 #ure_role_select_label {
-    font-size: 16px;
-    font-weight: bold;
+  font-size: 16px;
+  font-weight: bold;
 }
 
 .ure-caps-option {
-    padding-left: 20px;
+  padding-left: 20px;
 }
 
 #ure_caps_container {
-    width: 100%;
-    
+  width: 100%;
 }
 
 #ure_toolbar {
@@ -124,9 +122,9 @@ input.warning:hover, a.warning:hover {
 }
 
 #ure_update {
-    width: 100%;
-    margin-top: 10px;
-    margin-bottom: 10px;
+  width: 100%;
+  margin-top: 10px;
+  margin-bottom: 10px;
 }
 
 #ure_service_tools {
@@ -134,15 +132,15 @@ input.warning:hover, a.warning:hover {
 }
 
 .ure-modal-dialog {
-  display: none;  
+  display: none;
   padding: 10px;
 }
 
 .ure-label {
-  clear: left;  
+  clear: left;
   float: left;
   display: block;
-  width: 150px;  
+  width: 150px;
 }
 
 .ure-input {
@@ -153,144 +151,140 @@ input.warning:hover, a.warning:hover {
 }
 
 #ure_user_roles {
-    vertical-align: text-top; 
-    padding-right: 10px; 
-    padding-top: 5px; 
-    font-size: 1.1em; 
-    border-top: 1px solid #cccccc; 
-    border-right: 1px solid #cccccc;
-    min-width: 200px;
-    width: 20%;
+  vertical-align: text-top;
+  padding-right: 10px;
+  padding-top: 5px;
+  font-size: 1.1em;
+  border-top: 1px solid #cccccc;
+  border-right: 1px solid #cccccc;
+  min-width: 200px;
+  width: 20%;
 }
 
 .ure-user-role-section-title {
-    margin-top: 5px;
-    margin-bottom: 5px; 
-    font-weight: bold;
+  margin-top: 5px;
+  margin-bottom: 5px;
+  font-weight: bold;
 }
 
 /* Multipe select */
 .countLabel {
-    color:Gray;
-    font-style:italic;
+  color: Gray;
+  font-style: italic;
 }
 
 .storageBox {
-    display:none;
+  display: none;
 }
 
 .copiedOption {
-    background-color:Yellow;
+  background-color: Yellow;
 }
 
 .ure-caps-cell {
-    vertical-align:top;
-    padding-top: 5px;
+  vertical-align: top;
+  padding-top: 5px;
 }
-
 
 .ure-cap-div {
-    white-space: nowrap;
+  white-space: nowrap;
 }
 
-
 #other_default_roles {
-    display: block;
-    margin: 10px;
+  display: block;
+  margin: 10px;
 }
 
 .ure-dialog {
-    display: none;
+  display: none;
 }
 
 #ure_admin_menu_access_table td {
-    cursor: pointer;
+  cursor: pointer;
 }
 
 #ure_admin_menu_access_table tr:hover {
-    background-color: #04a4cc; 
-    color: #ffffff;
+  background-color: #04a4cc;
+  color: #ffffff;
 }
 
 .ure_table_row_selected {
-    background-color: #04a4cc;
-    color: #ffffff;
+  background-color: #04a4cc;
+  color: #ffffff;
 }
 
 #ure_caps_groups_td {
-    padding:0 10px 0 10px;
-    min-width:25%;
-    border-right: 1px solid #cccccc; 
+  padding: 0 10px 0 10px;
+  min-width: 25%;
+  border-right: 1px solid #cccccc;
 }
 
 #ure_caps_td {
-    width:60%; 
-    padding-left: 10px;  
+  width: 60%;
+  padding-left: 10px;
 }
 
 #ure_toolbar_td {
-    width: 15%;
-    min-width:200px;
-    padding-left: 10px;
+  width: 15%;
+  min-width: 200px;
+  padding-left: 10px;
 }
 
-
 #ure_editor_options {
-    margin-bottom: 10px;
+  margin-bottom: 10px;
 }
 
 #ure_caps_groups_title {
-    min-width: 250px; 
-    vertical-align:middle;
-    border-bottom: 1px solid #cccccc;
-    border-right: 1px solid #cccccc;    
+  min-width: 250px;
+  vertical-align: middle;
+  border-bottom: 1px solid #cccccc;
+  border-right: 1px solid #cccccc;
 }
 
 #ure_caps_select {
-    vertical-align:middle;
-    border-bottom: 1px solid #cccccc;
-    padding: 5px 5px 5px 10px;
+  vertical-align: middle;
+  border-bottom: 1px solid #cccccc;
+  padding: 5px 5px 5px 10px;
 }
 
-#ure_toolbar_title {    
-    border-bottom: 1px solid #cccccc;
+#ure_toolbar_title {
+  border-bottom: 1px solid #cccccc;
 }
 
-#ure_caps_groups_list .ui-selecting { 
-    background: #DDDDDD; 
+#ure_caps_groups_list .ui-selecting {
+  background: #dddddd;
 }
 
-#ure_caps_groups_list .ui-selected { 
-    background: #CCCCCC; 
-    color: #444444; 
+#ure_caps_groups_list .ui-selected {
+  background: #cccccc;
+  color: #444444;
 }
 
 #ure_caps_groups_list li {
-    min-height: 20px;
-    line-height: 20px;
-    cursor: pointer;
+  min-height: 20px;
+  line-height: 20px;
+  cursor: pointer;
 }
 
 .plugins {
-    color: #444444;
+  color: #444444;
 }
 
-
 #ure_caps_list_container {
-    float: left;
-    width: 100%;
-    overflow: auto;
-    min-height: 600px;
-    max-height: 720px;
-    padding-left: 5px;
+  float: left;
+  width: 100%;
+  overflow: auto;
+  min-height: 600px;
+  max-height: 720px;
+  padding-left: 5px;
 }
 
 #ure_caps_list {
-    -moz-column-count: 1;
-    -webkit-column-count: 1;
-    column-count: 1;
-    column-width: auto;
-    display: inline-block;
-    min-width: 100%;
-    margin-top: 5px;
+  -moz-column-count: 1;
+  -webkit-column-count: 1;
+  column-count: 1;
+  column-width: auto;
+  display: inline-block;
+  min-width: 100%;
+  margin-top: 5px;
 }

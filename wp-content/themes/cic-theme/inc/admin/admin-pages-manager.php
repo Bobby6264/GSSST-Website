@@ -54,6 +54,25 @@ function cic_remove_posts_dashboard_widgets() {
 }
 add_action('wp_dashboard_setup', 'cic_remove_posts_dashboard_widgets');
 
+/** Use the editable nickname for the secondary label in the account menu. */
+function cic_profile_toolbar_nickname($toolbar) {
+    $node = $toolbar->get_node('user-info');
+    $user = wp_get_current_user();
+    if (!$node || !$user->exists()) return;
+
+    $nickname = (string) $user->nickname;
+    $label = $nickname !== '' && $nickname !== $user->user_login && $nickname !== $user->display_name
+        ? "<span class='username'>" . esc_html($nickname) . '</span>'
+        : '';
+    $username = "<span class='username'>" . esc_html($user->user_login) . '</span>';
+    $node->title = str_replace($username, $label, $node->title);
+    if ($user->display_name === $user->user_login && $label !== '') {
+        $node->title = str_replace("<span class='display-name edit-profile'>", $label . "<span class='display-name edit-profile'>", $node->title);
+    }
+    $toolbar->add_node((array) $node);
+}
+add_action('admin_bar_menu', 'cic_profile_toolbar_nickname', 8);
+
 /** Trim WordPress-only preferences that are not useful to site users. */
 function cic_trim_profile_screen() {
     if (!in_array($GLOBALS['pagenow'] ?? '', array('profile.php', 'user-edit.php'), true)) return;
@@ -68,7 +87,8 @@ function cic_profile_admin_cleanup_css() {
     $screen = get_current_screen();
     if (!$screen || !in_array($screen->id, array('profile', 'user-edit'), true)) return;
     echo '<style>
-      .user-admin-color-wrap,.user-comment-shortcuts-wrap,.user-admin-bar-front-wrap,.user-rich-editing-wrap,.user-syntax-highlighting-wrap,.user-media-library-infinite-scrolling-wrap,.user-url-wrap,.user-description-wrap,.user-profile-picture,.user-sessions-wrap,.application-passwords,.user-user-login-wrap,.user-nickname-wrap { display:none !important; }
+      .user-admin-color-wrap,.user-comment-shortcuts-wrap,.user-admin-bar-front-wrap,.user-rich-editing-wrap,.user-syntax-highlighting-wrap,.user-media-library-infinite-scrolling-wrap,.user-url-wrap,.user-description-wrap,.user-profile-picture,.user-sessions-wrap,.application-passwords,.user-user-login-wrap { display:none !important; }
+      #your-profile:has(#faculty_research_statement) .user-description-wrap { display:table-row !important; }
       .cic-profile-header { max-width:1100px; margin-top:20px; }
       #your-profile .cic-profile-panel { max-width:1100px; background:#fff; border:1px solid #ccd0d4; border-radius:8px; padding:0 22px 18px; box-sizing:border-box; }
       #your-profile .cic-profile-panel h2 { margin:0 -22px 10px; padding:18px 22px; border-bottom:1px solid #e0e0e0; font-size:18px; }
@@ -264,6 +284,7 @@ function cic_ensure_system_pages() {
     }
 
     cic_install_recovery_pages();
+    cic_ensure_students_page();
 }
 add_action('admin_init', 'cic_ensure_system_pages');
 

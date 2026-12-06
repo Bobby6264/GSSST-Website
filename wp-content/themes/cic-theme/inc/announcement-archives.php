@@ -43,14 +43,6 @@ add_action('wp_enqueue_scripts', function () {
     }
 });
 
-function cic_announcement_editor_template() {
-    return array(
-        array('core/paragraph', array('placeholder' => __('Write the opening text here…', 'cic-theme'))),
-        array('core/image', array('sizeSlug' => 'large')),
-        array('core/paragraph', array('placeholder' => __('Write the text that follows the image…', 'cic-theme'))),
-    );
-}
-
 function cic_announcement_summary($post, $fallback_words) {
     $excerpt = wp_strip_all_tags(get_the_excerpt($post));
     return has_excerpt($post) ? $excerpt : wp_trim_words($excerpt, $fallback_words);

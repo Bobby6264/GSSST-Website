@@ -131,9 +131,18 @@
 
     const teachingList = profile.querySelector('[data-teaching-list]');
     if (teachingList) {
-        const items = [...teachingList.querySelectorAll('[data-teaching-item]')];
+        const defaultOrder = [...teachingList.querySelectorAll('[data-teaching-item]')];
+        let items = defaultOrder;
         const nameInput = profile.querySelector('[data-teaching-name]');
         const yearSelect = profile.querySelector('[data-teaching-year]');
+        const sortControl = profile.querySelector('[data-teaching-sort-control]');
+        const sortSelect = sortControl?.querySelector('[data-teaching-sort]');
+        const byName = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+        const oldestFirst = (left, right) => {
+            const leftDate = Number(left.dataset.courseDate) || Infinity;
+            const rightDate = Number(right.dataset.courseDate) || Infinity;
+            return leftDate - rightDate || 0;
+        };
         const pagination = profile.querySelector('[data-teaching-pagination]');
         const empty = profile.querySelector('[data-teaching-empty]');
         const pageSize = 30;
@@ -170,7 +179,25 @@
         }
         nameInput?.addEventListener('input', () => { page = 1; renderTeaching(); });
         yearSelect?.addEventListener('change', () => { page = 1; renderTeaching(); });
-        renderTeaching();
+        if (sortSelect) {
+            sortControl.hidden = false;
+            sortSelect.addEventListener('change', sortTeaching);
+            sortTeaching();
+        } else {
+            renderTeaching();
+        }
+
+        function sortTeaching() {
+            // The original document order is the server-rendered newest-first list.
+            items = [...defaultOrder];
+            if (sortSelect.value === 'oldest') items.sort(oldestFirst);
+            if (sortSelect.value === 'name') {
+                items.sort((left, right) => byName.compare(left.dataset.courseName, right.dataset.courseName));
+            }
+            teachingList.append(...items);
+            page = 1;
+            renderTeaching();
+        }
     }
 
     const profileSearch = profile.querySelector('[data-faculty-profile-search]');

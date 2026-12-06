@@ -1,87 +1,119 @@
 /* Shared animated hero for faculty, staff and alumni directories. */
 .faculty-directory-hero {
-    position: relative;
-    color: #fff;
-    min-height: var(--cic-page-hero-height);
-    padding: 24px 0 32px;
-    overflow: hidden;
-    isolation: isolate;
-    box-shadow: none;
-    background: linear-gradient(115deg, #040814, #0b1d3a);
+  position: relative;
+  color: #fff;
+  min-height: var(--cic-page-hero-height);
+  padding: 24px 0 32px;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: none;
+  background: linear-gradient(115deg, #040814, #0b1d3a);
 }
-.faculty-network-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.faculty-directory-hero .faculty-poster-container { max-width:1240px; margin:0 auto; padding:0 24px; position:relative; z-index:1; pointer-events:none; }
-.faculty-directory-hero .faculty-poster-header-content { max-width:440px; margin:0; }
+.faculty-network-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.faculty-directory-hero .faculty-poster-container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px;
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.faculty-directory-hero .faculty-poster-header-content {
+  max-width: 620px;
+  margin: 0;
+}
 .faculty-network-intro .faculty-poster-header-content {
-    opacity: 0;
-    transform: translateY(8px);
+  opacity: 0;
+  transform: translateY(8px);
 }
-.faculty-network-intro.faculty-network-ready .faculty-poster-header-content { opacity: 1; transform: none; transition: opacity .9s ease, transform .9s ease; }
+.faculty-network-intro.faculty-network-ready .faculty-poster-header-content {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.9s ease,
+    transform 0.9s ease;
+}
 @media (prefers-reduced-motion: reduce) {
-    .faculty-network-intro .faculty-poster-header-content { opacity: 1; transform: none; transition: none; }
+  .faculty-network-intro .faculty-poster-header-content {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 .faculty-directory-hero .faculty-poster-title {
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: clamp(23.8px, 2.24vw, 33.6px);
-    letter-spacing: -.035em;
-    line-height: 1.1;
-    margin: 0 0 10px;
-    color: #fff;
-    text-shadow: 0 2px 18px #040814;
+  font-family: var(--font-display);
+  font-size: var(--type-page-title);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  margin: 0 0 10px;
+  color: #fff;
+  text-shadow: 0 2px 18px #040814;
 }
 .faculty-directory-hero .faculty-poster-subtitle {
-    max-width: 420px;
-    color: #c3d0e1;
-    font-size: 14px;
-    line-height: 1.65;
-    text-shadow: 0 1px 8px #040814;
+  max-width: 440px;
+  color: #c3d0e1;
+  font-family: var(--font-label);
+  font-size: var(--type-intro);
+  line-height: 1.7;
+  text-shadow: 0 1px 8px #040814;
 }
 
-.faculty-directory-hero .faculty-poster-subtitle p { margin: 0; }
-.faculty-directory-hero .faculty-poster-container { display:grid; align-items:center; min-height:calc(var(--cic-page-hero-height) - 56px); }
-.faculty-directory-hero .faculty-poster-header-content { transform:translateY(44px); }
-.faculty-directory-hero .faculty-poster-title { font-size:clamp(38px,3.8vw,52px); }
-.faculty-directory-hero .faculty-poster-subtitle { max-width:520px; font-size:17px; line-height:1.7; }
-.staff-directory .faculty-directory-hero .faculty-poster-header-content { max-width:500px; transform:translate(7vw,44px); }
-.alumni-directory .faculty-directory-hero .faculty-poster-header-content { max-width:520px; transform:translateY(44px); }
-@media (max-width: 1050px) {
-    .faculty-directory-hero .faculty-poster-title { font-size: 28px; }
+.faculty-directory-hero .faculty-poster-subtitle p {
+  margin: 0;
+}
+.faculty-directory-hero .faculty-poster-container {
+  /* Centre a one-line title and two-line introduction, then anchor all titles there. */
+  --directory-copy-height: calc(var(--type-page-title) * 1.1 + 10px + var(--type-intro) * 3.4);
+  display: grid;
+  align-items: start;
+  min-height: calc(var(--cic-page-hero-height) - 56px);
+  padding-block-start: max(0px, calc((var(--cic-page-hero-height) - 56px - var(--directory-copy-height)) / 2));
 }
 @media (max-width: 767px) {
-    .faculty-directory-hero { padding:24px 0 22px; }
-    .faculty-directory-hero .faculty-poster-container { min-height:150px; }
-    .faculty-directory-hero .faculty-poster-header-content,
-    .staff-directory .faculty-directory-hero .faculty-poster-header-content,
-    .alumni-directory .faculty-directory-hero .faculty-poster-header-content { max-width:min(100%,520px); transform:translateY(24px); }
-    .staff-directory .faculty-directory-hero .faculty-poster-header-content { transform:translate(3vw,24px); }
-    .faculty-directory-hero .faculty-poster-title { font-size:clamp(32px,7vw,42px); }
-    .faculty-directory-hero .faculty-poster-subtitle { font-size:16px; }
+  .faculty-directory-hero {
+    padding: 24px 0 22px;
+  }
+  .faculty-directory-hero .faculty-poster-container {
+    min-height: 150px;
+    padding-block-start: 8px;
+  }
 }
 
-/* Faculty and Staff directory palette, driven by the site theme toggle. */
-.faculty-page-wrapper:not(.faculty-single-page), .department-content-page.staff-directory {
-    --directory-bg: #f3f6f9;
-    --directory-surface: #fff;
-    --directory-frame: #f1f3f5;
-    --directory-line: #d6dfea;
-    --directory-ink: #182536;
-    --directory-muted: #52667d;
-    --directory-accent: #225b82;
-    --directory-on-accent: #fff;
-    --directory-hover: #e9f1f8;
-    --directory-label: #986140;
-    background: var(--directory-bg);
+/* Directory palette, driven by the site theme toggle. */
+.faculty-page-wrapper:not(.faculty-single-page),
+.department-content-page:is(.staff-directory, .alumni-directory, .students-directory) {
+  --directory-bg: #f3f6f9;
+  --directory-surface: #fff;
+  --directory-frame: #f1f3f5;
+  --directory-line: #d6dfea;
+  --directory-ink: #182536;
+  --directory-muted: #52667d;
+  --directory-accent: #225b82;
+  --directory-on-accent: #fff;
+  --directory-hover: #e9f1f8;
+  --directory-label: #986140;
+  background: var(--directory-bg);
 }
-body.dark-mode :is(.faculty-page-wrapper:not(.faculty-single-page), .department-content-page.staff-directory) {
-    color-scheme: dark;
-    --directory-bg: #161c28;
-    --directory-surface: #1c2434;
-    --directory-frame: #222b3e;
-    --directory-line: #303d54;
-    --directory-ink: #eef4fc;
-    --directory-muted: #a6b9d0;
-    --directory-accent: #5cb8df;
-    --directory-on-accent: #101e2b;
-    --directory-hover: #29374c;
-    --directory-label: #efaa73;
+body.dark-mode
+  :is(
+    .faculty-page-wrapper:not(.faculty-single-page),
+    .department-content-page:is(.staff-directory, .alumni-directory, .students-directory)
+  ) {
+  color-scheme: dark;
+  --directory-bg: var(--bg-white);
+  --directory-surface: var(--card-bg);
+  --directory-frame: var(--card-soft-bg);
+  --directory-line: var(--card-border);
+  --directory-ink: var(--text-dark);
+  --directory-muted: var(--text-muted);
+  --directory-accent: var(--accent-blue);
+  --directory-on-accent: var(--bg-white);
+  --directory-hover: var(--surface-hover);
+  --directory-label: var(--accent-gold);
 }

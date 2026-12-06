@@ -6,6 +6,18 @@ function cic_erp_text($node) {
     return trim(preg_replace('/\s+/u', ' ', $node->textContent));
 }
 
+/** Restore spacing for the known statement flattened by the ERP importer. */
+function cic_erp_restore_statement_spacing($statement) {
+    $phrases = array(
+        'Optical Access Networks - System and Protocol Design, Performance Analysis',
+        'Open Access Network, Video Distribution and Local Sharing, Optical Access Network Protection and Restoration',
+        'Optical Backbone - Elastic Optical Networks, SDN for Optical Control Plane design',
+        'Optical Wireless Network Design',
+        'Wireless Network Performance Evaluation using Stocastic Geometry',
+    );
+    return $statement === implode('', $phrases) ? implode(' ', $phrases) : $statement;
+}
+
 function cic_erp_section_items($node) {
     $items = array();
     $xpath = new DOMXPath($node->ownerDocument);
@@ -53,6 +65,13 @@ function cic_erp_extract_section($xpath, $labels) {
     return null;
 }
 
+/** ERP empty-state text can appear in the same markup as a student field. */
+function cic_erp_student_field($value) {
+    if (!is_string($value)) return '';
+    $value = trim(preg_replace('/\s+/u', ' ', $value));
+    return preg_match('/^no records? found[.!]?$/iu', $value) ? '' : $value;
+}
+
 /** Extract student names and programmes from the student sections on an IITKGP faculty page. */
 function cic_erp_extract_students($xpath) {
     $students = array();
@@ -73,7 +92,7 @@ function cic_erp_extract_students($xpath) {
             $name_node = $headings[$next_index];
             if (preg_match('/^h([2-5])$/i', $name_node->nodeName, $next_level) && (int) $next_level[1] <= $level) break;
             if (!preg_match('/^h[4-5]$/i', $name_node->nodeName)) continue;
-            $name = cic_erp_text($name_node);
+            $name = cic_erp_student_field(cic_erp_text($name_node));
             if (!$name || strlen($name) > 120 || stripos($name, 'student') !== false || stripos($name, 'area of research') !== false) continue;
             $card_text = cic_erp_text($name_node->parentNode);
             if (strlen($card_text) < strlen($name) + 8 && $name_node->parentNode->parentNode) $card_text = cic_erp_text($name_node->parentNode->parentNode);
@@ -82,13 +101,14 @@ function cic_erp_extract_students($xpath) {
                 $year = $year_match[1];
                 $name = trim(preg_replace('/\s+\(((?:19|20)\d{2})\)\s*$/', '', $name));
             }
+            if (!cic_erp_student_field($name)) continue;
             preg_match('/Area of Research:\s*(.*?)(?=\s*Thesis Title:|$)/iu', $card_text, $research_match);
             preg_match('/Thesis Title:\s*(.*)$/iu', $card_text, $thesis_match);
             $students[] = array(
                 'name' => $name,
                 'programme' => $programme,
-                'research' => trim($research_match[1] ?? ''),
-                'thesis' => trim($thesis_match[1] ?? ''),
+                'research' => cic_erp_student_field($research_match[1] ?? ''),
+                'thesis' => cic_erp_student_field($thesis_match[1] ?? ''),
                 'year' => $year,
                 'is_alumni' => $in_alumni,
             );

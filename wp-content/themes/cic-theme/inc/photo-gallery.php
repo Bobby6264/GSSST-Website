@@ -15,6 +15,15 @@ function cic_gallery_photos() {
     }
     return array_values($photos);
 }
+function cic_gallery_video_placeholder() {
+    ?>
+    <span class="gallery-video-placeholder" aria-hidden="true">
+        <span class="gallery-video-play">▶</span>
+        <span class="gallery-video-label"><?php esc_html_e('Video', 'cic-theme'); ?></span>
+    </span>
+    <?php
+}
+
 function cic_gallery_page_setup() {
     if (get_option('cic_photo_gallery_installed')) return;
     $page = get_page_by_path('photo-gallery');

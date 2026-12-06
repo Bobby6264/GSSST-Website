@@ -5,7 +5,7 @@
     <?php foreach ($photos as $photo) : ?>
         <a class="gallery-photo" id="photo-<?php echo esc_attr($photo['key']); ?>" href="<?php echo esc_url($photo['image_url']); ?>" data-photo-key="<?php echo esc_attr($photo['key']); ?>" data-type="<?php echo esc_attr($photo['type']); ?>" data-name="<?php echo esc_attr($photo['name']); ?>" data-description="<?php echo esc_attr($photo['description']); ?>" <?php echo $photo['type'] === 'video' ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
             <?php if ($photo['type'] === 'video') : ?>
-                <span class="gallery-video-placeholder" aria-hidden="true"><span class="gallery-video-play">▶</span><span class="gallery-video-label">VIDEO</span></span>
+                <?php cic_gallery_video_placeholder(); ?>
             <?php else : ?>
                 <img src="<?php echo esc_url($photo['cover_url']); ?>" alt="<?php echo esc_attr(!empty($photo['name']) ? $photo['name'] : 'School gallery photo'); ?>" loading="lazy">
             <?php endif; ?>

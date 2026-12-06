@@ -50,7 +50,7 @@ function cic_clean_social_links($input) {
     return $links;
 }
 function cic_social_editor($name, $links) {
-    $links = is_array($links) ? $links : array();
+    $links = is_array($links) ? array_filter($links, 'is_array') : array();
     ?>
     <div class="cic-social-editor" data-name="<?php echo esc_attr($name); ?>">
         <div class="cic-social-rows">
@@ -81,7 +81,7 @@ function cic_social_editor_row($name, $index, $link) {
             <option data-icon="<?php echo esc_attr(cic_faculty_social_icon($platform)); ?>" data-brand="<?php echo esc_attr(cic_social_brand($platform)); ?>" <?php selected($custom ? 'Custom' : $label, $platform); ?>><?php echo esc_html($platform); ?></option>
             <?php endforeach; ?>
         </select>
-        <input type="text" name="<?php echo esc_attr($prefix); ?>[custom_label]" value="<?php echo esc_attr($custom ? $label : ''); ?>" placeholder="Custom name" aria-label="Custom link name">
+        <input type="text" name="<?php echo esc_attr($prefix); ?>[custom_label]" value="<?php echo esc_attr($custom ? ($link['custom_label'] ?? $label) : ''); ?>" placeholder="Custom name" aria-label="Custom link name">
         <input type="url" name="<?php echo esc_attr($prefix); ?>[url]" value="<?php echo esc_attr($link['url'] ?? ''); ?>" placeholder="https://" aria-label="Link URL">
         <input type="hidden" class="cic-social-image" name="<?php echo esc_attr($prefix); ?>[icon_image]" value="<?php echo absint($link['icon_image'] ?? 0); ?>">
         <button type="button" class="button cic-social-image-picker"><?php echo empty($link['icon_image']) ? 'Choose symbol' : 'Change symbol'; ?></button>

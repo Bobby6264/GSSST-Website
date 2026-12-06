@@ -1,0 +1,188 @@
+.laboratories-page {
+  background: var(--bg-light);
+  --lab-ink: #d1ecf6;
+  --lab-accent: #74d4df;
+}
+.laboratory-hero {
+  color: #fff;
+  background: radial-gradient(ellipse at 84% 20%, #1d4863, transparent 65%),
+    linear-gradient(115deg, #0d1c2b, #142c42);
+  padding-block: clamp(42px, 6vw, 88px);
+}
+.laboratory-hero-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, .9fr);
+  align-items: center;
+  gap: clamp(32px, 6vw, 92px);
+  min-height: 260px;
+}
+.laboratory-hero h1 {
+  color: #fff;
+  font: 700 clamp(2.6rem, 5.5vw, 5.25rem)/1.06 var(--font-display);
+  letter-spacing: -.035em;
+  margin: 14px 0 18px;
+  overflow-wrap: anywhere;
+}
+.laboratory-hero p {
+  color: var(--lab-ink);
+  max-width: 58ch;
+  font: 400 clamp(1rem, 1.7vw, 1.2rem)/1.65 var(--font-body);
+  margin: 0 0 24px;
+}
+.laboratory-hero-action {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 16px;
+  border: 1px solid #90dce77a;
+  border-radius: 7px;
+  color: #effcff;
+  font-weight: 650;
+}
+.laboratory-hero-action:hover {
+  background: #80d5e126;
+  color: #fff;
+}
+.laboratory-hero-art {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 50% 50%, #185771b0, transparent 72%),
+    repeating-linear-gradient(90deg, transparent 0 25px, #8ccef326 25px 26px),
+    repeating-linear-gradient(0deg, transparent 0 25px, #8ccef326 25px 26px),
+    #132b43;
+  color: var(--lab-accent);
+}
+.laboratory-hero-art {
+  min-height: clamp(230px, 28vw, 360px);
+  border: 1px solid #8ccef34d;
+  border-radius: 24px 24px 76px 24px;
+}
+.laboratory-hero-art i {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: clamp(115px, 15vw, 200px);
+  border: 1px solid #a2daec70;
+  border-radius: 50%;
+  box-shadow: 0 0 0 18px #ace9f216, 0 0 0 42px #ace9f210;
+  font-size: clamp(54px, 7vw, 96px);
+}
+.laboratories-content {
+  padding-block: clamp(32px, 5vw, 76px);
+}
+.laboratory-back {
+  display: inline-block;
+  margin-bottom: 14px;
+  color: #d9eefc;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.laboratory-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  gap: clamp(24px, 5vw, 70px);
+  align-items: start;
+}
+.laboratory-sidebar {
+  display: grid;
+  gap: 16px;
+}
+.laboratory-side-card {
+  padding: 22px;
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  background: var(--card-bg);
+  color: var(--text-body);
+}
+.laboratory-side-card h2 {
+  margin: 0 0 10px;
+  color: var(--text-dark);
+  font: 650 1.25rem/1.25 var(--font-display);
+}
+.laboratory-side-card p {
+  margin: 0 0 12px;
+}
+.laboratory-side-card ul {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.laboratory-side-card li + li {
+  border-top: 1px solid var(--card-border);
+  padding-top: 10px;
+}
+.laboratory-side-card a {
+  color: var(--accent-blue);
+  text-underline-offset: .2em;
+}
+.laboratory-side-card a:hover {
+  text-decoration: underline;
+}
+.laboratory-blocks > .wp-block-group {
+  margin-block: 0 20px;
+  padding: clamp(22px, 4vw, 38px);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  background: var(--card-bg);
+}
+.laboratory-blocks .wp-block-group > h2:first-child {
+  margin-top: 0;
+  font: 650 clamp(1.45rem, 2.3vw, 2rem)/1.2 var(--font-display);
+}
+.laboratory-blocks .wp-block-group > :last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 760px) {
+  .laboratory-hero-inner,
+  .laboratory-detail-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .laboratory-hero-art {
+    min-height: 200px;
+  }
+}
+.laboratory-featured {
+  margin: 0 0 32px;
+}
+.laboratory-featured img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+}
+.laboratory-featured figcaption {
+  margin-top: 10px;
+  color: var(--text-body);
+}
+.laboratory-blocks {
+  overflow-wrap: anywhere;
+}
+.laboratory-blocks img {
+  max-width: 100%;
+  height: auto;
+}
+.laboratory-details {
+  margin-top: 36px;
+  padding: clamp(20px, 4vw, 36px);
+  color: var(--text-body);
+}
+.laboratory-details dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px 28px;
+  margin: 20px 0;
+}
+.laboratory-details dt {
+  font-weight: 700;
+}
+.laboratory-details dd,
+.laboratory-details dd p:last-child {
+  margin: 0;
+}
+.laboratory-details > a {
+  display: inline-block;
+  margin-top: 12px;
+}

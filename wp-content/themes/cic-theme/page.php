@@ -26,7 +26,7 @@ get_header(); ?>
             <article id="post-<?php the_ID(); ?>" <?php post_class('page-content-card'); ?> style="background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); padding: 40px 48px; overflow: hidden;">
                 
                 <header class="entry-header" style="margin-bottom: 28px; border-bottom: 1px solid #f1f5f9; padding-bottom: 24px;">
-                    <h1 class="entry-title" style="font-size: 32px; line-height: 1.3; color: #0f172a; margin: 0; font-weight: 800;">
+                    <h1 class="entry-title" style="line-height: 1.3; color: #0f172a; margin: 0; font-weight: 800;">
                         <?php the_title(); ?>
                     </h1>
                 </header>
@@ -37,7 +37,7 @@ get_header(); ?>
                     </div>
                 <?php endif; ?>
 
-                <div class="entry-content" style="color: #334155; font-size: 16px; line-height: 1.85;">
+                <div class="entry-content" style="color: #334155; line-height: 1.85;">
                     <?php 
                     the_content(); 
                     

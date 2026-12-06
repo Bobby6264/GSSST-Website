@@ -52,7 +52,8 @@ function cic_register_admin_menus() {
         $capability,
         'cic-landing-news',
         'cic_render_news_page',
-        'dashicons-megaphone'
+        'dashicons-megaphone',
+        25.1
     );
 
     // Submenu: About Us & Head
@@ -96,8 +97,8 @@ function cic_register_admin_menus() {
     );
 
     // Header and footer keep separate forms and their existing saved options.
-    add_submenu_page('cic-landing-hero', __('Header Settings', 'cic-theme'), __('Header', 'cic-theme'), $capability, 'cic-header', 'cic_render_header_page');
-    add_submenu_page('cic-landing-hero', __('Footer Settings', 'cic-theme'), __('Footer', 'cic-theme'), $capability, 'cic-footer', 'cic_render_footer_page');
+    add_menu_page(__('Header Settings', 'cic-theme'), __('Header', 'cic-theme'), $capability, 'cic-header', 'cic_render_header_page', 'dashicons-heading', 26.1);
+    add_menu_page(__('Footer Settings', 'cic-theme'), __('Footer', 'cic-theme'), $capability, 'cic-footer', 'cic_render_footer_page', 'dashicons-editor-kitchensink', 26.2);
 
     // Top Level Menu: Faculty Page
     add_menu_page(
@@ -363,7 +364,7 @@ function cic_get_dept_settings() {
                 'title'       => 'Laboratories & Facilities',
                 'description' => 'Explore the facilities that support teaching and research.',
                 'btn_text'    => 'Explore Labs',
-                'btn_url'     => home_url('/laboratories/'),
+                'btn_url'     => cic_laboratories_section_url(),
                 'icon_type'   => 'flask'
             ),
         )
@@ -761,7 +762,7 @@ add_action('admin_menu', function () {
     global $submenu;
     $parent = 'cic-landing-hero';
     if (empty($submenu[$parent])) { return; }
-    $order = array_flip(array('cic-landing-hero', 'cic-landing-news', 'cic-landing-about-head', 'cic-landing-dept', 'cic-landing-academics', 'cic-social-links', 'cic-landing-gallery', 'cic-header', 'cic-footer'));
+    $order = array_flip(array('cic-landing-hero', 'cic-landing-news', 'cic-landing-about-head', 'cic-landing-dept', 'cic-landing-academics', 'cic-social-links', 'cic-landing-gallery'));
     usort($submenu[$parent], function ($a, $b) use ($order) {
         return ($order[$a[2]] ?? 99) <=> ($order[$b[2]] ?? 99);
     });
@@ -774,3 +775,7 @@ add_action('admin_init', function () {
         exit;
     }
 });
+
+add_action('admin_menu', function () {
+    remove_menu_page('themes.php');
+}, 100);

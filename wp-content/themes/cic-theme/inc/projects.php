@@ -187,7 +187,9 @@ function cic_render_faculty_record_controls($user) {
 }
 add_action('show_user_profile', 'cic_render_faculty_record_controls', 30);
 add_action('edit_user_profile', 'cic_render_faculty_record_controls', 30);
-add_action('wp_enqueue_scripts', function () {
-    if (!is_singular('cic_project')) return;
-    wp_enqueue_style('cic-department-content', get_template_directory_uri() . '/assets/css/department-content.css', array('cic-main-style'), filemtime(get_template_directory() . '/assets/css/department-content.css'));
+add_filter('document_title_parts', function ($parts) {
+    if (is_singular('cic_project')) {
+        $parts['title'] = cic_project_title(get_the_title(get_queried_object_id()));
+    }
+    return $parts;
 });

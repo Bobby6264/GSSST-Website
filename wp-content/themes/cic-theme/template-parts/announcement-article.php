@@ -2,7 +2,7 @@
 <main id="main-content" class="announcement-article-page">
     <?php while (have_posts()) : the_post();
         $type = get_post_type();
-        $label = $type === 'event' ? 'Events' : 'News';
+        $label = get_post_type_object($type)->labels->name;
         $archive_url = get_post_type_archive_link($type);
     ?>
         <article <?php post_class('announcement-article'); ?>>
@@ -14,7 +14,7 @@
                 </div>
             </header>
             <div class="entry-content announcement-article-body announcement-reading-width">
-                <?php if (has_post_thumbnail() && !has_block('core/image')) : ?>
+                <?php if (has_post_thumbnail() && !post_password_required() && !has_block('core/image') && !has_block('core/gallery') && !has_block('core/cover') && !has_block('core/media-text')) : ?>
                     <figure class="announcement-article-featured">
                         <?php the_post_thumbnail('large'); ?>
                         <?php if (get_the_post_thumbnail_caption()) : ?>

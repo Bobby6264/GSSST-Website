@@ -8,7 +8,18 @@
 <body <?php body_class(); ?>>
     <div class="site-desktop-wrapper">
         <?php $header_settings = cic_get_header_settings();
+        $students_page = get_page_by_path('students');
         foreach ($header_settings['nav_headings'] as &$gallery_heading) {
+            if ($students_page && $students_page->post_status === 'publish' && strcasecmp(trim($gallery_heading['title']), 'People') === 0) {
+                $students_link = array('title' => 'Students', 'url' => get_permalink($students_page), 'sub_subheadings' => array());
+                foreach ($gallery_heading['subheadings'] ?? array() as $sub) {
+                    if (strcasecmp(trim($sub['title']), 'Students') === 0 || untrailingslashit($sub['url'] ?? '') === untrailingslashit($students_link['url'])) {
+                        $students_link = null;
+                        break;
+                    }
+                }
+                if ($students_link) $gallery_heading['subheadings'][] = $students_link;
+            }
             if (strcasecmp(trim($gallery_heading['title']), 'Academics') === 0) {
                 $gallery_heading['url'] = home_url('/academics/');
                 $gallery_heading['subheadings'] = array();
@@ -78,7 +89,7 @@
                             $li_class = implode(' ', $classes);
                     ?>
                         <li class="<?php echo esc_attr($li_class); ?>">
-                            <a href="<?php echo esc_url(!empty($heading['url']) ? $heading['url'] : '#'); ?>"<?php if ($has_subs) echo ' aria-haspopup="true" aria-expanded="false"'; ?>>
+                            <a href="<?php echo esc_url(cic_resolve_laboratories_link(!empty($heading['url']) ? $heading['url'] : '#')); ?>"<?php if ($has_subs) echo ' aria-haspopup="true" aria-expanded="false"'; ?>>
                                 <span><?php echo esc_html($heading['title']); ?></span>
                                 <?php if ($has_subs) : ?>
                                     <i class="fas fa-chevron-down nav-arrow"></i>
@@ -97,7 +108,7 @@
                                         $sub_li_class = implode(' ', $sub_classes);
                                     ?>
                                         <li class="<?php echo esc_attr($sub_li_class); ?>">
-                                            <a href="<?php echo esc_url(!empty($sub['url']) ? $sub['url'] : '#'); ?>"<?php if ($has_sub_subs) echo ' aria-haspopup="true" aria-expanded="false"'; ?>>
+                                            <a href="<?php echo esc_url(cic_resolve_laboratories_link(!empty($sub['url']) ? $sub['url'] : '#')); ?>"<?php if ($has_sub_subs) echo ' aria-haspopup="true" aria-expanded="false"'; ?>>
                                                 <span><?php echo esc_html($sub['title']); ?></span>
                                                 <?php if ($has_sub_subs) : ?>
                                                     <i class="fas fa-chevron-right nav-arrow"></i>
@@ -107,7 +118,7 @@
                                                 <ul class="dropdown-submenu">
                                                     <?php foreach ($sub['sub_subheadings'] as $sub3) : ?>
                                                         <li class="<?php echo cic_nav_item_is_current($sub3) ? 'active' : ''; ?>">
-                                                            <a href="<?php echo esc_url(!empty($sub3['url']) ? $sub3['url'] : '#'); ?>">
+                                                            <a href="<?php echo esc_url(cic_resolve_laboratories_link(!empty($sub3['url']) ? $sub3['url'] : '#')); ?>">
                                                                 <span><?php echo esc_html($sub3['title']); ?></span>
                                                             </a>
                                                         </li>

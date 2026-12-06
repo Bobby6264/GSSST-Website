@@ -111,7 +111,9 @@ $poster_subtitle = get_option('cic_faculty_banner_subtitle', 'Meet our distingui
 
                         <!-- Card Body -->
                         <div class="faculty-card-body">
-                            <div class="faculty-card-designation"><?php echo esc_html($member['designation']); ?></div>
+                            <?php if ($member['designation'] !== '') : ?>
+                                <div class="faculty-card-designation"><?php echo esc_html($member['designation']); ?></div>
+                            <?php endif; ?>
                             <h3 class="faculty-card-name">
                                 <?php echo esc_html($member['name']); ?>
                             </h3>

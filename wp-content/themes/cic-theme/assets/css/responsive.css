@@ -271,9 +271,6 @@ button:focus-visible {
   .single-article-card {
     padding: 24px 18px !important;
   }
-  .entry-title {
-    font-size: 28px !important;
-  }
   .page-navigation,
   .entry-footer {
     flex-wrap: wrap;
@@ -296,26 +293,26 @@ button:focus-visible {
 
 @media (max-width: 768px) {
   .faculty-directory-container .faculty-controls-row,
-  .staff-directory .staff-directory-controls {
+  .directory-search-controls {
     flex-wrap: wrap;
     gap: 12px;
     overflow: visible;
   }
   .faculty-directory-container .faculty-filter-tabs,
-  .staff-directory .staff-directory-filters {
+  .directory-category-filters {
     flex: 1 1 100%;
     min-width: 0;
     flex-wrap: wrap;
   }
   .faculty-directory-container .faculty-search-col,
-  .staff-directory .staff-directory-search {
+  .directory-search {
     flex: 1 1 100%;
     width: 100%;
     min-width: 0;
     margin-left: 0;
   }
   .faculty-directory-container .faculty-filter-tabs .filter-tab,
-  .staff-directory .staff-directory-filters label {
+  .directory-category-filters label {
     min-height: 44px;
     max-width: 100%;
     white-space: normal;
@@ -414,10 +411,9 @@ button:focus-visible {
     display: none;
   }
   .site-footer .footer-columns-grid {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(
-        0,
-        1fr
-      ) minmax(0, 1.2fr);
+    grid-template-columns:
+      minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1fr)
+      minmax(0, 1.2fr);
     gap: 24px;
   }
   .site-footer > .container {
@@ -515,24 +511,28 @@ button:focus-visible {
   height: 40px;
 }
 .site-footer .footer-brand-title {
-  font-size: 22px;
+  font-size: clamp(22px, 1.75vw, 25px);
+  font-family: var(--font-display);
   line-height: 1.3;
   max-width: 300px;
   margin-bottom: 10px;
 }
 .site-footer .footer-brand-subtitle {
-  font-size: 10px;
+  font-size: 13px;
+  font-family: var(--font-label);
   letter-spacing: 0.06em;
   line-height: 1.6;
   margin-bottom: 14px;
 }
 .site-footer .footer-brand-address {
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.7;
   margin-bottom: 16px;
 }
 .site-footer .footer-col-header {
-  font-size: 12px;
+  font-size: 15px;
+  font-family: var(--font-label);
+  overflow-wrap: anywhere;
   letter-spacing: 0.09em;
   line-height: 1.5;
   margin: 0 0 16px;
@@ -546,17 +546,17 @@ button:focus-visible {
   gap: 9px;
 }
 .site-footer .footer-menu-list a {
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.6;
 }
 .site-footer .footer-contact-details p {
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.65;
   gap: 3px;
   margin-bottom: 12px;
 }
 .site-footer .footer-contact-label {
-  font-size: 12px;
+  font-size: 15px;
 }
 .site-footer .footer-map-wrapper {
   border-radius: 10px;
@@ -570,21 +570,20 @@ button:focus-visible {
   border-radius: 6px;
 }
 .site-footer .footer-map-location {
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.5;
   margin: 8px 2px 3px;
   align-items: flex-start;
 }
 .site-footer .footer-bottom-row {
-  font-size: 11px;
+  font-size: 14px;
   padding-top: 18px;
 }
 @media (min-width: 1281px) {
   .site-footer .footer-columns-grid {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(
-        0,
-        1.1fr
-      ) minmax(0, 1.15fr) minmax(0, 1.1fr);
+    grid-template-columns:
+      minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 1.1fr)
+      minmax(0, 1.15fr) minmax(0, 1.1fr);
     gap: 30px;
   }
   .site-footer .footer-brand-column {
@@ -596,11 +595,7 @@ button:focus-visible {
     padding-block: 28px 20px;
   }
   .site-footer .footer-brand-title {
-    font-size: 21px;
     max-width: none;
-  }
-  .site-footer .footer-menu-list a {
-    font-size: 14px;
   }
 }
 

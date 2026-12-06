@@ -126,44 +126,73 @@ function cic_institute_sync_parse_former_faculty($html) {
     return array_values($unique);
 }
 
-function cic_institute_sync_fetch() {
-    if (!current_user_can('manage_options')) wp_die('You are not allowed to fetch institute data.', '', array('response' => 403));
-    check_admin_referer('cic_institute_sync_fetch');
-    $html = cic_institute_sync_read('https://www.iitkgp.ac.in/department/GS');
-    if (is_wp_error($html)) {
-        cic_institute_sync_notice($html->get_error_message(), 'error');
-        cic_institute_sync_redirect();
-    }
-    $snapshot = cic_institute_sync_parse_page($html);
-    if (is_wp_error($snapshot)) {
-        cic_institute_sync_notice($snapshot->get_error_message(), 'error');
-        cic_institute_sync_redirect();
-    }
-    $endpoint = 'https://www.iitkgp.ac.in/Departments/showPeopleFormerStaff';
-    $response = wp_remote_post($endpoint, array(
+function cic_institute_sync_fetch_people($snapshot, $selection) {
+    $response = wp_remote_post('https://www.iitkgp.ac.in/Departments/showPeopleFormerStaff', array(
         'timeout' => 25,
         'redirection' => 0,
         'limit_response_size' => 1800000,
         'user-agent' => 'Mozilla/5.0 (compatible; GSSST-Content-Sync/1.0)',
         'headers' => array('Accept' => 'application/json', 'Referer' => $snapshot['source_url']),
-        'body' => array('show_people_former_staff' => 'former_faculty', 'dept_code' => $snapshot['department_code'], 'head' => $snapshot['head_id']),
+        'body' => array('show_people_former_staff' => $selection, 'dept_code' => $snapshot['department_code'], 'head' => $snapshot['head_id']),
     ));
-    if (is_wp_error($response)) {
-        cic_institute_sync_notice('The official former-faculty request failed: ' . $response->get_error_message(), 'error');
-        cic_institute_sync_redirect();
-    }
+    if (is_wp_error($response)) return $response;
     $json = json_decode(wp_remote_retrieve_body($response), true);
-    if (wp_remote_retrieve_response_code($response) !== 200 || !is_array($json) || empty($json['status']) || empty($json['message'])) {
-        cic_institute_sync_notice('The institute page loaded, but its former-faculty list could not be read. No data was changed.', 'error');
+    if (wp_remote_retrieve_response_code($response) !== 200 || empty($json['status']) || empty($json['message']) || !is_string($json['message'])) {
+        return new WP_Error('cic_institute_people', 'The institute did not return a readable list.');
+    }
+    return $json['message'];
+}
+
+function cic_institute_sync_parse_students($html) {
+    $dom = new DOMDocument();
+    $previous = libxml_use_internal_errors(true);
+    $dom->loadHTML('<?xml encoding="utf-8" ?><html><body>' . $html . '</body></html>');
+    libxml_clear_errors();
+    libxml_use_internal_errors($previous);
+    $xpath = new DOMXPath($dom);
+    $table = $xpath->query('//table[thead/tr/th]')->item(0);
+    $columns = array();
+    if ($table) {
+        foreach ($xpath->query('./thead/tr/th', $table) as $column) $columns[] = cic_institute_sync_text($column);
+    }
+    if ($columns !== array('Name', 'Degree', 'Area of Research')) {
+        return new WP_Error('cic_institute_student_table', 'The expected Research Students table was not found.');
+    }
+    $records = array();
+    foreach ($xpath->query('./tbody/tr', $table) as $row) {
+        $cells = $xpath->query('./td', $row);
+        if ($cells->length !== 3) continue;
+        $name = sanitize_text_field(cic_institute_sync_text($cells->item(0)));
+        $degree = sanitize_text_field(cic_institute_sync_text($cells->item(1)));
+        $research = sanitize_text_field(cic_institute_sync_text($cells->item(2)));
+        if ($name === '' || $degree === '') continue;
+        $email_link = $xpath->query('.//a[starts-with(translate(@href,"MAILTO","mailto"),"mailto:")]', $cells->item(0))->item(0);
+        $email = $email_link ? rawurldecode(explode('?', substr($email_link->getAttribute('href'), 7), 2)[0]) : '';
+        $records[] = array('name' => $name, 'degree' => $degree, 'research' => $research, 'email' => is_email($email) ? $email : '');
+    }
+    return $records ?: new WP_Error('cic_institute_empty_students', 'The Research Students table contained no valid rows.');
+}
+
+function cic_institute_sync_fetch() {
+    if (!current_user_can('manage_options')) wp_die('You are not allowed to fetch institute data.', '', array('response' => 403));
+    check_admin_referer('cic_institute_sync_fetch');
+    $key = cic_institute_sync_preview_key(get_current_user_id());
+    delete_transient($key);
+    $html = cic_institute_sync_read('https://www.iitkgp.ac.in/department/GS');
+    $snapshot = is_wp_error($html) ? $html : cic_institute_sync_parse_page($html);
+    if (is_wp_error($snapshot)) {
+        cic_institute_sync_notice($snapshot->get_error_message(), 'error');
         cic_institute_sync_redirect();
     }
-    $records = cic_institute_sync_parse_former_faculty($json['message']);
-    if (is_wp_error($records)) {
-        cic_institute_sync_notice($records->get_error_message(), 'error');
-        cic_institute_sync_redirect();
+    $alumni = cic_institute_sync_fetch_people($snapshot, 'former_faculty');
+    $students = cic_institute_sync_fetch_people($snapshot, 'research_students_on_roll');
+    $alumni = is_wp_error($alumni) ? $alumni : cic_institute_sync_parse_former_faculty($alumni);
+    $students = is_wp_error($students) ? $students : cic_institute_sync_parse_students($students);
+    foreach (array('former_faculty' => $alumni, 'students' => $students) as $field => $records) {
+        $snapshot[$field] = is_wp_error($records) ? array() : $records;
+        if (is_wp_error($records)) $snapshot[$field . '_error'] = $records->get_error_message();
     }
-    $snapshot['former_faculty'] = $records;
-    set_transient(cic_institute_sync_preview_key(get_current_user_id()), $snapshot, 20 * MINUTE_IN_SECONDS);
+    set_transient($key, $snapshot, 20 * MINUTE_IN_SECONDS);
     cic_institute_sync_notice('Fetched official data. Review it below; nothing has been changed yet.');
     cic_institute_sync_redirect();
 }
@@ -204,6 +233,66 @@ function cic_institute_sync_import_former_faculty($records) {
         if (!has_post_thumbnail($id) && !empty($record['image'])) cic_institute_sync_attach_portrait($id, $record['image'], $record['name']);
     }
     return array($created, $updated);
+}
+
+function cic_institute_sync_import_students($records) {
+    global $wpdb;
+    $lock = 'cic-students-sync-' . md5($wpdb->posts);
+    if ((string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 0)', $lock)) !== '1') {
+        return new WP_Error('cic_student_sync_busy', 'A student import is already running. Try again shortly.');
+    }
+    try {
+        $existing = get_posts(array(
+            'post_type' => 'cic_student',
+            'post_status' => array('publish', 'draft', 'pending', 'private', 'future', 'trash'),
+            'numberposts' => -1,
+        ));
+        $manual = array();
+        $imported = array();
+        foreach ($existing as $post) {
+            $key = get_post_meta($post->ID, '_cic_institute_student_key', true);
+            if ($key) {
+                $imported[$key] = $post;
+            } else {
+                $details = (array) get_post_meta($post->ID, 'cic_student_details', true);
+                $manual[cic_student_identity($post->post_title, $details['degree'] ?? '')] = true;
+            }
+        }
+        $counts = array('added' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 0);
+        $seen = array();
+        foreach ($records as $record) {
+            $identity = cic_student_identity($record['name'], $record['degree']);
+            $key = hash('sha256', $identity);
+            $post = $imported[$key] ?? null;
+            if (isset($seen[$key]) || isset($manual[$identity]) || ($post && $post->post_status === 'trash')) {
+                $counts['skipped']++;
+                continue;
+            }
+            $seen[$key] = true;
+            $saved_details = $post ? (array) get_post_meta($post->ID, 'cic_student_details', true) : array();
+            $details = cic_student_fields($record + $saved_details);
+            if ($post && $post->post_title === $record['name'] && cic_student_fields($saved_details) === $details) {
+                $counts['skipped']++;
+                continue;
+            }
+            $data = array(
+                'post_title' => $record['name'],
+                'post_type' => 'cic_student',
+                'meta_input' => array('cic_student_details' => $details, '_cic_institute_student_key' => $key),
+            );
+            if ($post) {
+                $data['ID'] = $post->ID;
+                $id = wp_update_post(wp_slash($data), true);
+            } else {
+                $data['post_status'] = 'publish';
+                $id = wp_insert_post(wp_slash($data), true);
+            }
+            $counts[is_wp_error($id) || !$id ? 'failed' : ($post ? 'updated' : 'added')]++;
+        }
+        return $counts;
+    } finally {
+        $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
+    }
 }
 
 function cic_institute_sync_attach_portrait($post_id, $data_uri, $name) {
@@ -251,11 +340,18 @@ function cic_institute_sync_apply() {
         cic_institute_sync_notice('The preview expired. Fetch the official page again before applying changes.', 'error');
         cic_institute_sync_redirect();
     }
-    if (empty($_POST['apply_about']) && empty($_POST['apply_head']) && empty($_POST['apply_alumni'])) {
+    $apply_alumni = !empty($_POST['apply_alumni']) && !empty($snapshot['former_faculty']);
+    $apply_students = !empty($_POST['apply_students']) && !empty($snapshot['students']);
+    if (empty($_POST['apply_about']) && empty($_POST['apply_head']) && !$apply_alumni && !$apply_students) {
         cic_institute_sync_notice('Select at least one update before applying the preview.', 'error');
         cic_institute_sync_redirect();
     }
-    $changes = array();
+    $student_counts = $apply_students ? cic_institute_sync_import_students($snapshot['students']) : null;
+    if (is_wp_error($student_counts)) {
+        cic_institute_sync_notice($student_counts->get_error_message(), 'error');
+        cic_institute_sync_redirect();
+    }
+    $changes = $apply_students ? array('research students') : array();
     if (!empty($_POST['apply_about'])) {
         $settings = cic_get_about_head_settings();
         $settings['about_body'] = wp_kses_post($snapshot['about_body']);
@@ -268,14 +364,18 @@ function cic_institute_sync_apply() {
         $changes[] = 'Head name and message';
     }
     $counts = array(0, 0);
-    if (!empty($_POST['apply_alumni'])) {
+    if ($apply_alumni) {
         $counts = cic_institute_sync_import_former_faculty($snapshot['former_faculty']);
         $changes[] = 'former faculty alumni';
     }
     delete_transient($key);
-    $message = 'Applied ' . implode(', ', $changes) . '. Added ' . $counts[0] . ' alumni records and updated ' . $counts[1] . ' existing imported records.';
+    $message = 'Applied ' . implode(', ', $changes) . '.';
+    if ($apply_alumni) $message .= sprintf(' Alumni: %d added, %d updated.', $counts[0], $counts[1]);
+    if ($student_counts) {
+        $message .= sprintf(' Students: %d added, %d updated, %d skipped, %d failed.', $student_counts['added'], $student_counts['updated'], $student_counts['skipped'], $student_counts['failed']);
+    }
     if (!empty($_POST['apply_head']) && !$head_matched) $message .= ' The Head contact was saved, but no matching faculty account was found by email; update the faculty designation separately if needed.';
-    cic_institute_sync_notice($message, 'success');
+    cic_institute_sync_notice($message, empty($student_counts['failed']) ? 'success' : 'error');
     cic_institute_sync_redirect();
 }
 add_action('admin_post_cic_institute_sync_apply', 'cic_institute_sync_apply');
@@ -289,7 +389,7 @@ function cic_render_institute_data_sync_page() {
     ?>
     <div class="wrap cic-admin-wrap">
         <h1>Institute Content Sync</h1>
-        <p>Fetch the current G.S. Sanyal School of Telecommunication page from IIT Kharagpur. Review the fetched About text, Head details and Former Faculty list before applying anything to this website.</p>
+        <p>Fetch the current G.S. Sanyal School of Telecommunication page from IIT Kharagpur. Review the fetched About text, Head details, Former Faculty list and Research Students list before applying anything to this website.</p>
         <?php if ($notice) : ?><div class="notice notice-<?php echo esc_attr($notice['kind'] === 'error' ? 'error' : 'success'); ?> is-dismissible"><p><?php echo esc_html($notice['message']); ?></p></div><?php endif; ?>
         <p><strong>Source:</strong> <a href="https://www.iitkgp.ac.in/department/GS" target="_blank" rel="noopener noreferrer">iitkgp.ac.in/department/GS</a></p>
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
@@ -304,13 +404,31 @@ function cic_render_institute_data_sync_page() {
             <h3>About the Department</h3><textarea class="large-text" rows="5" readonly><?php echo esc_textarea($snapshot['about_body']); ?></textarea>
             <h3>Message from the Head</h3><p><strong><?php echo esc_html($snapshot['head_name']); ?></strong> · <?php echo esc_html($snapshot['head_email']); ?></p><textarea class="large-text" rows="5" readonly><?php echo esc_textarea($snapshot['head_message']); ?></textarea>
             <h3>Former Faculty Members (<?php echo count($snapshot['former_faculty']); ?>)</h3>
-            <?php if ($snapshot['former_faculty']) : ?><table class="widefat striped" style="max-width:900px"><thead><tr><th>Name</th><th>Years</th><th>Email</th></tr></thead><tbody><?php foreach ($snapshot['former_faculty'] as $person) : ?><tr><td><?php echo esc_html($person['name']); ?></td><td><?php echo esc_html($person['years']); ?></td><td><?php echo esc_html($person['email']); ?></td></tr><?php endforeach; ?></tbody></table><?php else : ?><p>No former faculty records were returned by the source.</p><?php endif; ?>
+            <?php if ($snapshot['former_faculty']) : ?><table class="widefat striped" style="max-width:900px"><thead><tr><th>Name</th><th>Years</th><th>Email</th></tr></thead><tbody><?php foreach ($snapshot['former_faculty'] as $person) : ?><tr><td><?php echo esc_html($person['name']); ?></td><td><?php echo esc_html($person['years']); ?></td><td><?php echo esc_html($person['email']); ?></td></tr><?php endforeach; ?></tbody></table><?php else : ?><p><?php echo esc_html($snapshot['former_faculty_error'] ?? 'No former faculty records were returned by the source.'); ?></p><?php endif; ?>
+            <h3>Research Students (<?php echo count($snapshot['students'] ?? array()); ?>)</h3>
+            <?php if (!empty($snapshot['students'])) : ?>
+                <table class="widefat striped" style="max-width:900px">
+                    <thead><tr><th>Name</th><th>Degree</th><th>Area of research</th><th>Public email</th></tr></thead>
+                    <tbody>
+                        <?php foreach ($snapshot['students'] as $student) : ?>
+                            <tr><td><?php echo esc_html($student['name']); ?></td><td><?php echo esc_html($student['degree']); ?></td><td><?php echo esc_html($student['research']); ?></td><td><?php echo esc_html($student['email'] ?? ''); ?></td></tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            <?php else : ?>
+                <p><?php echo esc_html($snapshot['students_error'] ?? 'Fetch the institute content again to preview Research Students.'); ?></p>
+            <?php endif; ?>
             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:24px;padding:18px;background:#fff;border:1px solid #c3c4c7;max-width:900px">
                 <input type="hidden" name="action" value="cic_institute_sync_apply">
                 <?php wp_nonce_field('cic_institute_sync_apply'); ?>
                 <p><label><input type="checkbox" name="apply_about" value="1"> Update the About the Department text</label></p>
                 <p><label><input type="checkbox" name="apply_head" value="1"> Update Head’s name and message; set the matching faculty account as Head of School</label></p>
-                <p><label><input type="checkbox" name="apply_alumni" value="1" checked> Add or refresh the fetched former faculty on the Alumni page</label></p>
+                <?php if (!empty($snapshot['former_faculty'])) : ?>
+                    <p><label><input type="checkbox" name="apply_alumni" value="1"> Add or refresh the fetched former faculty on the Alumni page</label></p>
+                <?php endif; ?>
+                <?php if (!empty($snapshot['students'])) : ?>
+                    <p><label><input type="checkbox" name="apply_students" value="1"> Add or refresh the fetched Research Students on the Students page</label></p>
+                <?php endif; ?>
                 <?php submit_button('Apply selected updates', 'primary', 'submit', false); ?>
             </form>
         <?php endif; ?>

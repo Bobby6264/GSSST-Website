@@ -45,6 +45,12 @@ if ($change_id && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
 }
 if ($sent) { $message = 'Link sent — check your email.'; }
+if ($invitation) {
+    add_filter('document_title_parts', static function ($parts) {
+        $parts['title'] = 'Verify your email';
+        return $parts;
+    });
+}
 get_header();
 $branding = cic_get_header_settings();
 $logo_url = !empty($branding['logo_url']) ? $branding['logo_url'] : get_template_directory_uri() . '/assets/images/iitkgp-logo.png';
@@ -55,12 +61,12 @@ $logo_url = !empty($branding['logo_url']) ? $branding['logo_url'] : get_template
         <div class="cic-portal-badge-wrap"><span class="cic-portal-badge"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>INTERNAL ACCESS</span></span></div>
         <div class="cic-brand-header">
             <div class="cic-logo-crest-wrap"><img src="<?php echo esc_url($logo_url); ?>" alt="<?php echo esc_attr($branding['dept_name']); ?> Logo" class="cic-login-crest" width="56" height="56"></div>
-            <h1 class="cic-portal-title"><?php echo $change_id ? 'Confirm your new email' : ($invitation ? 'Verify email and set password' : ($reset ? 'Choose a new password' : 'Forgot password?')); ?></h1>
+            <h1 class="cic-portal-title"><?php echo $change_id ? 'Confirm your new email' : ($invitation ? 'Verify your email' : ($reset ? 'Reset Password' : ($sent ? 'Check your email' : 'Forgot password?'))); ?></h1>
             <p class="cic-portal-subtitle"><?php echo esc_html($branding['dept_name']); ?></p>
             <span class="cic-institute-name"><?php echo esc_html($branding['dept_subtitle']); ?></span>
         </div>
         <?php if ($email_changed) : ?>
-            <p class="cic-recovery-intro">Email confirmed. You can now sign in with your new address.</p>
+            <p class="cic-recovery-intro cic-recovery-result">Email confirmed. You can now sign in with your new address.</p>
         <?php elseif ($change_id) : ?>
             <form method="post" action="<?php echo esc_url(cic_recovery_url(true)); ?>" class="cic-recovery-form">
                 <?php wp_nonce_field('cic_confirm_email_' . $change_id, 'cic_recovery_nonce', false); ?>
@@ -69,12 +75,11 @@ $logo_url = !empty($branding['logo_url']) ? $branding['logo_url'] : get_template
                 <button class="cic-submit-button" type="submit">Confirm email</button>
             </form>
         <?php elseif ($sent) : ?>
-            <p class="cic-recovery-intro">Link sent — check your email.</p>
+            <p class="cic-recovery-intro cic-recovery-result">Use the link we sent to choose a new password.</p>
         <?php elseif ($reset && !$valid && !$change_id) : ?>
             <p class="cic-recovery-intro">Request a new reset link.</p>
             <a class="cic-submit-button cic-recovery-primary-link" href="<?php echo esc_url(cic_recovery_url()); ?>">Request a new reset link</a>
         <?php else : ?>
-            <?php if ($reset) : ?><p class="cic-recovery-intro">Enter and confirm your new password.</p><?php endif; ?>
             <form method="post" action="<?php echo esc_url(cic_recovery_url($reset)); ?>" class="cic-recovery-form">
                 <?php wp_nonce_field($reset ? 'cic_complete_reset' : 'cic_request_reset', 'cic_recovery_nonce'); ?>
                 <?php if (!$reset) : ?>

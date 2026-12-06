@@ -80,6 +80,7 @@ if (!function_exists('cic_render_dept_icon')) {
                     $notices_items = array();
                     $notices_query = new WP_Query(array(
                         'post_type'      => array('news', 'event'),
+                        'post_status'    => 'publish',
                         'posts_per_page' => $ticker_limit,
                         'no_found_rows'  => true,
                         'meta_query'     => array(
@@ -293,7 +294,7 @@ if (!function_exists('cic_render_dept_icon')) {
                         <h3 class="dept-card-title"><?php echo esc_html($card['title']); ?></h3>
                         <p class="dept-card-desc"><?php echo esc_html($card['description']); ?></p>
                         <?php if (!empty($card['btn_text'])) : ?>
-                            <a href="<?php echo esc_url(!empty($card['btn_url']) ? $card['btn_url'] : '#'); ?>" class="dept-action-btn"><?php echo esc_html($card['btn_text']); ?><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                            <a href="<?php echo esc_url(cic_resolve_laboratories_link(!empty($card['btn_url']) ? $card['btn_url'] : '#')); ?>" class="dept-action-btn"><?php echo esc_html($card['btn_text']); ?><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                         <?php endif; ?>
                     </div>
                 <?php endforeach; ?>
@@ -361,7 +362,6 @@ if (!function_exists('cic_render_dept_icon')) {
         foreach ($gallery_settings['images'] as $g_item) {
             if (!empty($g_item['image_url']) && (!isset($g_item['show_on_landing']) || !empty($g_item['show_on_landing']))) {
                 $g_item['type'] = isset($g_item['type']) && $g_item['type'] === 'video' ? 'video' : 'image';
-                $g_item['cover_url'] = $g_item['type'] === 'video' ? get_template_directory_uri() . '/assets/images/landingPage.jpeg' : $g_item['image_url'];
                 $gallery_images[] = $g_item;
             }
         }
@@ -382,22 +382,25 @@ if (!function_exists('cic_render_dept_icon')) {
     <section class="landing-gallery-section" aria-label="<?php esc_attr_e('Department Photo Gallery', 'cic-theme'); ?>">
         <div class="landing-gallery-marquee-container <?php echo esc_attr($pause_val); ?>">
             <div class="landing-gallery-track speed-<?php echo esc_attr($speed_val); ?>">
-                <!-- Group 1 -->
-                <div class="landing-gallery-group">
-                    <?php foreach ($loop_items as $item) : ?>
-                        <a class="landing-gallery-card landing-motion-card" href="<?php echo esc_url($item['type'] === 'video' ? $item['image_url'] : cic_gallery_url($item)); ?>" <?php echo $item['type'] === 'video' ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
-                            <img src="<?php echo esc_url($item['cover_url']); ?>" alt="<?php echo esc_attr(!empty($item['name']) ? $item['name'] : 'Gallery Photo'); ?>" loading="lazy">
-                        </a>
-                    <?php endforeach; ?>
-                </div>
-                <!-- Group 2 (Duplicate for continuous infinite right-to-left marquee) -->
-                <div class="landing-gallery-group" aria-hidden="true">
-                    <?php foreach ($loop_items as $item) : ?>
-                        <a tabindex="-1" class="landing-gallery-card landing-motion-card" href="<?php echo esc_url($item['type'] === 'video' ? $item['image_url'] : cic_gallery_url($item)); ?>" <?php echo $item['type'] === 'video' ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
-                            <img src="<?php echo esc_url($item['cover_url']); ?>" alt="<?php echo esc_attr(!empty($item['name']) ? $item['name'] : 'Gallery Photo'); ?>" loading="lazy">
-                        </a>
-                    <?php endforeach; ?>
-                </div>
+                <?php foreach (array(false, true) as $duplicate) : ?>
+                    <div class="landing-gallery-group"<?php echo $duplicate ? ' aria-hidden="true"' : ''; ?>>
+                        <?php foreach ($loop_items as $item) :
+                            $is_video = $item['type'] === 'video';
+                            $name = $item['name'] ?? '';
+                            ?>
+                            <a class="landing-gallery-card landing-motion-card" href="<?php echo esc_url($is_video ? $item['image_url'] : cic_gallery_url($item)); ?>"<?php echo $duplicate ? ' tabindex="-1"' : ''; ?>
+                                <?php if ($is_video) : ?>
+                                    target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr($name !== '' ? sprintf(__('Watch video: %s', 'cic-theme'), $name) : __('Watch video', 'cic-theme')); ?>"
+                                <?php endif; ?>>
+                                <?php if ($is_video) : ?>
+                                    <?php cic_gallery_video_placeholder(); ?>
+                                <?php else : ?>
+                                    <img src="<?php echo esc_url($item['image_url']); ?>" alt="<?php echo esc_attr($name !== '' ? $name : __('Gallery Photo', 'cic-theme')); ?>" loading="lazy">
+                                <?php endif; ?>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endforeach; ?>
             </div>
         </div>
     </section>

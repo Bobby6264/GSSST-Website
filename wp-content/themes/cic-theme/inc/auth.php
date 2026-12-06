@@ -11,56 +11,46 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-/**
- * Determine redirect URL based on user role.
- *
- * Currently redirects all users to the admin page as requested.
- * Extensible for future role-based portal routing (e.g., faculty, student, staff).
- *
- * @param WP_User $user The authenticated WP_User object.
- * @return string The destination URL.
- */
+function cic_login_roles() {
+    return array('administrator', 'faculty');
+}
+
+function cic_user_has_login_role($user) {
+    return $user instanceof WP_User && (bool) array_intersect(cic_login_roles(), $user->roles);
+}
+
+add_action('init', function () {
+    if (!get_role('faculty')) add_role('faculty', 'Faculty', array('read' => true, 'upload_files' => true));
+    foreach (array_diff(array_keys(wp_roles()->get_names()), cic_login_roles()) as $role) {
+        remove_role($role);
+    }
+    if (get_option('default_role') !== 'faculty') update_option('default_role', 'faculty');
+}, 5);
+
+// A public registration must never receive the default Faculty privileges.
+add_filter('pre_option_users_can_register', static function () { return 0; });
+add_filter('pre_update_option_default_role', static function () { return 'faculty'; });
+
+add_filter('authenticate', function ($user) {
+    if ($user instanceof WP_User && !cic_user_has_login_role($user)) {
+        return new WP_Error('cic_login_role_disabled', 'This account cannot sign in. Contact the administrator.');
+    }
+    return $user;
+}, 100);
+
+add_filter('determine_current_user', function ($id) {
+    return $id && !cic_user_has_login_role(get_userdata($id)) ? 0 : $id;
+}, 100);
+
+add_filter('allow_password_reset', function ($allowed, $id) {
+    if (!is_wp_error($allowed) && !cic_user_has_login_role(get_userdata($id))) return false;
+    return $allowed;
+}, 10, 2);
+
+/** Let the faculty dashboard choose the sign-in destination. */
 function cic_get_user_role_redirect_url($user) {
-    if (!$user || is_wp_error($user)) {
-        return admin_url();
-    }
-
-    $roles = (array) $user->roles;
-
-    // Default target: Admin dashboard
-    $redirect_url = admin_url();
-
-    // Scaffolding for future role-based portals:
-    // When specific role routes are established, they can be activated here:
-    if (in_array('administrator', $roles, true)) {
-        $redirect_url = admin_url();
-    } elseif (in_array('editor', $roles, true)) {
-        $redirect_url = admin_url();
-    } elseif (in_array('author', $roles, true)) {
-        $redirect_url = admin_url();
-    } elseif (in_array('contributor', $roles, true)) {
-        $redirect_url = admin_url();
-    } elseif (in_array('subscriber', $roles, true)) {
-        $redirect_url = admin_url();
-    } elseif (in_array('faculty', $roles, true)) {
-        // Future faculty portal
-        $redirect_url = admin_url();
-    } elseif (in_array('student', $roles, true)) {
-        // Future student portal
-        $redirect_url = admin_url();
-    } elseif (in_array('staff', $roles, true)) {
-        // Future staff portal
-        $redirect_url = admin_url();
-    }
-
-    /**
-     * Filter the redirect URL after successful login.
-     *
-     * @param string   $redirect_url The target redirect URL.
-     * @param WP_User  $user         The authenticated user object.
-     * @param string[] $roles        Array of user role strings.
-     */
-    return apply_filters('cic_login_role_redirect_url', $redirect_url, $user, $roles);
+    if (!$user instanceof WP_User) return admin_url();
+    return apply_filters('cic_login_role_redirect_url', admin_url(), $user, $user->roles);
 }
 
 /** Authenticate the email-only form through WordPress and its authentication filters. */

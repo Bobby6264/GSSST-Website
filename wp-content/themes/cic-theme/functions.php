@@ -3,6 +3,8 @@
 function cic_theme_setup() {
     add_theme_support('title-tag');
     add_theme_support('post-thumbnails');
+    add_theme_support('wp-block-styles');
+    add_theme_support('align-wide');
     add_theme_support('custom-logo');
     
     register_nav_menus(array(
@@ -36,7 +38,7 @@ function cic_enqueue_scripts() {
 
     $directory_type = get_post_meta(get_queried_object_id(), 'cic_directory_type', true);
     $is_faculty_page = is_page('faculty') || is_page_template(array('faculty/faculty-page.php', 'page-faculty.php'));
-    $shared_directory_hero = $is_faculty_page || is_page(array('staff', 'alumni'))
+    $shared_directory_hero = $is_faculty_page || is_page(array('staff', 'alumni')) || is_page_template('page-students.php')
         || (is_page_template('page-department-directory.php') && in_array($directory_type, array('cic_staff', 'cic_alumni'), true));
     if ($shared_directory_hero) {
         wp_enqueue_style('cic-directory-hero', get_template_directory_uri() . '/faculty/directory-hero.css', array('cic-main-style'), filemtime(get_template_directory() . '/faculty/directory-hero.css'));
@@ -91,38 +93,12 @@ require_once get_template_directory() . '/inc/password-recovery.php';
 require_once get_template_directory() . '/inc/account-verification.php';
 
 // Include Faculty Manager & Data Helper
+require_once get_template_directory() . '/inc/image-framing.php';
 require_once get_template_directory() . '/inc/faculty.php';
+require_once get_template_directory() . '/inc/faculty-dashboard.php';
 require_once get_template_directory() . '/inc/erp-profile.php';
 
 function cic_register_cpts() {
-    register_post_type('notice', array(
-        'labels' => array(
-            'name'          => 'Notices & Announcements',
-            'singular_name' => 'Notice / Announcement',
-            'add_new_item'  => 'Add New Notice / Announcement',
-            'edit_item'     => 'Edit Notice / Announcement'
-        ),
-        'public'       => true,
-        'has_archive'  => true,
-        'show_in_menu' => false,
-        'supports'     => array('title', 'editor', 'thumbnail', 'excerpt'),
-        'menu_icon'    => 'dashicons-megaphone',
-    ));
-
-    register_post_type('announcement', array(
-        'labels' => array(
-            'name'          => 'Announcements',
-            'singular_name' => 'Announcement',
-            'add_new_item'  => 'Add New Announcement',
-            'edit_item'     => 'Edit Announcement'
-        ),
-        'public'       => true,
-        'has_archive'  => true,
-        'show_in_menu' => false,
-        'supports'     => array('title', 'editor', 'thumbnail', 'excerpt'),
-        'menu_icon'    => 'dashicons-megaphone',
-    ));
-
     register_post_type('news', array(
         'labels' => array(
             'name'          => 'News',
@@ -133,7 +109,6 @@ function cic_register_cpts() {
         'public'       => true,
         'has_archive'  => true,
         'show_in_rest' => true,
-        'template'     => cic_announcement_editor_template(),
         'show_in_menu' => false,
         'supports'     => array('title', 'editor', 'thumbnail', 'excerpt'),
         'menu_icon'    => 'dashicons-format-aside',
@@ -149,7 +124,6 @@ function cic_register_cpts() {
         'public'       => true,
         'has_archive'  => true,
         'show_in_rest' => true,
-        'template'     => cic_announcement_editor_template(),
         'show_in_menu' => false,
         'supports'     => array('title', 'editor', 'thumbnail', 'excerpt'),
         'menu_icon'    => 'dashicons-calendar-alt',
@@ -158,7 +132,7 @@ function cic_register_cpts() {
 add_action('init', 'cic_register_cpts');
 
 /**
- * Add "Show in Latest Ticker" Meta Box to News and Events
+ * Add the ticker setting to publication editors.
  */
 function cic_add_latest_ticker_meta_box() {
     add_meta_box(
@@ -200,7 +174,7 @@ function cic_save_latest_ticker_meta($post_id) {
     if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
         return;
     }
-    if (!current_user_can('edit_post', $post_id)) {
+    if (!in_array(get_post_type($post_id), array('news', 'event'), true) || !current_user_can('edit_post', $post_id)) {
         return;
     }
     $show = !empty($_POST['cic_show_in_latest']) ? '1' : '0';
@@ -242,7 +216,10 @@ add_filter('parse_query', 'cic_restrict_media_list_view');
 
 require_once get_template_directory() . '/inc/social-links.php';
 require_once get_template_directory() . '/inc/academics.php';
+require_once get_template_directory() . '/inc/courses.php';
 require_once get_template_directory() . '/inc/department-content.php';
+require_once get_template_directory() . '/inc/students.php';
+require_once get_template_directory() . '/inc/staff-users.php';
 require_once get_template_directory() . '/inc/admin/institute-data-sync.php';
 require_once get_template_directory() . '/inc/jobs.php';
 
