@@ -4,6 +4,9 @@
     if (!photos.length || !dialog || !dialog.showModal) return;
     const full = dialog.querySelector('.gallery-full');
     const caption = dialog.querySelector('figcaption');
+    const videoView = dialog.querySelector('.gallery-video-view');
+    const videoCover = dialog.querySelector('.gallery-video-cover');
+    const videoLink = dialog.querySelector('.gallery-video-link');
     let index = 0;
     let opener;
     function fitPhoto() {
@@ -17,18 +20,30 @@
     window.addEventListener('resize', fitPhoto);
     function show(next) {
         index = (next + photos.length) % photos.length;
-        full.src = photos[index].href;
-        full.alt = photos[index].querySelector('img').alt;
-        caption.textContent = `${index + 1} / ${photos.length} — ${full.alt}`;
+        const item = photos[index];
+        const isVideo = item.dataset.type === 'video';
+        full.hidden = isVideo;
+        videoView.hidden = !isVideo;
+        if (isVideo) {
+            videoCover.hidden = true;
+            videoLink.href = item.href;
+            videoLink.textContent = `Open video: ${item.dataset.name || item.dataset.description || 'video'}`;
+        } else {
+            videoCover.hidden = false;
+            full.src = item.href;
+            full.alt = item.querySelector('img').alt;
+        }
+        caption.textContent = `${item.dataset.description || item.dataset.name || (isVideo ? 'Video' : 'Photo')} — ${index + 1} / ${photos.length}`;
         history.replaceState(null, '', `#photo-${photos[index].dataset.photoKey}`);
         if (!dialog.open) {
             opener = document.activeElement;
             dialog.showModal();
             document.documentElement.classList.add('gallery-is-open');
         }
-        if (full.complete) fitPhoto();
+        if (!isVideo && full.complete) fitPhoto();
     }
     photos.forEach((photo, i) => photo.addEventListener('click', event => {
+        if (photo.dataset.type === 'video') return;
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault(); show(i);
     }));

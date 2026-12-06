@@ -104,7 +104,7 @@ function cic_register_cpts() {
         ),
         'public'       => true,
         'has_archive'  => true,
-        'show_in_menu' => true,
+        'show_in_menu' => false,
         'supports'     => array('title', 'editor', 'thumbnail', 'excerpt'),
         'menu_icon'    => 'dashicons-megaphone',
     ));
@@ -132,6 +132,8 @@ function cic_register_cpts() {
         ),
         'public'       => true,
         'has_archive'  => true,
+        'show_in_rest' => true,
+        'template'     => cic_announcement_editor_template(),
         'show_in_menu' => false,
         'supports'     => array('title', 'editor', 'thumbnail', 'excerpt'),
         'menu_icon'    => 'dashicons-format-aside',
@@ -146,6 +148,8 @@ function cic_register_cpts() {
         ),
         'public'       => true,
         'has_archive'  => true,
+        'show_in_rest' => true,
+        'template'     => cic_announcement_editor_template(),
         'show_in_menu' => false,
         'supports'     => array('title', 'editor', 'thumbnail', 'excerpt'),
         'menu_icon'    => 'dashicons-calendar-alt',
@@ -239,6 +243,7 @@ add_filter('parse_query', 'cic_restrict_media_list_view');
 require_once get_template_directory() . '/inc/social-links.php';
 require_once get_template_directory() . '/inc/academics.php';
 require_once get_template_directory() . '/inc/department-content.php';
+require_once get_template_directory() . '/inc/admin/institute-data-sync.php';
 require_once get_template_directory() . '/inc/jobs.php';
 
 function cic_enqueue_responsive_styles() {
@@ -251,3 +256,5 @@ require_once get_template_directory() . '/inc/academic-cards.php';
 require_once get_template_directory() . '/inc/projects.php';
 
 require_once get_template_directory() . '/inc/photo-gallery.php';
+
+require_once get_template_directory() . '/inc/announcement-archives.php';

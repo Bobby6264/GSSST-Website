@@ -6,7 +6,7 @@ function cic_directory_types() {
     return array(
         'cic_alumni' => array('label' => 'Alumni', 'slug' => 'alumni', 'fields' => array(
             'category' => array('Category', 'select', array('faculty' => 'Former Faculty', 'students' => 'Former Students', 'staff' => 'Former Staff')),
-            'programme_role' => array('Programme / former role', 'text'), 'years' => array('Years / graduating batch', 'text'),
+            'programme_role' => array('Programme / former role', 'text'), 'years' => array('Years / graduating batch', 'text'), 'email' => array('Email', 'email'),
             'affiliation' => array('Current affiliation', 'text'), 'url' => array('Public profile link (optional)', 'url'),
         )),
         'cic_staff' => array('label' => 'Staff & Administration', 'slug' => 'staff', 'fields' => array(
@@ -134,7 +134,7 @@ add_action('wp_enqueue_scripts', function () {
     if (is_page('staff') || (is_page_template('page-department-directory.php') && get_post_meta(get_queried_object_id(), 'cic_directory_type', true) === 'cic_staff')) {
         wp_enqueue_script('cic-staff-directory', get_template_directory_uri() . '/assets/js/staff-directory.js', array(), filemtime(get_template_directory() . '/assets/js/staff-directory.js'), true);
     }
-    if (is_page('research') || (is_page_template('page-department-directory.php') && get_post_meta(get_queried_object_id(), 'cic_directory_type', true) === 'cic_research_area')) {
+    if (is_page('research') || (is_page_template('page-department-directory.php') && in_array(get_post_meta(get_queried_object_id(), 'cic_directory_type', true), array('cic_research_area', 'cic_lab'), true))) {
         wp_enqueue_script('cic-research-globe', get_template_directory_uri() . '/assets/js/research-globe.js', array(), filemtime(get_template_directory() . '/assets/js/research-globe.js'), true);
         wp_enqueue_style('cic-research', get_template_directory_uri() . '/assets/css/research.css', array('cic-department-content'), filemtime(get_template_directory() . '/assets/css/research.css'));
         wp_enqueue_script('cic-research', get_template_directory_uri() . '/assets/js/research.js', array(), filemtime(get_template_directory() . '/assets/js/research.js'), true);

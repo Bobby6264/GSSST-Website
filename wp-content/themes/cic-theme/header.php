@@ -9,6 +9,16 @@
     <div class="site-desktop-wrapper">
         <?php $header_settings = cic_get_header_settings();
         foreach ($header_settings['nav_headings'] as &$gallery_heading) {
+            if (strcasecmp(trim($gallery_heading['title']), 'Academics') === 0) {
+                $gallery_heading['url'] = home_url('/academics/');
+                $gallery_heading['subheadings'] = array();
+                continue;
+            }
+            if (strcasecmp(trim($gallery_heading['title']), 'Jobs') === 0) {
+                $gallery_heading['url'] = home_url('/jobs/');
+                $gallery_heading['subheadings'] = array();
+                continue;
+            }
             if (strcasecmp(trim($gallery_heading['title']), 'About Us') !== 0) continue;
             $found = false;
             foreach ($gallery_heading['subheadings'] ?? array() as $sub) {

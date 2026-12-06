@@ -17,7 +17,7 @@ if ($type === 'cic_research_area' && isset($_GET['area']) && is_scalar($_GET['ar
 }
 $groups = $type === 'cic_alumni' ? $types[$type]['fields']['category'][2] : array('all' => $types[$type]['label']);
 ?>
-<main id="main-content" class="department-content-page<?php if ($type === 'cic_staff') echo ' staff-directory'; if ($type === 'cic_research_area') echo ' research-directory'; ?>">
+<main id="main-content" class="department-content-page<?php if ($type === 'cic_staff') echo ' staff-directory'; if ($type === 'cic_alumni') echo ' alumni-directory'; if ($type === 'cic_research_area') echo ' research-directory'; if ($type === 'cic_lab') echo ' laboratories-directory'; ?>">
     <?php if (in_array($type, array('cic_staff', 'cic_alumni'), true)) : ?>
         <?php while (have_posts()) : the_post();
             get_template_part('template-parts/directory-hero', null, array(
@@ -26,8 +26,8 @@ $groups = $type === 'cic_alumni' ? $types[$type]['fields']['category'][2] : arra
             ));
         endwhile; ?>
     <?php else : ?>
-        <header class="department-page-hero<?php if ($type === 'cic_research_area') echo ' research-globe-hero'; ?>">
-            <?php if ($type === 'cic_research_area') : ?><canvas class="research-globe-canvas" aria-hidden="true"></canvas><?php endif; ?>
+        <header class="department-page-hero<?php if (in_array($type, array('cic_research_area', 'cic_lab'), true)) echo ' research-globe-hero'; ?>">
+            <?php if (in_array($type, array('cic_research_area', 'cic_lab'), true)) : ?><canvas class="research-globe-canvas" aria-hidden="true"></canvas><?php endif; ?>
             <div class="container">
             <?php while (have_posts()) : the_post(); ?><h1><?php the_title(); ?></h1><div class="entry-content"><?php the_content(); ?></div><?php endwhile; ?>
         </div></header>
@@ -115,8 +115,8 @@ $groups = $type === 'cic_alumni' ? $types[$type]['fields']['category'][2] : arra
             <?php if (!$items) : ?><p class="department-empty">No <?php echo esc_html(strtolower($label)); ?> records have been published yet.</p><?php else : ?>
             <div class="department-record-grid">
             <?php foreach ($items as $record) : $data = (array) get_post_meta($record->ID, 'cic_directory_record', true); ?>
-                <article class="department-record-card"<?php if ($type === 'cic_staff') : ?> data-staff-category="<?php echo esc_attr(isset($staff_categories[$data['category'] ?? '']) ? $data['category'] : 'other'); ?>" data-staff-search="<?php echo esc_attr($record->post_title . ' ' . ($data['role'] ?? '')); ?>"<?php endif; ?>>
-                    <?php if (has_post_thumbnail($record)) : ?><div class="department-record-photo <?php echo $type === 'cic_lab' ? 'lab-photo' : ''; ?>"><?php echo get_the_post_thumbnail($record, 'medium_large', array('loading' => 'lazy')); ?></div><?php endif; ?>
+                <article class="department-record-card<?php if ($type === 'cic_alumni') echo ' alumni-record-card'; ?>"<?php if ($type === 'cic_staff') : ?> data-staff-category="<?php echo esc_attr(isset($staff_categories[$data['category'] ?? '']) ? $data['category'] : 'other'); ?>" data-staff-search="<?php echo esc_attr($record->post_title . ' ' . ($data['role'] ?? '')); ?>"<?php endif; ?>>
+                    <?php if ($type === 'cic_alumni') : ?><div class="department-record-photo alumni-record-photo"><?php if (has_post_thumbnail($record)) : ?><?php echo get_the_post_thumbnail($record, 'medium_large', array('loading' => 'lazy')); ?><?php else : ?><span class="alumni-no-photo" role="img" aria-label="No profile photo"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="21" r="12"/><path d="M9 58c1-13 10-21 23-21s22 8 23 21H9Z"/></svg></span><?php endif; ?></div><?php elseif (has_post_thumbnail($record)) : ?><div class="department-record-photo <?php echo $type === 'cic_lab' ? 'lab-photo' : ''; ?>"><?php echo get_the_post_thumbnail($record, 'medium_large', array('loading' => 'lazy')); ?></div><?php endif; ?>
                     <div class="department-record-copy"><h3><?php echo esc_html($record->post_title); ?></h3>
                     <?php foreach ($types[$type]['fields'] as $field_key => $field) :
                         if (empty($data[$field_key]) || in_array($field_key, array('category', 'url', 'faculty_ids'), true)) continue;

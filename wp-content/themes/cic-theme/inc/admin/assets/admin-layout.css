@@ -1,6 +1,6 @@
 /* Center the complete admin shell when zooming out, keeping content next to its menu. */
 #wpwrap { max-width:var(--cic-admin-shell-width, 100%); margin-inline:auto; }
-#wpbody-content { float:none; width:100%; box-sizing:border-box; }
+#wpbody-content { box-sizing:border-box; }
 /* WordPress draws select arrows as a background image. Keep a dedicated gutter
    even when a settings field supplies its own padding shorthand. */
 body.wp-admin #wpbody select:not([multiple]) {

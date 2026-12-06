@@ -96,7 +96,7 @@
                                 <p><span class="footer-contact-label">Department Office:</span><a href="tel:<?php echo esc_attr(preg_replace('/[^0-9+]/', '', $footer_settings['contact_phone'])); ?>"><?php echo esc_html($footer_settings['contact_phone']); ?></a><a href="mailto:office@gssst.iitkgp.ac.in">office@gssst.iitkgp.ac.in</a></p>
                             <?php endif; ?>
                             <?php if (!empty($footer_settings['brand_address'])) : ?>
-                                <p><span class="footer-contact-label">Location:</span><?php echo nl2br(esc_html($footer_settings['brand_address'])); ?></p>
+                                <p><span class="footer-contact-label">Location:</span><a class="plain-location-link" href="https://www.google.com/maps/search/?api=1&amp;query=CIC+IIT+Kharagpur" target="_blank" rel="noopener noreferrer" aria-label="CIC, IIT Kharagpur on Google Maps (opens in a new tab)"><?php echo nl2br(esc_html($footer_settings['brand_address'])); ?></a></p>
                             <?php endif; ?>
                         </div>
                     </div>

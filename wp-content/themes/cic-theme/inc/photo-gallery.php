@@ -4,7 +4,13 @@ function cic_gallery_photos() {
     $photos = array();
     foreach (cic_get_gallery_settings()['images'] as $photo) {
         if (empty($photo['image_url'])) continue;
-        $photo['key'] = substr(hash('sha256', $photo['image_url']), 0, 16);
+        $photo['type'] = isset($photo['type']) && $photo['type'] === 'video' ? 'video' : 'image';
+        $photo['name'] = isset($photo['name']) ? $photo['name'] : ($photo['alt'] ?? '');
+        $photo['description'] = isset($photo['description']) ? $photo['description'] : ($photo['caption'] ?? '');
+        // A video link has no reliable local thumbnail. Use the standard video
+        // card treatment instead of showing unrelated school artwork.
+        $photo['cover_url'] = $photo['type'] === 'video' ? '' : $photo['image_url'];
+        $photo['key'] = substr(hash('sha256', $photo['type'] === 'video' ? ('video|' . $photo['image_url']) : $photo['image_url']), 0, 16);
         $photos[$photo['key']] = $photo;
     }
     return array_values($photos);
@@ -22,7 +28,9 @@ add_action('init', 'cic_gallery_page_setup');
 function cic_gallery_url($photo = null) {
     $page = get_page_by_path('photo-gallery');
     $url = $page ? get_permalink($page) : home_url('/photo-gallery/');
-    return $photo ? $url . '#photo-' . substr(hash('sha256', $photo['image_url']), 0, 16) : $url;
+    if (!$photo) return $url;
+    $key_source = !empty($photo['type']) && $photo['type'] === 'video' ? 'video|' . $photo['image_url'] : $photo['image_url'];
+    return $url . '#photo-' . substr(hash('sha256', $key_source), 0, 16);
 }
 add_action('wp_enqueue_scripts', function () {
     if (!is_page('photo-gallery')) return;

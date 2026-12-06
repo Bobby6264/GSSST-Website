@@ -647,7 +647,7 @@ jQuery(document).ready(function($) {
     // 11. Photo Gallery Strip Handlers
     // ==========================================
 
-    function createGalleryRow(index, url, alt) {
+    function createGalleryRow(index, url, alt, type = 'image') {
         index = Number(index);
         const $row = $(`
             <tr class="cic-repeater-row cic-gallery-row">
@@ -660,13 +660,13 @@ jQuery(document).ready(function($) {
                 </td>
                 <td style="vertical-align: middle;">
                     <div class="cic-media-row" style="display: flex; gap: 8px; align-items: center;">
-                        <input type="text" name="cic_gallery_settings[images][${index}][image_url]" value="" class="regular-text cic-media-url-input" placeholder="https://... or select from Media Library" style="width: 100%;" required>
+                        <select name="cic_gallery_settings[images][${index}][type]" class="cic-gallery-type"><option value="image">Photo</option><option value="video">Video link</option></select>
+                        <input type="text" name="cic_gallery_settings[images][${index}][image_url]" value="" class="regular-text cic-media-url-input" placeholder="https://..." style="width: 100%;" required>
                         <button type="button" class="button cic-media-upload-btn" style="white-space: nowrap;"><span class="dashicons dashicons-upload"></span> Choose Image</button>
                     </div>
                 </td>
-                <td style="vertical-align: middle;">
-                    <input type="text" name="cic_gallery_settings[images][${index}][alt]" value="" class="regular-text cic-gallery-alt" placeholder="e.g. Robotics Lab" style="width: 100%;">
-                </td>
+                <td style="vertical-align: middle;"><input type="text" name="cic_gallery_settings[images][${index}][name]" placeholder="Name" style="width:100%;margin-bottom:5px"><input type="text" name="cic_gallery_settings[images][${index}][description]" maxlength="80" placeholder="Description (up to 3 words)" style="width:100%"></td>
+                <td style="vertical-align:middle"><label><input type="hidden" name="cic_gallery_settings[images][${index}][show_on_landing]" value="0"><input type="checkbox" name="cic_gallery_settings[images][${index}][show_on_landing]" value="1" checked> Show</label></td>
                 <td style="vertical-align: middle; text-align: center;">
                     <button type="button" class="button-link cic-row-delete-btn text-danger" title="Delete Photo"><span class="dashicons dashicons-trash"></span></button>
                 </td>
@@ -675,6 +675,8 @@ jQuery(document).ready(function($) {
         $row.find('.cic-placeholder').toggle(!url);
         $row.find('.cic-media-url-input').val(url);
         $row.find('.cic-gallery-alt').val(alt);
+        $row.find(`input[name="cic_gallery_settings[images][${index}][name]"]`).val(alt);
+        $row.find('.cic-gallery-type').val(type);
         return $row;
     }
 
@@ -687,6 +689,24 @@ jQuery(document).ready(function($) {
         reindexRepeater($container);
         $('#cic-gallery-count').text($container.children('.cic-repeater-row').length);
         $('.cic-gallery-clear-all-btn').show();
+    });
+
+    $('.cic-gallery-add-video-btn').on('click', function(e) {
+        e.preventDefault();
+        var $container = $('#gallery-images-repeater .cic-repeater-items');
+        $container.append(createGalleryRow($container.children('.cic-repeater-row').length, '', '', 'video'));
+        reindexRepeater($container);
+        $container.children('.cic-repeater-row').last().find('.cic-gallery-type').trigger('change');
+        $('#cic-gallery-count').text($container.children('.cic-repeater-row').length);
+    });
+
+    $(document).on('change', '.cic-gallery-type', function() {
+        const video = this.value === 'video';
+        const $row = $(this).closest('.cic-gallery-row');
+        $row.find('.cic-media-upload-btn').toggle(!video);
+        const cover = window.cicGalleryCover && window.cicGalleryCover.url ? window.cicGalleryCover.url : '';
+        $row.find('.cic-img-preview').attr('src', video ? cover : $row.find('.cic-media-url-input').val()).toggle(Boolean((video && cover) || $row.find('.cic-media-url-input').val()));
+        $row.find('.cic-placeholder').toggle(!video && !$row.find('.cic-media-url-input').val());
     });
 
     // Batch Add Multiple Images from Media Library
@@ -735,10 +755,10 @@ jQuery(document).ready(function($) {
         var $row = $(this).closest('.cic-gallery-row');
         var $img = $row.find('.cic-img-preview');
         var $ph = $row.find('.cic-placeholder');
-        if (val) {
+        if (val && $row.find('.cic-gallery-type').val() !== 'video') {
             $img.attr('src', val).show();
             $ph.hide();
-        } else {
+        } else if (!val) {
             $img.attr('src', '').hide();
             $ph.show();
         }

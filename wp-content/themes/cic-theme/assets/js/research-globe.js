@@ -9,6 +9,16 @@
     const tau = 2 * Math.PI;
     const count = 110;
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    let starSeed = 473;
+    const random = () => {
+        starSeed = (starSeed * 16807) % 2147483647;
+        return (starSeed - 1) / 2147483646;
+    };
+    const stars = Array.from({ length: 76 }, (_, index) => ({
+        x: random(), y: random(), size: .45 + random() * 1.05,
+        alpha: .34 + random() * .48, reveal: index >= 28,
+        phase: random() * tau
+    }));
     const nodes = Array.from({ length: count }, (_, i) => {
         const y = 1 - 2 * (i + .5) / count;
         const ring = Math.sqrt(1 - y * y);
@@ -55,16 +65,94 @@
         else { ctx.strokeStyle = color; ctx.stroke(); }
     }
 
+    // Simplified coastlines in longitude and latitude, projected with the globe.
+    const continents = [
+        [[-168,65],[-145,70],[-115,73],[-84,67],[-58,53],[-77,45],[-81,26],[-98,18],[-118,31],[-127,50],[-155,59]],
+        [[-81,11],[-61,12],[-46,1],[-34,-8],[-45,-25],[-57,-39],[-69,-55],[-75,-35],[-71,-16]],
+        [[-17,36],[10,37],[33,31],[44,12],[51,10],[40,-11],[35,-25],[19,-35],[10,-25],[-2,4],[-16,14]],
+        [[-10,37],[-10,54],[15,71],[40,69],[64,75],[103,77],[140,70],[176,61],[144,48],[130,33],[108,19],[104,4],[83,10],[72,25],[53,27],[35,42],[25,36],[10,44]],
+        [[112,-12],[129,-12],[143,-10],[153,-26],[146,-40],[119,-35],[112,-26]],
+        [[-72,60],[-58,77],[-28,82],[-19,70],[-44,60]]
+    ];
+
+    function onLand(lon, lat) {
+        return continents.some(outline => {
+            let inside = false;
+            for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+                const [x1, y1] = outline[i];
+                const [x2, y2] = outline[j];
+                if ((y1 > lat) !== (y2 > lat) && lon < x1 + (x2 - x1) * (lat - y1) / (y2 - y1)) inside = !inside;
+            }
+            return inside;
+        });
+    }
+
+    const land = [];
+    for (let lat = -56; lat <= 82; lat += 3) {
+        for (let lon = -178; lon < 180; lon += 3.5) {
+            if (!onLand(lon, lat)) continue;
+            const latitude = lat * Math.PI / 180;
+            const longitude = lon * Math.PI / 180;
+            land.push([Math.cos(latitude) * Math.cos(longitude), -Math.sin(latitude), Math.cos(latitude) * Math.sin(longitude)]);
+        }
+    }
+
+    function satellite(point, angle, size, color) {
+        ctx.save();
+        ctx.translate(point.x, point.y);
+        ctx.rotate(angle);
+        ctx.fillStyle = color;
+        ctx.fillRect(-size, -size * .65, size * 2, size * 1.3);
+        ctx.fillRect(-size * 3, -size * .4, size * 1.65, size * .8);
+        ctx.fillRect(size * 1.35, -size * .4, size * 1.65, size * .8);
+        ctx.restore();
+    }
+
     function draw() {
         if (!radius) return;
         ctx.clearRect(0,0,width,height);
+        stars.forEach(star => {
+            const hover = cursor ? 1 : 0;
+            const twinkle = motion.matches ? 0 : Math.sin(time * 1.4 + star.phase) * .08;
+            const alpha = star.reveal ? (hover ? .4 + Math.max(0, twinkle) : 0) : star.alpha + twinkle;
+            if (alpha <= 0) return;
+            ctx.beginPath();
+            ctx.arc(star.x * width, star.y * height, star.size, 0, tau);
+            ctx.fillStyle = `rgba(207,235,255,${alpha})`;
+            ctx.shadowColor = '#8bdcff';
+            ctx.shadowBlur = star.reveal && hover ? 7 : 0;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        });
+        const orbit = time * .12 + .65;
+        cx = width * (.62 + Math.cos(orbit) * .19);
+        cy = height * (.50 + Math.sin(orbit) * .19);
         const centre = {x:cx,y:cy};
-        for (let i = 0; i < 4; i++) {
-            const phase = (time * .32 + i / 4) % 1;
-            circle(centre, radius * (1.13 + phase * .92), `rgba(75,208,247,${.12 * (1 - phase)})`, false, Math.PI * .78, Math.PI * 1.22);
+        for (let i = 0; i < 3; i++) {
+            const angle = time * (.08 + i * .0225) + i * tau / 3;
+            const distant = {
+                x: width * .53 + Math.cos(angle) * width * (.38 + i * .09),
+                y: height * .49 + Math.sin(angle) * height * (.31 + i * .14)
+            };
+            if (distant.x < -16 || distant.x > width + 16 || distant.y < -16 || distant.y > height + 16) continue;
+            satellite(distant, angle + Math.PI / 2, 2.8, '#78cde89c');
         }
 
-        const points = nodes.map(node => project(node, time * .26, pitch));
+        const glow = ctx.createRadialGradient(cx, cy, radius * .78, cx, cy, radius * 1.22);
+        glow.addColorStop(0, '#10324b');
+        glow.addColorStop(.52, '#16425e');
+        glow.addColorStop(.68, '#56b9db45');
+        glow.addColorStop(1, '#56b9db00');
+        circle(centre, radius * 1.22, glow, true);
+        const yaw = time * .20;
+        for (const node of land) {
+            const point = project(node, yaw, pitch);
+            if (point.depth > .04) {
+                circle(point, Math.max(1, radius * .014) * point.scale, `rgba(120,216,230,${.2 + point.depth * .52})`, true);
+            }
+        }
+
+        const points = nodes.map(node => project(node, yaw, pitch));
         edges.forEach(([i,j]) => {
             const depth = (points[i].depth + points[j].depth) / 2;
             line(points[i], points[j], `rgba(74,196,231,${depth > 0 ? .10 + depth * .24 : .05})`);
@@ -83,10 +171,11 @@
 
         ctx.setLineDash([4,5]);
         for (let i = 0; i < 3; i++) {
-            const angle = time * (.54 + i * .08) + i * tau / 3;
-            const satellite = project([1.48 * Math.cos(angle), .82 * Math.sin(angle), 1.15 * Math.sin(angle)], i * 1.07, pitch + i * .3);
-            line(satellite, centre, satellite.depth > 0 ? '#efb54d70' : '#efb54d30');
-            circle(satellite, 3.1 * satellite.scale, '#efb54d', true);
+            const angle = time * (.27 + i * .04) + i * tau / 3;
+            const relay = project([1.48 * Math.cos(angle), .82 * Math.sin(angle), 1.15 * Math.sin(angle)], i * 1.07, pitch + i * .3);
+            if (relay.depth < 0 && Math.hypot(relay.x - cx, relay.y - cy) < radius) continue;
+            line(relay, centre, relay.depth > 0 ? '#efb54d70' : '#efb54d30');
+            satellite(relay, angle + Math.PI / 2, 3.2 * relay.scale, relay.depth > 0 ? '#efc275' : '#b9905790');
         }
         if (lock) line(lock, cursor, '#ffbe58bd');
         ctx.setLineDash([]);
@@ -122,9 +211,7 @@
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
         ctx.setTransform(dpr,0,0,dpr,0,0);
-        cx = width * .78;
-        cy = height * .5;
-        radius = Math.min(height * .32, width * .15);
+        radius = Math.min(height * .36, width * .23);
         draw();
     }
 

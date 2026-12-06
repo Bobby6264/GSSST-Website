@@ -17,7 +17,7 @@ add_filter('use_block_editor_for_post', function ($use, $post) {
     return $post->post_type === 'page' && $post->post_name === 'academics' ? false : $use;
 }, 10, 2);
 function cic_academic_card_data($id) {
-    return array_merge(array('description' => '', 'links' => array(), 'pdf_id' => 0, 'pdf_label' => ''), (array) get_post_meta($id, 'cic_academic_card', true));
+    return array_merge(array('description' => '', 'links' => array(), 'pdf_id' => 0, 'pdf_label' => '', 'external_url' => ''), (array) get_post_meta($id, 'cic_academic_card', true));
 }
 function cic_academic_pdf($id) {
     return $id && get_post_type($id) === 'attachment' && get_post_mime_type($id) === 'application/pdf' ? wp_get_attachment_url($id) : false;
@@ -44,6 +44,9 @@ function cic_academic_card_editor($post) {
     <p><button type="button" class="button" id="cic-card-select-pdf">Choose or upload PDF</button> <button type="button" class="button" id="cic-card-remove-pdf">Remove PDF from card</button></p>
     <p><label for="cic-card-pdf-label"><strong>PDF title</strong></label><br><input class="widefat" id="cic-card-pdf-label" name="cic_academic_card[pdf_label]" value="<?php echo esc_attr($data['pdf_label']); ?>" placeholder="e.g. Programme handbook"></p>
     <p>Students can read the PDF in the page viewer, open it in a separate tab, or download a copy. Removing it here keeps the original file in the Media Library.</p>
+    <h3>Optional document or link</h3>
+    <p><label for="cic-card-external-url"><strong>PDF or link address</strong></label><br><input class="widefat" type="url" id="cic-card-external-url" name="cic_academic_card[external_url]" value="<?php echo esc_attr($data['external_url']); ?>" placeholder="https://…"></p>
+    <p>When set, this address appears as an action on the academic card.</p>
     <?php
 }
 function cic_academic_card_link_row($index, $link) {
@@ -55,7 +58,7 @@ function cic_academic_card_link_row($index, $link) {
 }
 function cic_sanitize_academic_card($input) {
     $text = function ($key) use ($input) { return isset($input[$key]) && is_string($input[$key]) ? $input[$key] : ''; };
-    $clean = array('description' => sanitize_textarea_field($text('description')), 'pdf_label' => sanitize_text_field($text('pdf_label')), 'links' => array());
+    $clean = array('description' => sanitize_textarea_field($text('description')), 'pdf_label' => sanitize_text_field($text('pdf_label')), 'external_url' => esc_url_raw(trim($text('external_url')), array('https', 'http')), 'links' => array());
     $pdf_id = isset($input['pdf_id']) && is_scalar($input['pdf_id']) ? absint($input['pdf_id']) : 0;
     $clean['pdf_id'] = cic_academic_pdf($pdf_id) ? $pdf_id : 0;
     foreach (isset($input['links']) && is_array($input['links']) ? $input['links'] : array() as $link) {

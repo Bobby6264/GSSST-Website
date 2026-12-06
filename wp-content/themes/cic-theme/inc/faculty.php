@@ -77,6 +77,8 @@ function cic_faculty_cover_ids($user_id) {
  * @return array Array of formatted faculty member associative arrays.
  */
 function cic_get_faculty_members() {
+    // A Head of School is faculty by definition. Include the saved head record
+    // even if the account was not assigned the faculty role in WordPress.
     $args = array(
         'role'    => 'faculty',
         'orderby' => 'display_name',
@@ -84,6 +86,16 @@ function cic_get_faculty_members() {
     );
 
     $users = get_users($args);
+    $head_users = get_users(array(
+        'meta_key' => 'designation',
+        'meta_value' => 'Head of School',
+        'fields' => 'all',
+    ));
+    $users_by_id = array();
+    foreach (array_merge($users, $head_users) as $user) {
+        if ($user instanceof WP_User) $users_by_id[$user->ID] = $user;
+    }
+    $users = array_values($users_by_id);
     $faculty_list = array_map('cic_format_faculty_member', $users);
 
     // Sort by priority first (Head -> Professor -> Associate -> Assistant), then by Name
@@ -158,6 +170,11 @@ function cic_format_faculty_member($user) {
     if (!is_array($social_links)) $social_links = array();
     $erp_areas = get_user_meta($user_id, 'erp_research_areas', true);
     if (is_array($erp_areas) && $erp_areas) $research_areas = $erp_areas;
+    $fetched_students = (array) get_user_meta($user_id, 'faculty_students', true);
+    $has_erp_fetch = (bool) get_user_meta($user_id, 'erp_last_fetched', true);
+    $fetched_students = array_values(array_filter($fetched_students, static function ($student) use ($has_erp_fetch) {
+        return is_array($student) && (($student['source'] ?? '') === 'erp' || ($has_erp_fetch && empty($student['source'])));
+    }));
 
     // Priority weighting for sorting:
     // Head / Professor & Head -> 1
@@ -196,12 +213,23 @@ function cic_format_faculty_member($user) {
         'social_links'   => $social_links,
         'research_statement' => get_user_meta($user_id, 'erp_research_statement', true),
         'selected_publications' => array_filter((array) get_user_meta($user_id, 'erp_selected_publications', true)),
+        'managed_publications' => function_exists('cic_faculty_publication_records') ? cic_faculty_publication_records($user_id) : array(),
         'current_projects' => array_filter((array) get_user_meta($user_id, 'erp_current_projects', true)),
+        'students' => $fetched_students,
+        'completed_projects' => array_filter((array) get_user_meta($user_id, 'erp_completed_projects', true)),
         'iitkgp_profile_url' => get_user_meta($user_id, 'iitkgp_profile_url', true),
         'website_url'    => get_user_meta($user_id, 'website_url', true),
         'profile_url'    => add_query_arg('member', $user_id, home_url('/faculty/')),
     );
 }
+
+/** The Users table's View action opens the custom faculty profile dashboard. */
+add_filter('user_row_actions', function ($actions, $user) {
+    if (!($user instanceof WP_User) || (!in_array('faculty', (array) $user->roles, true) && cic_faculty_designation_key(get_user_meta($user->ID, 'designation', true)) !== 'head')) return $actions;
+    $profile_url = add_query_arg('member', $user->ID, home_url('/faculty/'));
+    $actions['view'] = '<a href="' . esc_url($profile_url) . '">View</a>';
+    return $actions;
+}, 10, 2);
 
 /**
  * Retrieve a single faculty member by ID or username/slug.
@@ -213,15 +241,22 @@ function cic_get_faculty_member($id_or_slug) {
     $id_or_slug = (string) $id_or_slug;
     if (ctype_digit($id_or_slug) && (string) (int) $id_or_slug === $id_or_slug) {
         $user = get_user_by('id', (int) $id_or_slug);
-        if ($user && in_array('faculty', (array) $user->roles, true)) {
+        if ($user && cic_user_is_faculty_or_head($user)) {
             return cic_format_faculty_member($user);
         }
     }
 
     $user = get_user_by('login', $id_or_slug);
-    return $user && strcasecmp($user->user_login, $id_or_slug) === 0 && in_array('faculty', (array) $user->roles, true)
+    return $user && strcasecmp($user->user_login, $id_or_slug) === 0 && cic_user_is_faculty_or_head($user)
         ? cic_format_faculty_member($user)
         : null;
+}
+
+/** The Head of School designation is sufficient for directory/profile inclusion. */
+function cic_user_is_faculty_or_head($user) {
+    if (!$user instanceof WP_User) return false;
+    return in_array('faculty', (array) $user->roles, true)
+        || cic_faculty_designation_key(get_user_meta($user->ID, 'designation', true)) === 'head';
 }
 
 
@@ -324,6 +359,7 @@ function cic_show_faculty_user_fields($user) {
                 <input type="text" name="education" id="education" value="<?php echo esc_attr($education); ?>" class="large-text" placeholder="e.g. Ph.D., IIT Kharagpur; M.Tech., IIT Bombay">
             </td>
         </tr>
+        <tr><th>Students</th><td><p class="description">Student names, programmes, research areas and alumni records are maintained from the IIT Kharagpur profile. Use “Fetch research information” below to refresh this list.</p></td></tr>
         <tr>
             <th><label for="website_url">Personal Website URL</label></th>
             <td>
@@ -450,7 +486,7 @@ function cic_show_faculty_user_fields($user) {
         });
 
         $('#cic-preview-erp-profile').on('click', function(){
-            var url = $('#iitkgp_profile_url').val();
+            var url = $.trim($('#iitkgp_profile_url').val() || '');
             var $button = $(this);
             var $status = $('#cic-erp-preview-status');
             var $preview = $('#cic-erp-preview');
@@ -469,7 +505,7 @@ function cic_show_faculty_user_fields($user) {
                     return;
                 }
                 var data = response.data;
-                $status.text('Research information saved to this faculty profile.');
+                $status.text('Research information saved. Found ' + ((data.students || []).length) + ' students on the IIT Kharagpur page.');
                 var html = '<h3>Imported research information</h3><p class="cic-erp-preview-url"></p><dl></dl>';
                 $preview.html(html);
                 $preview.find('.cic-erp-preview-url').text(data.final_url || url);
@@ -478,7 +514,10 @@ function cic_show_faculty_user_fields($user) {
                     'Research Areas': data.research_areas,
                     'Research Statement': data.research_statement,
                     'Selected Publications': data.selected_publications,
-                    'Current Projects': data.current_projects
+                    'Current Projects': data.current_projects,
+                    'Completed Projects': data.completed_projects,
+                    'Current Students': (data.students || []).filter(function(student){ return !student.is_alumni; }).map(function(student){ return student.name + ' | ' + student.programme; }),
+                    'Alumni Students': (data.students || []).filter(function(student){ return student.is_alumni; }).map(function(student){ return student.name + ' | ' + student.programme + (student.year ? ' (' + student.year + ')' : ''); })
                 }, function(label, value){
                     $('<dt>').text(label).appendTo($list);
                     $('<dd>').text($.isArray(value) ? (value.length ? value.join(' • ') : 'No records found') : (value || 'No records found')).appendTo($list);
@@ -588,20 +627,27 @@ function cic_preview_erp_profile() {
     $parts = wp_parse_url($url);
     $host = isset($parts['host']) ? strtolower($parts['host']) : '';
     $path = isset($parts['path']) ? $parts['path'] : '';
-    if (!$url || !in_array($host, array('iitkgp.ac.in', 'www.iitkgp.ac.in'), true) || ($parts['scheme'] ?? '') !== 'https' || !preg_match('~^/department/[A-Za-z0-9_-]+/faculty/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/?$~', $path)) {
+    if (!$url || !in_array($host, array('iitkgp.ac.in', 'www.iitkgp.ac.in'), true)
+        || ($parts['scheme'] ?? '') !== 'https'
+        || isset($parts['user']) || isset($parts['pass'])
+        || (isset($parts['port']) && (int) $parts['port'] !== 443)
+        || isset($parts['query']) || isset($parts['fragment'])
+        || !preg_match('~^/department/[A-Za-z0-9_-]+/faculty/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/?$~', $path)) {
         wp_send_json_error(array('message' => 'Enter an HTTPS IIT Kharagpur faculty profile URL.'), 400);
     }
     $request_args = array(
         'timeout' => 20,
-        'redirection' => 3,
+        // The URL is restricted to the IIT Kharagpur faculty endpoint above.
+        // Do not let that endpoint redirect requests to another host.
+        'redirection' => 0,
         'limit_response_size' => 1500000,
         'user-agent' => 'Mozilla/5.0 (compatible; GSSST-Faculty-Profile/1.0)',
         'headers' => array('Accept' => 'text/html,application/xhtml+xml'),
     );
-    $response = wp_safe_remote_get($url, $request_args);
+    $response = wp_remote_get($url, $request_args);
     // The institute host sometimes drops the first connection; a second request succeeds.
     if (is_wp_error($response) && in_array($response->get_error_code(), array('http_request_failed', 'http_request_not_executed'), true)) {
-        $response = wp_safe_remote_get($url, $request_args);
+        $response = wp_remote_get($url, $request_args);
     }
     if (is_wp_error($response)) {
         wp_send_json_error(array('message' => 'Request failed: ' . $response->get_error_message()), 502);
@@ -613,13 +659,19 @@ function cic_preview_erp_profile() {
     }
     $data = cic_erp_parse_profile($html);
     if (is_wp_error($data)) wp_send_json_error(array('message' => $data->get_error_message()), 500);
-    if (!$data['_found']['research_areas'] && !$data['_found']['research_statement'] && !$data['_found']['selected_publications'] && !$data['_found']['current_projects']) {
+    if (!$data['_found']['research_areas'] && !$data['_found']['research_statement'] && !$data['_found']['selected_publications'] && !$data['_found']['current_projects'] && !$data['_found']['students'] && !$data['completed_projects']) {
         wp_send_json_error(array('message' => 'The page loaded, but no research sections were found. Existing profile data was kept.'), 422);
     }
     // A section with "No Record Found" clears an older imported list.
     foreach (array('research_areas', 'research_statement', 'selected_publications', 'current_projects') as $key) {
         if ($data['_found'][$key]) update_user_meta($user_id, 'erp_' . $key, $data[$key]);
     }
+    if ($data['_found']['students']) {
+        foreach ($data['students'] as &$student) $student['source'] = 'erp';
+        unset($student);
+        update_user_meta($user_id, 'faculty_students', array_slice($data['students'], 0, 200));
+    }
+    if ($data['completed_projects']) update_user_meta($user_id, 'erp_completed_projects', $data['completed_projects']);
     update_user_meta($user_id, 'iitkgp_profile_url', $url);
     update_user_meta($user_id, 'erp_last_fetched', current_time('mysql'));
     $data['final_url'] = $url;
