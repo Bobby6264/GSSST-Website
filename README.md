@@ -7,7 +7,7 @@ Custom WordPress theme for the G.S. Sanyal School of Telecommunication. Run loca
 - **Landing Page:** hero, news/events, about and head message, department cards, academic resources, gallery, header/footer, and department social links.
 - **Landing Page → Explore Department:** edit the section heading/introduction and add, remove or reorder the Research, Faculty, Labs and Alumni cards, including their icons, descriptions and links. Cards fill four desktop columns, two tablet columns and one phone column. Short News/Events lists shrink to their content instead of keeping an empty fixed-height panel.
 - **Users → faculty user → Personal Info:** portrait, cover image, and social links. Choose a platform for a default icon or use Custom with an uploaded image symbol.
-- **Users → faculty user → Other Details:** academic details and an official IIT Kharagpur profile URL to fetch research information. Only administrators can change faculty designations.
+- **Users → faculty user → Other Details:** academic details and an official IIT Kharagpur profile URL to fetch research information. Faculty can update their own academic rank. Administrators manage Head of School appointments.
 - **Projects:** publish department project records with current/completed status, investigator, sponsor, code, and related link.
 - **Courses:** publish current courses or archive older ones, with faculty, code, description, and related link.
 - **Research:** department project records and projects imported into faculty profiles appear once at `/research/#projects`, with normalized duplicate titles combined. Academics is a menu heading, and its child pages hold the programme and resource content. The old `/academics/` page redirects to the homepage academic links.
@@ -24,7 +24,15 @@ The approved November 2026 structure uses About Us, People, Academics, Research 
 
 Read [the project skill](skills/gssst-wordpress/SKILL.md) before theme changes. Future sessions discover it through [AGENTS.md](AGENTS.md). Frontend responsive rules load last from `assets/css/responsive.css`; faculty page styles live under `faculty/`.
 
-The landing hero uses the approved 2172 × 724 `assets/images/hero-trees-towers-v3.png` composition with centered cover sizing. Its building, trees and two telecom towers contain no static wave arcs. `landing-page/landing-page.js` projects the image's antenna-tip coordinates into the canvas for animated tower signals and cursor waves, including reduced-motion support. Separate homepage card interactions use a short CSS wave and gentle lift/zoom, disabled for reduced motion and coarse pointers. The old SVG artwork is retained for reference.
+Shared assets are under `assets/css/` and `assets/js/`; `inc/assets.php` handles theme asset loading and versioning. The directory hero is shared by the faculty, staff, alumni and student pages. Keep feature-specific assets beside their templates or under the shared asset directories as appropriate.
+
+### Redis object cache
+
+`docker compose up -d` runs the one-time setup container against the shared WordPress volume. It enables the Redis Object Cache plugin’s drop-in and verifies its connection to the internal `redis` service. Setup can be rerun with `docker compose run --rm wp-cli`. Check the setup log with `docker compose logs wp-cli`, or run `docker compose run --rm wp-cli wp redis status` for the connection status.
+
+Redis keeps up to 128 MB of evictable WordPress cache objects. MySQL stores site content and password recovery limits, and the WordPress volume stores uploaded media. Redis is internal to Compose. The configuration caches WordPress objects across requests and leaves page rendering and authentication in WordPress.
+
+The landing hero uses the approved 2172 × 724 `assets/images/hero-trees-towers-v3.webp` composition with centered cover sizing. Its building, trees and two telecom towers contain no static wave arcs. `landing-page/landing-page.js` projects the image's antenna-tip coordinates into the canvas for animated tower signals and cursor waves, including reduced-motion support. Separate homepage card interactions use a short CSS wave and gentle lift/zoom, disabled for reduced motion and coarse pointers. The lossless WebP preserves the approved artwork pixel for pixel.
 
 WordPress database and uploaded media are stored in Docker volumes. `backups/db_backup_latest.sql` is a database snapshot; it does not contain uploaded media. Preserve Docker volumes when sharing or moving a running site.
 

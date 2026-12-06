@@ -1,5 +1,80 @@
 <?php
 
+function cic_register_cpts() {
+    $types = array(
+        'news' => array('News', 'News Item', 'dashicons-format-aside'),
+        'event' => array('Events', 'Event', 'dashicons-calendar-alt'),
+    );
+    foreach ($types as $slug => [$name, $singular, $icon]) {
+        register_post_type($slug, array(
+            'labels' => array(
+                'name' => $name,
+                'singular_name' => $singular,
+                'add_new_item' => 'Add New ' . $singular,
+                'edit_item' => 'Edit ' . $singular,
+            ),
+            'public' => true,
+            'has_archive' => true,
+            'show_in_rest' => true,
+            'show_in_menu' => false,
+            'supports' => array('title', 'editor', 'thumbnail', 'excerpt'),
+            'menu_icon' => $icon,
+        ));
+    }
+}
+add_action('init', 'cic_register_cpts');
+
+/**
+ * Add the ticker setting to publication editors.
+ */
+function cic_add_latest_ticker_meta_box() {
+    add_meta_box(
+        'cic_latest_ticker_meta',
+        __('Landing Page Ticker Options', 'cic-theme'),
+        'cic_render_latest_ticker_meta_box',
+        array('news', 'event'),
+        'side',
+        'high'
+    );
+}
+add_action('add_meta_boxes', 'cic_add_latest_ticker_meta_box');
+
+function cic_render_latest_ticker_meta_box($post) {
+    wp_nonce_field('cic_save_latest_ticker_meta', 'cic_latest_ticker_nonce');
+    // Default to '1' if the post is new or meta has not been explicitly saved as '0'
+    $val = get_post_meta($post->ID, '_show_in_latest', true);
+    if ($val === '') {
+        $val = '1';
+    }
+    ?>
+    <p>
+        <label>
+            <input type="checkbox" name="cic_show_in_latest" value="1" <?php checked($val, '1'); ?>>
+            <strong><?php esc_html_e('Show in Latest Ticker', 'cic-theme'); ?></strong>
+        </label>
+    </p>
+    <p class="description">
+        <?php esc_html_e('When checked (default), this item appears in the scrolling LATEST ticker on the landing page.', 'cic-theme'); ?>
+    </p>
+    <?php
+}
+
+function cic_save_latest_ticker_meta($post_id) {
+    $nonce = $_POST['cic_latest_ticker_nonce'] ?? '';
+    if (!is_string($nonce) || !wp_verify_nonce(wp_unslash($nonce), 'cic_save_latest_ticker_meta')) {
+        return;
+    }
+    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
+        return;
+    }
+    if (!in_array(get_post_type($post_id), array('news', 'event'), true) || !current_user_can('edit_post', $post_id)) {
+        return;
+    }
+    $show = !empty($_POST['cic_show_in_latest']) ? '1' : '0';
+    update_post_meta($post_id, '_show_in_latest', $show);
+}
+add_action('save_post', 'cic_save_latest_ticker_meta');
+
 function cic_announcement_archive_filters() {
     $filters = array();
     foreach (array('keyword', 'published_year', 'order_by_date') as $name) {
@@ -35,11 +110,11 @@ add_action('pre_get_posts', function ($query) {
 add_action('wp_enqueue_scripts', function () {
     if (is_post_type_archive(array('event', 'news')) || is_singular(array('event', 'news'))) {
         $asset = '/assets/css/announcement-archive.css';
-        wp_enqueue_style('cic-announcement-archive', get_template_directory_uri() . $asset, array('cic-main-style'), filemtime(get_template_directory() . $asset));
+        cic_enqueue_style('cic-announcement-archive', $asset, array('cic-main-style'));
     }
     if (is_post_type_archive(array('event', 'news'))) {
         $asset = is_post_type_archive('event') ? '/assets/js/event-hero-wave.js' : '/assets/js/news-hero-signals.js';
-        wp_enqueue_script('cic-announcement-hero', get_template_directory_uri() . $asset, array(), filemtime(get_template_directory() . $asset), true);
+        cic_enqueue_script('cic-announcement-hero', $asset);
     }
 });
 

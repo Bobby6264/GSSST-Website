@@ -43,6 +43,6 @@ function cic_gallery_url($photo = null) {
 }
 add_action('wp_enqueue_scripts', function () {
     if (!is_page('photo-gallery')) return;
-    wp_enqueue_style('cic-photo-gallery', get_template_directory_uri().'/assets/css/photo-gallery.css', array('cic-main-style'), filemtime(get_template_directory().'/assets/css/photo-gallery.css'));
-    wp_enqueue_script('cic-photo-gallery', get_template_directory_uri().'/assets/js/photo-gallery.js', array(), filemtime(get_template_directory().'/assets/js/photo-gallery.js'), true);
+    cic_enqueue_style('cic-photo-gallery', '/assets/css/photo-gallery.css', array('cic-main-style'));
+    cic_enqueue_script('cic-photo-gallery', '/assets/js/photo-gallery.js');
 });

@@ -110,8 +110,8 @@ add_action('admin_head-user-edit.php', 'cic_profile_admin_cleanup_css');
 
 function cic_enqueue_profile_tabs($hook) {
     if (!in_array($hook, array('profile.php', 'user-edit.php'), true)) return;
-    wp_enqueue_style('cic-profile-admin', get_template_directory_uri() . '/inc/admin/assets/admin-style.css', array(), filemtime(get_template_directory() . '/inc/admin/assets/admin-style.css'));
-    wp_enqueue_script('cic-profile-tabs', get_template_directory_uri() . '/inc/admin/assets/profile-tabs.js', array('jquery'), filemtime(get_template_directory() . '/inc/admin/assets/profile-tabs.js'), true);
+    cic_enqueue_style('cic-profile-admin', '/inc/admin/assets/admin-style.css');
+    cic_enqueue_script('cic-profile-tabs', '/inc/admin/assets/profile-tabs.js', array('jquery'));
 }
 add_action('admin_enqueue_scripts', 'cic_enqueue_profile_tabs');
 

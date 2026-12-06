@@ -92,11 +92,11 @@ add_action('admin_enqueue_scripts', function () {
     $screen = get_current_screen();
     if (!$screen || $screen->post_type !== 'cic_academic_card') return;
     wp_enqueue_media();
-    wp_enqueue_script('cic-academic-card-editor', get_template_directory_uri() . '/inc/admin/assets/academic-cards.js', array('jquery', 'media-views'), filemtime(get_template_directory() . '/inc/admin/assets/academic-cards.js'), true);
+    cic_enqueue_script('cic-academic-card-editor', '/inc/admin/assets/academic-cards.js', array('jquery', 'media-views'));
 });
 add_action('wp_enqueue_scripts', function () {
     if (!is_page('academics') && !is_page_template('page-academics.php')) return;
-    wp_enqueue_script('cic-academics-hero', get_template_directory_uri() . '/assets/js/academics-hero.js', array(), filemtime(get_template_directory() . '/assets/js/academics-hero.js'), true);
-    wp_enqueue_script('cic-academic-pdf', get_template_directory_uri() . '/assets/js/academic-pdf.js', array(), filemtime(get_template_directory() . '/assets/js/academic-pdf.js'), true);
+    cic_enqueue_script('cic-academics-hero', '/assets/js/academics-hero.js');
+    cic_enqueue_script('cic-academic-pdf', '/assets/js/academic-pdf.js');
     wp_localize_script('cic-academic-pdf', 'cicAcademicPdf', array('library' => get_template_directory_uri() . '/assets/vendor/pdfjs/'));
 });

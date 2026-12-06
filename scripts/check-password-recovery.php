@@ -122,7 +122,7 @@ try {
     cic_recovery_check(is_wp_error(check_password_reset_key($expired, $login)), 'Reset link expires after 30 minutes');
     // A rejected transport must not invalidate an older delivered link.
     $old_key = get_password_reset_key(get_userdata($uid));
-    delete_transient('cic_recovery_cooldown_' . $uid);
+    cic_recovery_db_transient('delete_transient', 'cic_recovery_cooldown_' . $uid);
     remove_filter('pre_wp_mail', $block_mail, 999);
     $fail_mail = function () { return false; };
     add_filter('pre_wp_mail', $fail_mail, 999);
@@ -249,6 +249,6 @@ WORKER;
 } finally {
     remove_filter('pre_wp_mail', $block_mail, 999);
     wp_set_current_user(1);
-    if (is_int($uid) && $uid > 0) { delete_transient('cic_recovery_cooldown_' . $uid); wp_delete_user($uid); }
+    if (is_int($uid) && $uid > 0) { cic_recovery_db_transient('delete_transient', 'cic_recovery_cooldown_' . $uid); wp_delete_user($uid); }
     if ($original === null) { delete_option('cic_recovery_mail'); } else { update_option('cic_recovery_mail', $original, false); }
 }

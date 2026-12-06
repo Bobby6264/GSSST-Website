@@ -170,7 +170,7 @@ add_action('admin_enqueue_scripts', function ($hook) {
     if (!in_array($hook, array('user-new.php', 'user-edit.php'), true) || !current_user_can('manage_options') || !current_user_can('upload_files')) return;
     wp_enqueue_media();
     $script = '/inc/admin/assets/staff-user-photo.js';
-    wp_enqueue_script('cic-staff-user-photo', get_template_directory_uri() . $script, array('media-views'), filemtime(get_template_directory() . $script), true);
+    cic_enqueue_script('cic-staff-user-photo', $script, array('media-views'));
 });
 
 function cic_staff_directory_users() {

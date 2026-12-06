@@ -75,8 +75,8 @@ function cic_job_deadline($value) {
 }
 add_action('wp_enqueue_scripts', function () {
     if (is_page('jobs') || is_page_template('page-jobs.php') || is_singular('cic_job')) {
-        wp_enqueue_style('cic-department-content', get_template_directory_uri() . '/assets/css/department-content.css', array('cic-main-style'), filemtime(get_template_directory() . '/assets/css/department-content.css'));
-        wp_enqueue_style('cic-jobs', get_template_directory_uri() . '/assets/css/jobs.css', array('cic-department-content'), filemtime(get_template_directory() . '/assets/css/jobs.css'));
+        cic_enqueue_style('cic-department-content', '/assets/css/department-content.css', array('cic-main-style'));
+        cic_enqueue_style('cic-jobs', '/assets/css/jobs.css', array('cic-department-content'));
     }
-    if (is_page('jobs') || is_page_template('page-jobs.php')) wp_enqueue_script('cic-jobs', get_template_directory_uri() . '/assets/js/jobs.js', array(), filemtime(get_template_directory() . '/assets/js/jobs.js'), true);
+    if (is_page('jobs') || is_page_template('page-jobs.php')) cic_enqueue_script('cic-jobs', '/assets/js/jobs.js');
 });

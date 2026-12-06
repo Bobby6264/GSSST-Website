@@ -25,6 +25,15 @@ $checks['no_sample_programme_details'] = !preg_match('/Existing programme detail
 $checks['official_curriculum_link'] = strpos($html, 'splCode=GS1') !== false;
 $checks['document_controls'] = strpos($html, 'data-pdf-zoom') !== false && strpos($html, 'data-pdf-download') !== false;
 $checks['native_page_editor'] = !use_block_editor_for_post(get_page_by_path('academics'));
-foreach (cic_get_header_settings()['nav_headings'] as $heading) if (strcasecmp($heading['title'], 'Academics') === 0) $checks['direct_academics_navigation'] = empty($heading['subheadings']) && $heading['url'] === home_url('/academics/');
+$checks['direct_academics_navigation'] = false;
+if ($html !== '') {
+    $document = new DOMDocument();
+    $document->loadHTML($html, LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+    $xpath = new DOMXPath($document);
+    $academics_link = $xpath->query('//ul[@class="top-nav-links"]/li/a[span[translate(normalize-space(.), "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")="academics"]]')->item(0);
+    $checks['direct_academics_navigation'] = $academics_link
+        && $academics_link->getAttribute('href') === home_url('/academics/')
+        && !$academics_link->hasAttribute('aria-haspopup');
+}
 foreach ($checks as $label => $passed) echo ($passed ? 'PASS ' : 'FAIL ') . $label . "\n";
 exit(in_array(false, $checks, true) ? 1 : 0);

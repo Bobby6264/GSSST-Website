@@ -109,6 +109,37 @@ function cic_get_faculty_members() {
     return $faculty_list;
 }
 
+function cic_faculty_research_area_choices() {
+    $areas = get_posts(array(
+        'post_type' => 'cic_research_area',
+        'post_status' => 'publish',
+        'numberposts' => -1,
+        'orderby' => 'title',
+        'order' => 'ASC',
+    ));
+    return wp_list_pluck($areas, 'post_title', 'ID');
+}
+
+function cic_faculty_legacy_research_areas($user_id) {
+    $areas = get_user_meta($user_id, 'research_areas', true);
+    $erp_areas = get_user_meta($user_id, 'erp_research_areas', true);
+    if (!get_user_meta($user_id, 'cic_manual_research_areas', true) && is_array($erp_areas) && $erp_areas) {
+        return $erp_areas;
+    }
+    return is_array($areas) ? $areas : array_filter(array_map('trim', explode(',', (string) $areas)));
+}
+
+/** Reject the entire submitted selection if any record is outside the published list. */
+function cic_faculty_validate_research_area_ids($values, $choices) {
+    if (!is_array($values) || !$values) return array();
+    $ids = array();
+    foreach ($values as $value) {
+        if (!is_string($value) || !ctype_digit($value) || !isset($choices[(int) $value])) return array();
+        $ids[] = (int) $value;
+    }
+    return array_values(array_unique($ids));
+}
+
 /** Format a faculty user for the public directory and profile. */
 function cic_format_faculty_member($user) {
     $user_id = $user->ID;
@@ -150,15 +181,10 @@ function cic_format_faculty_member($user) {
 
     // Bio & Research Areas
     $bio = $user->description ?: '';
-    $raw_research = get_user_meta($user_id, 'research_areas', true);
-    $research_areas = array();
-    if (!empty($raw_research)) {
-        if (is_array($raw_research)) {
-            $research_areas = $raw_research;
-        } else {
-            $research_areas = array_map('trim', explode(',', $raw_research));
-        }
-    }
+    $area_ids = get_user_meta($user_id, 'cic_research_area_ids', true);
+    $research_areas = is_array($area_ids)
+        ? array_values(array_intersect_key(cic_faculty_research_area_choices(), array_fill_keys($area_ids, true)))
+        : cic_faculty_legacy_research_areas($user_id);
 
     $education = get_user_meta($user_id, 'education', true);
     $cover_urls = array();
@@ -174,10 +200,6 @@ function cic_format_faculty_member($user) {
     if (($photo_frame['image'] ?? null) !== (string) $raw_photo) $photo_frame = array();
     $social_links = get_user_meta($user_id, 'faculty_social_links', true);
     if (!is_array($social_links)) $social_links = array();
-    $erp_areas = get_user_meta($user_id, 'erp_research_areas', true);
-    if (!get_user_meta($user_id, 'cic_manual_research_areas', true) && is_array($erp_areas) && $erp_areas) {
-        $research_areas = $erp_areas;
-    }
     $fetched_students = (array) get_user_meta($user_id, 'faculty_students', true);
     $has_erp_fetch = (bool) get_user_meta($user_id, 'erp_last_fetched', true);
     $students = array();
@@ -220,6 +242,7 @@ function cic_format_faculty_member($user) {
         'photo_url'      => $photo_url,
         'bio'            => $bio,
         'research_areas' => $research_areas,
+        'research_area_ids' => is_array($area_ids) ? $area_ids : null,
         'education'      => $education,
 
         'cover_urls'     => $cover_urls,
@@ -325,7 +348,7 @@ function cic_faculty_profile_form_input($user_id) {
         || !wp_verify_nonce(wp_unslash($nonce), 'cic_save_faculty_' . $user_id)) return array();
     $fields = array(
         'first_name', 'last_name', 'nickname', 'display_name', 'email', 'description',
-        'designation', 'department', 'phone', 'office', 'research_areas', 'education',
+        'designation', 'department', 'phone', 'office', 'cic_research_area_ids', 'education',
         'faculty_research_statement', 'website_url', 'iitkgp_profile_url',
         'faculty_photo', 'faculty_cover_images', 'faculty_photo_frame', 'faculty_cover_frames', 'cic_social_links_present', 'cic_social_links',
     );
@@ -353,12 +376,22 @@ function cic_show_faculty_user_fields($user) {
     $phone = $value('phone', get_user_meta($user->ID, 'phone', true));
     $office = $value('office', get_user_meta($user->ID, 'office', true));
     $department = $value('department', get_user_meta($user->ID, 'department', true) ?: 'G.S. Sanyal School of Telecommunication');
-    $research_areas = get_user_meta($user->ID, 'research_areas', true);
-    $erp_areas = get_user_meta($user->ID, 'erp_research_areas', true);
-    if (!get_user_meta($user->ID, 'cic_manual_research_areas', true) && is_array($erp_areas) && $erp_areas) {
-        $research_areas = $erp_areas;
+    $area_choices = cic_faculty_research_area_choices();
+    $selected_areas = get_user_meta($user->ID, 'cic_research_area_ids', true);
+    if ($submitted) {
+        $selected_areas = cic_faculty_validate_research_area_ids($submitted['cic_research_area_ids'] ?? null, $area_choices);
+    } elseif (!is_array($selected_areas)) {
+        $normalize = static function ($name) { return strtolower(trim(preg_replace('/\s+/', ' ', $name))); };
+        $legacy_areas = array_map($normalize, cic_faculty_legacy_research_areas($user->ID));
+        $selected_areas = array();
+        foreach ($area_choices as $area_id => $title) {
+            $record = (array) get_post_meta($area_id, 'cic_directory_record', true);
+            $assigned = array_map('intval', (array) ($record['faculty_ids'] ?? array()));
+            if (in_array($user->ID, $assigned, true) || in_array($normalize($title), $legacy_areas, true)) {
+                $selected_areas[] = $area_id;
+            }
+        }
     }
-    $research_areas = $value('research_areas', is_array($research_areas) ? implode(', ', $research_areas) : $research_areas);
     $education = $value('education', get_user_meta($user->ID, 'education', true));
     $photo_id = get_user_meta($user->ID, 'faculty_photo', true);
     $posted_photo = $value('faculty_photo', $photo_id);
@@ -446,9 +479,18 @@ function cic_show_faculty_user_fields($user) {
             </td>
         </tr>
         <tr>
-            <th><label for="research_areas">Research Areas</label></th>
+            <th id="research_areas_label">Research Areas</th>
             <td>
-                <input type="text" name="research_areas" id="research_areas" value="<?php echo esc_attr($research_areas); ?>" class="large-text" placeholder="e.g. Wireless Networks, 6G, IoT, AI/ML (comma-separated)">
+                <fieldset id="research_areas" aria-labelledby="research_areas_label">
+                    <?php if ($area_choices) : ?>
+                        <p class="description">Select at least one published research area.</p>
+                        <?php foreach ($area_choices as $area_id => $title) : ?>
+                            <label><input type="checkbox" name="cic_research_area_ids[]" value="<?php echo esc_attr($area_id); ?>" <?php checked(in_array($area_id, $selected_areas, true)); ?>> <?php echo esc_html($title); ?></label><br>
+                        <?php endforeach; ?>
+                    <?php else : ?>
+                        <p class="description">No research areas have been published yet.</p>
+                    <?php endif; ?>
+                </fieldset>
             </td>
         </tr>
         <tr>
@@ -683,14 +725,8 @@ function cic_save_faculty_user_fields($user_id) {
     if (is_string($_POST['office'] ?? null)) {
         update_user_meta($user_id, 'office', sanitize_text_field(wp_unslash($_POST['office'])));
     }
-    if (is_string($_POST['research_areas'] ?? null)) {
-        $areas = sanitize_text_field(wp_unslash($_POST['research_areas']));
-        $erp_areas = get_user_meta($user_id, 'erp_research_areas', true);
-        if (!is_array($erp_areas) || $areas !== implode(', ', $erp_areas)) {
-            update_user_meta($user_id, 'cic_manual_research_areas', 1);
-        }
-        update_user_meta($user_id, 'research_areas', wp_slash($areas));
-    }
+    $area_ids = cic_faculty_validate_research_area_ids($_POST['cic_research_area_ids'] ?? null, cic_faculty_research_area_choices());
+    if ($area_ids) update_user_meta($user_id, 'cic_research_area_ids', $area_ids);
     if (is_string($_POST['faculty_research_statement'] ?? null)) {
         $statement = sanitize_textarea_field(wp_unslash($_POST['faculty_research_statement']));
         if ($statement !== sanitize_textarea_field(get_user_meta($user_id, 'erp_research_statement', true))
@@ -753,7 +789,7 @@ add_action('user_profile_update_errors', function ($errors, $update, $user) {
     $missing = array();
     $fields = array(
         'first_name' => 'First name', 'last_name' => 'Last name', 'description' => 'Biographical info',
-        'department' => 'Department', 'office' => 'Office / cabin location', 'research_areas' => 'Research areas', 'education' => 'Education and degrees',
+        'department' => 'Department', 'office' => 'Office / cabin location', 'education' => 'Education and degrees',
         'website_url' => 'Personal website URL', 'iitkgp_profile_url' => 'IIT Kharagpur profile URL',
         'faculty_research_statement' => 'Research statement',
     );
@@ -766,6 +802,10 @@ add_action('user_profile_update_errors', function ($errors, $update, $user) {
     if (!cic_faculty_designation_is_read_only(get_user_meta($id, 'designation', true))) {
         $designation = is_string($_POST['designation'] ?? null) ? sanitize_key(wp_unslash($_POST['designation'])) : '';
         if (!isset(cic_editable_faculty_designations()[$designation])) $missing[] = 'Academic designation';
+    }
+    $area_choices = cic_faculty_research_area_choices();
+    if ($area_choices && !cic_faculty_validate_research_area_ids($_POST['cic_research_area_ids'] ?? null, $area_choices)) {
+        $missing[] = 'Research areas (select at least one published area)';
     }
     if ($missing) $errors->add('cic_faculty_details_required', esc_html('Complete these profile fields before saving: ' . implode(', ', $missing) . '. Your entries are still in the form.'));
     if (isset($_POST['cic_social_links']) && is_array($_POST['cic_social_links'])) {

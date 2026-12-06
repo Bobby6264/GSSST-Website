@@ -25,15 +25,26 @@ function cic_recovery_with_lock($name, $callback) {
     finally { $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock)); }
 }
 
+/** Keep security counters in MySQL so Redis eviction does not reset the limits. */
+function cic_recovery_db_transient($operation, ...$args) {
+    $external_cache = wp_using_ext_object_cache();
+    wp_using_ext_object_cache(false);
+    try {
+        return $operation(...$args);
+    } finally {
+        wp_using_ext_object_cache($external_cache);
+    }
+}
+
 function cic_recovery_attempt($purpose, $identity, $limit, $seconds) {
     return cic_recovery_with_lock('rate-limits', function () use ($purpose, $identity, $limit, $seconds) {
         $key = 'cic_recovery_' . hash_hmac('sha256', $purpose . '|' . $identity, wp_salt('nonce'));
-        $state = get_transient($key);
+        $state = cic_recovery_db_transient('get_transient', $key);
         $now = time();
         if (!is_array($state) || ($state['expires'] ?? 0) <= $now) { $state = array('count' => 0, 'expires' => $now + $seconds); }
         if ($state['count'] >= $limit) { return new WP_Error('rate_limit', 'Too many attempts. Try again later.'); }
         $state['count']++;
-        if (!set_transient($key, $state, max(1, $state['expires'] - $now))) {
+        if (!cic_recovery_db_transient('set_transient', $key, $state, max(1, $state['expires'] - $now))) {
             return new WP_Error('rate_storage', 'Temporarily unavailable. Try again later.');
         }
         return true;
@@ -69,10 +80,10 @@ function cic_send_password_reset_link(WP_User $user) {
         $sender = cic_recovery_sender();
         if (is_wp_error($sender)) { return $sender; }
         $cooldown = 'cic_recovery_cooldown_' . $user->ID;
-        if (get_transient($cooldown)) { return new WP_Error('cooldown', 'Please wait 2 minutes before retrying.'); }
+        if (cic_recovery_db_transient('get_transient', $cooldown)) { return new WP_Error('cooldown', 'Please wait 2 minutes before retrying.'); }
         $attempt = cic_recovery_attempt('request-account', (string) $user->ID, 3, HOUR_IN_SECONDS);
         if (is_wp_error($attempt)) { return $attempt; }
-        if (!set_transient($cooldown, 1, 2 * MINUTE_IN_SECONDS)) {
+        if (!cic_recovery_db_transient('set_transient', $cooldown, 1, 2 * MINUTE_IN_SECONDS)) {
             return new WP_Error('rate_storage', 'Temporarily unavailable. Try again later.');
         }
         $previous = get_userdata($user->ID)->user_activation_key;
@@ -201,8 +212,8 @@ add_action('login_init', function () {
 
 add_action('wp_enqueue_scripts', function () {
     if (is_page(array('forgot-password', 'reset-password'))) {
-        wp_enqueue_style('cic-recovery-login', get_template_directory_uri() . '/login/login-page.css', array('cic-main-style'), filemtime(get_template_directory() . '/login/login-page.css'));
-        wp_enqueue_style('cic-recovery', get_template_directory_uri() . '/login/password-recovery.css', array('cic-recovery-login'), filemtime(get_template_directory() . '/login/password-recovery.css'));
+        cic_enqueue_style('cic-recovery-login', '/login/login-page.css', array('cic-main-style'));
+        cic_enqueue_style('cic-recovery', '/login/password-recovery.css', array('cic-recovery-login'));
     }
 });
 
@@ -258,7 +269,7 @@ add_action('admin_notices', function () {
     $screen = get_current_screen();
     if (!$screen || $screen->id !== 'users' || !cic_recovery_mail_can_manage()) return;
     $key = 'cic_admin_reset_notice_' . get_current_user_id();
-    $result = get_transient($key);
+    $result = cic_recovery_db_transient('get_transient', $key);
     if (!is_array($result) || !delete_transient($key)) return;
     $sent = $result['sent'];
     $message = $sent > 0

@@ -211,6 +211,9 @@ function cic_research_area_faculty($area, $faculty) {
     $ids = array_map('intval', (array) ($data['faculty_ids'] ?? array()));
     $normalize = function ($value) { return strtolower(trim(preg_replace('/\s+/', ' ', $value))); };
     return array_values(array_filter($faculty, function ($member) use ($ids, $area, $normalize) {
+        if (is_array($member['research_area_ids'] ?? null)) {
+            return in_array((int) $area->ID, $member['research_area_ids'], true) || in_array((int) $member['id'], $ids, true);
+        }
         if ($ids) return in_array((int) $member['id'], $ids, true);
         foreach ($member['research_areas'] as $name) {
             if ($normalize($name) === $normalize($area->post_title)) return true;
@@ -265,22 +268,22 @@ add_action('template_redirect', function () {
 add_action('wp_enqueue_scripts', function () {
     if (!is_singular('cic_lab')) return;
     $asset = '/assets/css/laboratories.css';
-    wp_enqueue_style('cic-laboratories', get_template_directory_uri() . $asset, array('cic-main-style'), filemtime(get_template_directory() . $asset));
+    cic_enqueue_style('cic-laboratories', $asset, array('cic-main-style'));
 });
 
 add_action('wp_enqueue_scripts', function () {
     if (is_page(array('alumni', 'staff', 'laboratories', 'research', 'academics')) || is_page_template(array('page-department-directory.php', 'page-programme.php', 'page-academic-resource.php', 'page-students.php'))) {
-        wp_enqueue_style('cic-department-content', get_template_directory_uri() . '/assets/css/department-content.css', array('cic-main-style'), filemtime(get_template_directory() . '/assets/css/department-content.css'));
+        cic_enqueue_style('cic-department-content', '/assets/css/department-content.css', array('cic-main-style'));
     }
     if (is_page(array('staff', 'alumni')) || (is_page_template('page-department-directory.php') && in_array(get_post_meta(get_queried_object_id(), 'cic_directory_type', true), array('cic_staff', 'cic_alumni'), true))) {
-        wp_enqueue_script('cic-directory-search', get_template_directory_uri() . '/assets/js/directory-search.js', array(), filemtime(get_template_directory() . '/assets/js/directory-search.js'), true);
+        cic_enqueue_script('cic-directory-search', '/assets/js/directory-search.js');
     }
     if (is_page('research') || (is_page_template('page-department-directory.php') && get_post_meta(get_queried_object_id(), 'cic_directory_type', true) === 'cic_research_area')) {
-        wp_enqueue_script('cic-research-globe', get_template_directory_uri() . '/assets/js/research-globe.js', array(), filemtime(get_template_directory() . '/assets/js/research-globe.js'), true);
-        wp_enqueue_style('cic-research', get_template_directory_uri() . '/assets/css/research.css', array('cic-department-content'), filemtime(get_template_directory() . '/assets/css/research.css'));
-        wp_enqueue_script('cic-research', get_template_directory_uri() . '/assets/js/research.js', array(), filemtime(get_template_directory() . '/assets/js/research.js'), true);
+        cic_enqueue_script('cic-research-globe', '/assets/js/research-globe.js');
+        cic_enqueue_style('cic-research', '/assets/css/research.css', array('cic-department-content'));
+        cic_enqueue_script('cic-research', '/assets/js/research.js');
     }
     if (is_page_template('page-academic-resource.php')) {
-        wp_enqueue_script('cic-academic-resource', get_template_directory_uri() . '/assets/js/academic-resource.js', array(), filemtime(get_template_directory() . '/assets/js/academic-resource.js'), true);
+        cic_enqueue_script('cic-academic-resource', '/assets/js/academic-resource.js');
     }
 });

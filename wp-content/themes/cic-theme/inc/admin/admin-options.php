@@ -132,8 +132,8 @@ function cic_admin_enqueue_assets($hook) {
     wp_enqueue_style('font-awesome', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', array(), '6.4.0');
 
     // Admin CSS & JS
-    wp_enqueue_style('cic-admin-style', get_template_directory_uri() . '/inc/admin/assets/admin-style.css', array(), filemtime(get_template_directory() . '/inc/admin/assets/admin-style.css'));
-    wp_enqueue_script('cic-admin-script', get_template_directory_uri() . '/inc/admin/assets/admin-script.js', array('jquery', 'jquery-ui-sortable'), filemtime(get_template_directory() . '/inc/admin/assets/admin-script.js'), true);
+    cic_enqueue_style('cic-admin-style', '/inc/admin/assets/admin-style.css');
+    cic_enqueue_script('cic-admin-script', '/inc/admin/assets/admin-script.js', array('jquery', 'jquery-ui-sortable'));
     wp_localize_script('cic-admin-script', 'cicGalleryCover', array('url' => get_template_directory_uri() . '/assets/images/landingPage.jpeg'));
 }
 add_action('admin_enqueue_scripts', 'cic_admin_enqueue_assets');

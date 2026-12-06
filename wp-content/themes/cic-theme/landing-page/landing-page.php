@@ -41,7 +41,7 @@ if (!function_exists('cic_render_dept_icon')) {
         <section class="hero-section">
             
             <!-- The approved artwork contains no waves; the canvas animates the tower signals. -->
-            <img class="hero-building" src="<?php echo esc_url(get_template_directory_uri() . '/assets/images/hero-trees-towers-v3.png'); ?>" alt="" aria-hidden="true" width="2172" height="724" data-signal-points="[[391,198],[1784,198]]" fetchpriority="high">
+            <img class="hero-building" src="<?php echo esc_url(get_template_directory_uri() . '/assets/images/hero-trees-towers-v3.webp'); ?>" alt="" aria-hidden="true" width="2172" height="724" data-signal-points="[[391,198],[1784,198]]" fetchpriority="high">
             <canvas id="telecomCanvas" aria-hidden="true"></canvas>
 
             <div class="hero-content-wrapper">

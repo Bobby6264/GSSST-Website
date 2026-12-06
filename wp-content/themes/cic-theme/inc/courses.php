@@ -6,6 +6,37 @@ function cic_course_semesters() {
     return array('Spring', 'Autumn');
 }
 
+/** Scope the Courses list and its status totals to the same faculty assignment. */
+add_action('current_screen', function ($screen) {
+    if ($screen->id !== 'edit-cic_course' || current_user_can('edit_others_cic_courses')) return;
+
+    $faculty_id = get_current_user_id();
+    add_action('pre_get_posts', static function ($query) use ($faculty_id) {
+        if (!$query->is_main_query() || $query->get('post_type') !== 'cic_course') return;
+        $query->set('author', $faculty_id);
+        $query->set('author_name', '');
+        $query->set('author__in', array($faculty_id));
+        $query->set('author__not_in', array());
+    });
+
+    add_filter('wp_count_posts', static function ($counts, $type) use ($faculty_id) {
+        if ($type !== 'cic_course') return $counts;
+
+        global $wpdb;
+        $scoped = (object) array_fill_keys(get_post_stati(), 0);
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT post_status, COUNT(*) AS total FROM {$wpdb->posts}
+             WHERE post_type = %s AND post_author = %d GROUP BY post_status",
+            $type,
+            $faculty_id
+        ));
+        foreach ($rows as $row) {
+            $scoped->{$row->post_status} = (int) $row->total;
+        }
+        return $scoped;
+    }, 10, 2);
+});
+
 add_filter('enter_title_here', function ($placeholder, $post) {
     return $post->post_type === 'cic_course' ? 'Course name' : $placeholder;
 }, 10, 2);
