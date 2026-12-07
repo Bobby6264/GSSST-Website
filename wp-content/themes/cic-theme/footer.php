@@ -12,7 +12,7 @@
                     array('title' => 'Postgraduate Programmes', 'url' => home_url('/academics/')),
                     array('title' => 'MS by Research & PhD', 'url' => home_url('/academics/#ms-research')),
                     array('title' => 'Academic Curriculum', 'url' => home_url('/curriculum/')),
-                    array('title' => 'Research Facilities', 'url' => home_url('/laboratories/')),
+                    array('title' => 'Research Facilities', 'url' => cic_laboratories_section_url()),
                     array('title' => 'Publications & Patents', 'url' => home_url('/research/')),
                     array('title' => 'Faculty Directory', 'url' => home_url('/faculty/')),
                 );
@@ -75,14 +75,14 @@
                     <div class="footer-links-column">
                         <h4 class="footer-col-header">QUICK LINKS</h4>
                         <ul class="footer-menu-list">
-                            <?php foreach ($quick_links as $link) : ?><li><a href="<?php echo esc_url($link['url']); ?>"><?php echo esc_html($link['title']); ?></a></li><?php endforeach; ?>
+                            <?php foreach ($quick_links as $link) : ?><li><a href="<?php echo esc_url(cic_resolve_laboratories_link($link['url'])); ?>"><?php echo esc_html($link['title']); ?></a></li><?php endforeach; ?>
                         </ul>
                     </div>
 
                     <div class="footer-links-column">
                         <h4 class="footer-col-header">ACADEMICS &amp; RESEARCH</h4>
                         <ul class="footer-menu-list">
-                            <?php foreach ($academics_links as $link) : ?><li><a href="<?php echo esc_url($link['url']); ?>"><?php echo esc_html($link['title']); ?></a></li><?php endforeach; ?>
+                            <?php foreach ($academics_links as $link) : ?><li><a href="<?php echo esc_url(cic_resolve_laboratories_link($link['url'])); ?>"><?php echo esc_html($link['title']); ?></a></li><?php endforeach; ?>
                         </ul>
                     </div>
 
@@ -96,7 +96,7 @@
                                 <p><span class="footer-contact-label">Department Office:</span><a href="tel:<?php echo esc_attr(preg_replace('/[^0-9+]/', '', $footer_settings['contact_phone'])); ?>"><?php echo esc_html($footer_settings['contact_phone']); ?></a><a href="mailto:office@gssst.iitkgp.ac.in">office@gssst.iitkgp.ac.in</a></p>
                             <?php endif; ?>
                             <?php if (!empty($footer_settings['brand_address'])) : ?>
-                                <p><span class="footer-contact-label">Location:</span><?php echo nl2br(esc_html($footer_settings['brand_address'])); ?></p>
+                                <p><span class="footer-contact-label">Location:</span><a class="plain-location-link" href="https://www.google.com/maps/search/?api=1&amp;query=CIC+IIT+Kharagpur" target="_blank" rel="noopener noreferrer" aria-label="CIC, IIT Kharagpur on Google Maps (opens in a new tab)"><?php echo nl2br(esc_html($footer_settings['brand_address'])); ?></a></p>
                             <?php endif; ?>
                         </div>
                     </div>

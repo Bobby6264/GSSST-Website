@@ -11,38 +11,61 @@ function cic_recovery_mail_can_manage() {
     return current_user_can('manage_options') && in_array('administrator', (array) wp_get_current_user()->roles, true);
 }
 
-function cic_recovery_mail_save($input) {
+function cic_recovery_mail_revision($settings) {
+    return hash_hmac('sha256', serialize($settings), wp_salt('nonce'));
+}
+
+function cic_recovery_mail_save($input, $revision = null) {
     if (!cic_recovery_mail_can_manage()) { return new WP_Error('forbidden', 'Only administrators can change mail settings.'); }
-    $old = cic_recovery_mail_settings();
-    $next = array('enabled' => !empty($input['enabled']), 'provider' => ($input['provider'] ?? '') === 'gmail' ? 'gmail' : 'institutional');
-    foreach (array('institutional', 'gmail') as $provider) {
-        $p = isset($input[$provider]) && is_array($input[$provider]) ? $input[$provider] : array();
-        $profile = array();
-        foreach (array('from_email', 'from_name', 'username', 'host', 'encryption') as $field) {
-            $value = isset($p[$field]) && is_string($p[$field]) ? trim($p[$field]) : '';
-            $profile[$field] = $field === 'from_email' ? sanitize_email($value) : sanitize_text_field($value);
+    return cic_recovery_with_lock('mail-settings-' . get_current_blog_id(), function () use ($input, $revision) {
+        $old = cic_recovery_mail_settings();
+        if ($revision !== null && !hash_equals(cic_recovery_mail_revision($old), $revision)) {
+            return new WP_Error('stale_mail_settings', 'These settings changed after you opened this page. Review the current settings and submit your changes again.');
         }
-        $profile['port'] = max(1, min(65535, (int) ($p['port'] ?? 587)));
-        $profile['encryption'] = ($p['encryption'] ?? '') === 'ssl' ? 'ssl' : 'tls';
-        $profile['auth'] = $provider === 'gmail' || !empty($p['auth']);
-        $profile['secret'] = $old[$provider]['secret'] ?? '';
-        if (!empty($p['remove_secret'])) { $profile['secret'] = ''; }
-        if (isset($p['password']) && is_string($p['password']) && $p['password'] !== '') {
-            $secret = $provider === 'gmail' ? preg_replace('/\s+/', '', $p['password']) : $p['password'];
-            $profile['secret'] = cic_recovery_secret($secret);
-            if ($profile['secret'] === false) { return new WP_Error('encryption', 'The mail key could not be stored securely. Settings were not changed.'); }
+        $next = array('enabled' => !empty($input['enabled']), 'provider' => ($input['provider'] ?? '') === 'gmail' ? 'gmail' : 'institutional');
+        foreach (array('institutional', 'gmail') as $provider) {
+            $p = isset($input[$provider]) && is_array($input[$provider]) ? $input[$provider] : array();
+            $profile = array();
+            foreach (array('from_email', 'from_name', 'username', 'host', 'encryption') as $field) {
+                $value = isset($p[$field]) && is_string($p[$field]) ? trim($p[$field]) : '';
+                $profile[$field] = $field === 'from_email' ? sanitize_email($value) : sanitize_text_field($value);
+            }
+            $profile['port'] = max(1, min(65535, (int) ($p['port'] ?? 587)));
+            $profile['encryption'] = ($p['encryption'] ?? '') === 'ssl' ? 'ssl' : 'tls';
+            $profile['auth'] = $provider === 'gmail' || !empty($p['auth']);
+            $profile['secret'] = $old[$provider]['secret'] ?? '';
+            $entered = is_string($p['password'] ?? null) ? $p['password'] : '';
+            $secret = $provider === 'gmail' ? preg_replace('/\s+/', '', $entered) : $entered;
+            if (!empty($p['remove_secret'])) {
+                $profile['secret'] = '';
+            } elseif ($secret !== '') {
+                $profile['secret'] = cic_recovery_secret($secret);
+                if ($profile['secret'] === false) { return new WP_Error('encryption', 'The mail key could not be stored securely. Settings were not changed.'); }
+            }
+            if ($profile['host'] !== '' && !filter_var($profile['host'], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)) {
+                return new WP_Error('host', 'Enter a valid SMTP hostname, without https:// or a port.');
+            }
+            $next[$provider] = $profile;
         }
-        if ($profile['host'] !== '' && !filter_var($profile['host'], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)) {
-            return new WP_Error('host', 'Enter a valid SMTP hostname, without https:// or a port.');
+        $p = $next[$next['provider']];
+        if ($next['enabled'] && (!is_email($p['from_email']) || ($next['provider'] === 'institutional' && $p['host'] === '') || ($p['auth'] && ($p['secret'] === '' || ($next['provider'] === 'institutional' && $p['username'] === ''))))) {
+            return new WP_Error('incomplete', 'Complete the selected sender’s email, SMTP details and authentication before enabling reset emails.');
         }
-        $next[$provider] = $profile;
-    }
-    $p = $next[$next['provider']];
-    if ($next['enabled'] && (!is_email($p['from_email']) || ($next['provider'] === 'institutional' && $p['host'] === '') || ($p['auth'] && ($p['secret'] === '' || ($next['provider'] === 'institutional' && $p['username'] === ''))))) {
-        return new WP_Error('incomplete', 'Complete the selected sender’s email, SMTP details and authentication before enabling reset emails.');
-    }
-    update_option('cic_recovery_mail', $next, false);
-    return true;
+        if ($next['enabled'] && $p['auth'] && !cic_recovery_secret($p['secret'], false)) {
+            return new WP_Error('mail_key_unreadable', 'This installation cannot decrypt the selected sender’s saved key. Replace the key before enabling reset emails.');
+        }
+        if (!update_option('cic_recovery_mail', $next, false) && get_option('cic_recovery_mail') !== $next) {
+            return new WP_Error('mail_save_failed', 'The mail settings could not be saved to this WordPress database.');
+        }
+        return true;
+    });
+}
+
+function cic_recovery_mail_key_status($profile) {
+    $secret = $profile['secret'] ?? '';
+    if (!is_string($secret) || $secret === '') return 'No key is stored in this WordPress database.';
+    if (!cic_recovery_secret($secret, false)) return 'A key is stored, but this installation cannot decrypt it. Enter a replacement key or restore the configuration used by the original installation.';
+    return 'A key is saved. Leave the field blank to keep it.';
 }
 
 function cic_recovery_mail_admin_page() {
@@ -50,7 +73,8 @@ function cic_recovery_mail_admin_page() {
     if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         check_admin_referer('cic_recovery_mail_save');
         $input = isset($_POST['cic_mail']) && is_array($_POST['cic_mail']) ? wp_unslash($_POST['cic_mail']) : array();
-        $result = cic_recovery_mail_save($input);
+        $revision = is_string($_POST['cic_mail_revision'] ?? null) ? sanitize_text_field(wp_unslash($_POST['cic_mail_revision'])) : '';
+        $result = cic_recovery_mail_save($input, $revision);
         add_settings_error('cic_recovery_mail', 'result', is_wp_error($result) ? $result->get_error_message() : 'Password reset email settings saved.', is_wp_error($result) ? 'error' : 'success');
     }
     $settings = cic_recovery_mail_settings();
@@ -60,12 +84,13 @@ function cic_recovery_mail_admin_page() {
         <?php cic_admin_settings_notifications(); ?>
         <form method="post" class="cic-admin-form" autocomplete="off">
             <?php wp_nonce_field('cic_recovery_mail_save'); ?>
+            <input type="hidden" name="cic_mail_revision" value="<?php echo esc_attr(cic_recovery_mail_revision($settings)); ?>">
             <div class="cic-admin-card">
                 <div class="cic-card-header"><h3><span class="dashicons dashicons-email-alt" aria-hidden="true"></span> Sending preferences</h3><p>Use IIT KGP’s institutional SMTP service when available, or choose a Gmail account.</p></div>
                 <div class="cic-card-body">
                     <div class="cic-field-group"><label for="cic-mail-provider">Active sender</label><select id="cic-mail-provider" name="cic_mail[provider]"><option value="institutional" <?php selected($settings['provider'], 'institutional'); ?>>Institutional SMTP — preferred</option><option value="gmail" <?php selected($settings['provider'], 'gmail'); ?>>Gmail — alternative</option></select></div>
                     <label><input type="checkbox" name="cic_mail[enabled]" value="1" <?php checked($settings['enabled']); ?>> Enable password-reset emails</label>
-                    <p class="description">Only the selected sender is used. Saving settings does not send an email.</p>
+                    <p class="description">These settings belong to <?php echo esc_html(home_url()); ?> and are saved in its WordPress database. Saving settings does not send an email.</p>
                 </div>
             </div>
             <?php foreach (array('institutional' => 'Institutional SMTP — IIT KGP', 'gmail' => 'Gmail account') as $provider => $title) : $p = $settings[$provider]; ?>
@@ -86,7 +111,7 @@ function cic_recovery_mail_admin_page() {
                             <p><label><input type="checkbox" name="cic_mail[institutional][auth]" value="1" <?php checked($p['auth'] ?? true); ?>> SMTP authentication required</label></p>
                             <div class="cic-field-group"><label for="institute-username">SMTP username</label><input id="institute-username" class="large-text" type="text" name="cic_mail[institutional][username]" value="<?php echo esc_attr($p['username'] ?? ''); ?>" autocomplete="off"></div>
                         <?php endif; ?>
-                        <div class="cic-field-group"><label for="<?php echo esc_attr($provider); ?>-password"><?php echo $provider === 'gmail' ? 'Gmail app password' : 'SMTP password / key'; ?></label><input id="<?php echo esc_attr($provider); ?>-password" class="large-text" type="password" name="cic_mail[<?php echo esc_attr($provider); ?>][password]" value="" autocomplete="new-password"><p class="description"><?php echo empty($p['secret']) ? 'No key saved yet.' : 'A key is saved. Leave blank to keep it, or enter a new key to replace it.'; ?> Saved keys are never displayed.</p></div>
+                        <div class="cic-field-group"><label for="<?php echo esc_attr($provider); ?>-password"><?php echo $provider === 'gmail' ? 'Gmail app password' : 'SMTP password / key'; ?></label><input id="<?php echo esc_attr($provider); ?>-password" class="large-text" type="password" name="cic_mail[<?php echo esc_attr($provider); ?>][password]" value="" autocomplete="new-password"><p class="description"><?php echo esc_html(cic_recovery_mail_key_status($p)); ?></p></div>
                         <p><label><input type="checkbox" name="cic_mail[<?php echo esc_attr($provider); ?>][remove_secret]" value="1"> Remove this sender’s saved key</label></p>
                         <?php if ($provider === 'gmail') : ?><p class="description">Google requires 2-Step Verification for app passwords. <a href="https://support.google.com/mail/answer/185833" target="_blank" rel="noopener noreferrer">Google’s app-password instructions</a></p><?php endif; ?>
                     </div>

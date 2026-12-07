@@ -50,16 +50,14 @@ function cic_admin_nav_tabs($active_tab = 'hero') {
         'academics'      => array('title' => __('Academics & Resources', 'cic-theme'), 'url' => admin_url('admin.php?page=cic-landing-academics'), 'icon' => 'dashicons-welcome-learn-more'),
         'social' => array('title' => 'Social Links', 'url' => admin_url('admin.php?page=cic-social-links'), 'icon' => 'dashicons-share'),
         'gallery'        => array('title' => __('Gallery', 'cic-theme'), 'url' => admin_url('admin.php?page=cic-landing-gallery'), 'icon' => 'dashicons-format-gallery'),
-        'header' => array('title' => __('Header', 'cic-theme'), 'url' => admin_url('admin.php?page=cic-header'), 'icon' => 'dashicons-heading'),
-        'footer' => array('title' => __('Footer', 'cic-theme'), 'url' => admin_url('admin.php?page=cic-footer'), 'icon' => 'dashicons-editor-kitchensink'),
     );
     ?>
     <div class="cic-admin-header-bar">
         <div class="cic-admin-brand">
             <span class="dashicons dashicons-welcome-widgets-menus"></span>
             <div>
-                <h2><?php esc_html_e('GSSST Website Settings', 'cic-theme'); ?></h2>
-                <p class="cic-admin-tagline"><?php esc_html_e('Manage Landing Page content, Navigation menus, and Site-wide Header & Footer', 'cic-theme'); ?></p>
+                <h2><?php esc_html_e('Landing Page Settings', 'cic-theme'); ?></h2>
+                <p class="cic-admin-tagline"><?php esc_html_e('Manage the content shown on the landing page.', 'cic-theme'); ?></p>
             </div>
         </div>
         <nav class="cic-admin-tabs">
@@ -208,7 +206,7 @@ function cic_render_news_page() {
                         <div class="cic-field-group">
                             <label for="ticker_count"><?php esc_html_e('Latest Ticker Messages Count', 'cic-theme'); ?></label>
                             <input type="number" id="ticker_count" name="cic_news_settings[ticker_count]" value="<?php echo esc_attr($settings['ticker_count']); ?>" min="1" max="50" class="small-text">
-                            <p class="description"><?php esc_html_e('Number of notices/announcements scrolling in the ticker.', 'cic-theme'); ?></p>
+                            <p class="description"><?php esc_html_e('Number of news and event items scrolling in the ticker.', 'cic-theme'); ?></p>
                         </div>
 
                         <div class="cic-field-group">
@@ -230,7 +228,8 @@ function cic_render_news_page() {
             </div>
         </form>
 
-        <!-- Direct News, Events, and Notices Management Dashboard -->
+        <!-- News and Events management -->
+        <p><?php esc_html_e('Before publishing or scheduling an event or news item, add its summary under Post settings → Add an excerpt. The summary appears on the homepage and archive. Use the + inserter to build the article from any available block. Select text to open formatting controls such as bold, italic and links.', 'cic-theme'); ?></p>
         <div class="cic-admin-grid-2">
             <!-- Events Section -->
             <div class="cic-admin-card">
@@ -375,14 +374,21 @@ function cic_render_about_head_page() {
 
                     <div class="cic-field-group">
                         <label for="about_body"><?php esc_html_e('About Us Paragraphs / Content', 'cic-theme'); ?></label>
-                        <textarea id="about_body" name="cic_about_head_settings[about_body]" rows="5" class="large-text"><?php echo esc_textarea($settings['about_body']); ?></textarea>
+                        <?php wp_editor($settings['about_body'], 'about_body', array(
+                            'textarea_name' => 'cic_about_head_settings[about_body]',
+                            'textarea_rows' => 8,
+                            'media_buttons' => false,
+                            'quicktags' => true,
+                            'tinymce' => array('toolbar1' => 'formatselect,bold,italic,bullist,numlist,blockquote,link,unlink,undo,redo', 'toolbar2' => ''),
+                        )); ?>
+                        <p class="description"><?php esc_html_e('Use the visual toolbar to format paragraphs, headings, bold text and lists. The complete content is preserved when saved.', 'cic-theme'); ?></p>
                     </div>
 
                     <div class="cic-fields-grid-3">
                         <div class="cic-field-group">
                             <label for="visible_lines"><?php esc_html_e('Visible Lines Limit', 'cic-theme'); ?></label>
                             <input type="number" id="visible_lines" name="cic_about_head_settings[visible_lines]" value="<?php echo esc_attr($settings['visible_lines']); ?>" min="0" step="1" class="small-text" aria-describedby="visible-lines-help">
-                            <p class="description" id="visible-lines-help"><?php esc_html_e('Enter the number of visible lines. Use 0 to show all lines.', 'cic-theme'); ?></p>
+                            <p class="description" id="visible-lines-help"><?php esc_html_e('Count lines separated by an explicit line break or a new paragraph. Screen wrapping does not count. Use 0 to show all text.', 'cic-theme'); ?></p>
                         </div>
 
                         <div class="cic-field-group">
@@ -463,7 +469,13 @@ function cic_render_about_head_page() {
 
                     <div class="cic-field-group">
                         <label for="head_message"><?php esc_html_e('Head Message Content', 'cic-theme'); ?></label>
-                        <textarea id="head_message" name="cic_about_head_settings[head_message]" rows="6" class="large-text"><?php echo esc_textarea($settings['head_message']); ?></textarea>
+                        <?php wp_editor($settings['head_message'], 'head_message', array(
+                            'textarea_name' => 'cic_about_head_settings[head_message]',
+                            'textarea_rows' => 8,
+                            'media_buttons' => false,
+                            'quicktags' => true,
+                            'tinymce' => array('toolbar1' => 'formatselect,bold,italic,bullist,numlist,blockquote,link,unlink,undo,redo', 'toolbar2' => ''),
+                        )); ?>
                         <p class="description"><?php esc_html_e('You can write multiple paragraphs. Separate them with empty lines.', 'cic-theme'); ?></p>
                     </div>
 
@@ -471,7 +483,7 @@ function cic_render_about_head_page() {
                         <div class="cic-field-group">
                             <label for="head_visible_lines"><?php esc_html_e('Head’s Message — Visible Lines Limit', 'cic-theme'); ?></label>
                             <input type="number" id="head_visible_lines" name="cic_about_head_settings[head_visible_lines]" value="<?php echo esc_attr($settings['head_visible_lines']); ?>" min="0" step="1" class="small-text" aria-describedby="head-visible-lines-help">
-                            <p class="description" id="head-visible-lines-help"><?php esc_html_e('Enter the number of complete message lines to show. Use 0 to show the full message. Read more expands the message; Show less restores this limit.', 'cic-theme'); ?></p>
+                            <p class="description" id="head-visible-lines-help"><?php esc_html_e('Count lines separated by an explicit line break or a new paragraph. Screen wrapping does not count. Use 0 to show the full message.', 'cic-theme'); ?></p>
                         </div>
                         <div class="cic-field-group">
                             <label for="head_read_more_text"><?php esc_html_e('Head’s Message — Read More Button Label', 'cic-theme'); ?></label>
@@ -538,7 +550,7 @@ function cic_render_dept_page() {
             <div class="cic-admin-card">
                 <div class="cic-card-header">
                     <h3><span class="dashicons dashicons-grid-view"></span> <?php esc_html_e('Explore Department Section', 'cic-theme'); ?></h3>
-                    <p><?php esc_html_e('Add, edit, or delete the cards shown under Explore Our Department.', 'cic-theme'); ?></p>
+                    <p><?php esc_html_e('Keep 3 to 5 cards under Explore Our Department.', 'cic-theme'); ?></p>
                 </div>
                 <div class="cic-card-body">
                     <div class="cic-field-group">
@@ -642,7 +654,7 @@ function cic_render_academics_page() {
             <div class="cic-admin-card">
                 <div class="cic-card-header">
                     <h3><span class="dashicons dashicons-welcome-learn-more"></span> <?php esc_html_e('Academics & Resources Section', 'cic-theme'); ?></h3>
-                    <p><?php esc_html_e('Manage columns and resource links for the bottom landing page section.', 'cic-theme'); ?></p>
+                    <p><?php esc_html_e('Keep 3 to 5 groups under Academics & Resources. Each group can have its own resource links.', 'cic-theme'); ?></p>
                 </div>
                 <div class="cic-card-body">
                     <div class="cic-field-group">
@@ -763,6 +775,7 @@ function cic_render_gallery_page() {
                         <button type="button" class="button button-secondary cic-repeater-add-gallery-btn">
                             <span class="dashicons dashicons-plus-alt2"></span> <?php esc_html_e('Add Single Image', 'cic-theme'); ?>
                         </button>
+                        <button type="button" class="button button-secondary cic-gallery-add-video-btn"><span class="dashicons dashicons-video-alt3"></span> <?php esc_html_e('Add Video Link', 'cic-theme'); ?></button>
                     </div>
                 </div>
 
@@ -791,7 +804,7 @@ function cic_render_gallery_page() {
                     <div class="cic-repeater" id="gallery-images-repeater">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                             <label><strong><?php esc_html_e('Gallery Photos (Drag to Reorder)', 'cic-theme'); ?></strong></label>
-                            <span class="description"><span id="cic-gallery-count"><?php echo count($images); ?></span> <?php esc_html_e('photo(s) in gallery', 'cic-theme'); ?></span>
+                            <span class="description"><span id="cic-gallery-count"><?php echo count($images); ?></span> <?php esc_html_e('item(s) in gallery', 'cic-theme'); ?></span>
                         </div>
 
                         <table class="widefat striped cic-repeater-table cic-gallery-table">
@@ -799,8 +812,9 @@ function cic_render_gallery_page() {
                                 <tr>
                                     <th style="width: 32px;"></th>
                                     <th style="width: 100px;"><?php esc_html_e('Preview', 'cic-theme'); ?></th>
-                                    <th><?php esc_html_e('Image URL / Source', 'cic-theme'); ?></th>
-                                    <th style="width: 220px;"><?php esc_html_e('Caption / Alt Text', 'cic-theme'); ?></th>
+                                    <th><?php esc_html_e('Photo or Video Link', 'cic-theme'); ?></th>
+                                    <th style="width: 220px;"><?php esc_html_e('Name and Description (3 words max)', 'cic-theme'); ?></th>
+                                    <th style="width: 100px;"><?php esc_html_e('Landing Page', 'cic-theme'); ?></th>
                                     <th style="width: 50px;"></th>
                                 </tr>
                             </thead>
@@ -811,24 +825,30 @@ function cic_render_gallery_page() {
                                         $url = isset($img['image_url']) ? $img['image_url'] : '';
                                         $alt = isset($img['alt']) ? $img['alt'] : '';
                                         $caption = isset($img['caption']) ? $img['caption'] : '';
+                                        $type = isset($img['type']) ? $img['type'] : 'image';
+                                        $name = isset($img['name']) ? $img['name'] : $alt;
+                                        $description = isset($img['description']) ? $img['description'] : $caption;
                                 ?>
                                     <tr class="cic-repeater-row cic-gallery-row">
                                         <td class="cic-row-handle" style="vertical-align: middle; cursor: grab;"><span class="dashicons dashicons-menu"></span></td>
                                         <td style="vertical-align: middle;">
                                             <div class="cic-media-preview-box cic-gallery-thumb-box">
-                                                <img src="<?php echo esc_url($url); ?>" alt="Preview" class="cic-img-preview" style="<?php echo empty($url) ? 'display:none;' : ''; ?>">
+                                                <img src="<?php echo esc_url($type === 'video' ? get_template_directory_uri() . '/assets/images/landingPage.jpeg' : $url); ?>" alt="Preview" class="cic-img-preview" style="<?php echo empty($url) ? 'display:none;' : ''; ?>">
                                                 <div class="cic-placeholder" style="<?php echo !empty($url) ? 'display:none;' : ''; ?>"><span class="dashicons dashicons-format-image"></span></div>
                                             </div>
                                         </td>
                                         <td style="vertical-align: middle;">
                                             <div class="cic-media-row" style="display: flex; gap: 8px; align-items: center;">
-                                                <input type="text" name="cic_gallery_settings[images][<?php echo $index; ?>][image_url]" value="<?php echo esc_attr($url); ?>" class="regular-text cic-media-url-input" placeholder="https://... or select from Media Library" style="width: 100%;" required>
-                                                <button type="button" class="button cic-media-upload-btn" style="white-space: nowrap;"><span class="dashicons dashicons-upload"></span> <?php esc_html_e('Choose Image', 'cic-theme'); ?></button>
+                                                <select name="cic_gallery_settings[images][<?php echo $index; ?>][type]" class="cic-gallery-type"><option value="image" <?php selected($type, 'image'); ?>>Photo</option><option value="video" <?php selected($type, 'video'); ?>>Video link</option></select>
+                                                <input type="text" name="cic_gallery_settings[images][<?php echo $index; ?>][image_url]" value="<?php echo esc_attr($url); ?>" class="regular-text cic-media-url-input" placeholder="https://..." style="width: 100%;" required>
+                                                <button type="button" class="button cic-media-upload-btn" style="white-space: nowrap;<?php echo $type === 'video' ? 'display:none;' : ''; ?>"><span class="dashicons dashicons-upload"></span> <?php esc_html_e('Choose Image', 'cic-theme'); ?></button>
                                             </div>
                                         </td>
                                         <td style="vertical-align: middle;">
-                                            <input type="text" name="cic_gallery_settings[images][<?php echo $index; ?>][alt]" value="<?php echo esc_attr($alt); ?>" class="regular-text" placeholder="<?php esc_attr_e('e.g. Robotics Lab', 'cic-theme'); ?>" style="width: 100%;">
+                                            <input type="text" name="cic_gallery_settings[images][<?php echo $index; ?>][name]" value="<?php echo esc_attr($name); ?>" placeholder="Name" style="width:100%;margin-bottom:5px">
+                                            <input type="text" name="cic_gallery_settings[images][<?php echo $index; ?>][description]" value="<?php echo esc_attr($description); ?>" maxlength="80" placeholder="Description (up to 3 words)" style="width:100%">
                                         </td>
+                                        <td style="vertical-align:middle"><label><input type="hidden" name="cic_gallery_settings[images][<?php echo $index; ?>][show_on_landing]" value="0"><input type="checkbox" name="cic_gallery_settings[images][<?php echo $index; ?>][show_on_landing]" value="1" <?php checked(!isset($img['show_on_landing']) || !empty($img['show_on_landing'])); ?>> Show</label></td>
                                         <td style="vertical-align: middle; text-align: center;">
                                             <button type="button" class="button-link cic-row-delete-btn text-danger" title="<?php esc_attr_e('Delete Photo', 'cic-theme'); ?>"><span class="dashicons dashicons-trash"></span></button>
                                         </td>
@@ -880,7 +900,7 @@ function cic_render_header_footer_page($section = 'header') {
     $footer = cic_get_footer_settings();
     ?>
     <div class="wrap cic-admin-wrap">
-        <?php cic_admin_nav_tabs($section); ?>
+        <h1><?php echo esc_html($section === 'header' ? __('Header Settings', 'cic-theme') : __('Footer Settings', 'cic-theme')); ?></h1>
 
         <?php cic_admin_settings_notifications(); ?>
 
@@ -1328,6 +1348,15 @@ function cic_render_faculty_page_settings() {
     <div class="wrap cic-admin-wrap">
         <div class="cic-admin-content">
             <h1 class="wp-heading-inline"><?php esc_html_e('Faculty Page Settings', 'cic-theme'); ?></h1>
+            <p>
+                <?php if (current_user_can('create_users')) : ?>
+                    <a class="button button-primary" href="<?php echo esc_url(cic_add_user_url('faculty')); ?>">Add Faculty</a>
+                <?php endif; ?>
+                <?php if (current_user_can('list_users')) : ?>
+                    <a class="button" href="<?php echo esc_url(admin_url('users.php?role=faculty')); ?>">List Faculty</a>
+                <?php endif; ?>
+                <a class="button" href="<?php echo esc_url(home_url('/faculty/')); ?>">View Faculty Directory</a>
+            </p>
             <p class="description"><?php esc_html_e('Manage the title and subtitle for the Faculty Directory page.', 'cic-theme'); ?></p>
             
             <form method="post" action="">

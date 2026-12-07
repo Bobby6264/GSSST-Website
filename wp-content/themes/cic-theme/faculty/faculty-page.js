@@ -23,7 +23,8 @@
                 var searchData = ($card.data('search') || '').toString().toLowerCase();
 
                 // 1. Role filter match
-                var matchesRole = (currentRoleFilter === 'all') || (role === currentRoleFilter);
+                var roles = role.toString().split(/\s+/);
+                var matchesRole = (currentRoleFilter === 'all') || (roles.indexOf(currentRoleFilter) !== -1);
 
                 // 2. Search term match
                 var matchesSearch = true;

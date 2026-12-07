@@ -6,6 +6,18 @@ function cic_erp_text($node) {
     return trim(preg_replace('/\s+/u', ' ', $node->textContent));
 }
 
+/** Restore spacing for the known statement flattened by the ERP importer. */
+function cic_erp_restore_statement_spacing($statement) {
+    $phrases = array(
+        'Optical Access Networks - System and Protocol Design, Performance Analysis',
+        'Open Access Network, Video Distribution and Local Sharing, Optical Access Network Protection and Restoration',
+        'Optical Backbone - Elastic Optical Networks, SDN for Optical Control Plane design',
+        'Optical Wireless Network Design',
+        'Wireless Network Performance Evaluation using Stocastic Geometry',
+    );
+    return $statement === implode('', $phrases) ? implode(' ', $phrases) : $statement;
+}
+
 function cic_erp_section_items($node) {
     $items = array();
     $xpath = new DOMXPath($node->ownerDocument);
@@ -38,10 +50,10 @@ function cic_erp_extract_section($xpath, $labels) {
         }
 
         // For headings, collect the section up to the next heading.
-        if (in_array(strtolower($label_node->nodeName), array('h2', 'h3', 'h4'), true)) {
+        if (preg_match('/^h([2-4])$/i', $label_node->nodeName, $current_level)) {
             $fragment = $label_node->ownerDocument->createElement('div');
             for ($next = $label_node->nextSibling; $next; $next = $next->nextSibling) {
-                if ($next instanceof DOMElement && preg_match('/^h[2-4]$/i', $next->nodeName)) break;
+                if ($next instanceof DOMElement && preg_match('/^h([2-4])$/i', $next->nodeName, $next_level) && (int) $next_level[1] <= (int) $current_level[1]) break;
                 $fragment->appendChild($next->cloneNode(true));
             }
             if (cic_erp_text($fragment)) {
@@ -51,6 +63,66 @@ function cic_erp_extract_section($xpath, $labels) {
         }
     }
     return null;
+}
+
+/** ERP empty-state text can appear in the same markup as a student field. */
+function cic_erp_student_field($value) {
+    if (!is_string($value)) return '';
+    $value = trim(preg_replace('/\s+/u', ' ', $value));
+    return preg_match('/^no records? found[.!]?$/iu', $value) ? '' : $value;
+}
+
+/** Extract student names and programmes from the student sections on an IITKGP faculty page. */
+function cic_erp_extract_students($xpath) {
+    $students = array();
+    $sections_found = false;
+    $headings = iterator_to_array($xpath->query('//*[self::h2 or self::h3 or self::h4 or self::h5 or self::button or self::a or @role="tab"]'));
+    $in_alumni = false;
+    foreach ($headings as $index => $heading) {
+        $label = cic_erp_text($heading);
+        if (preg_match('/^alumni members?$/i', $label)) {
+            $in_alumni = true;
+            continue;
+        }
+        if (!preg_match('/\b(ph\.?\s*d\.?|m\.?\s*tech|m\.?\s*s\.?|b\.?\s*tech|b\.?\s*s\.?|dual degree|research scholars?)\s+students?\b/i', $label, $match)) continue;
+        $sections_found = true;
+        $programme = preg_replace('/\s+students?\s*$/i', '', trim($match[0]));
+        $level = preg_match('/^h([2-5])$/i', $heading->nodeName, $heading_level) ? (int) $heading_level[1] : 4;
+        for ($next_index = $index + 1; $next_index < count($headings); $next_index++) {
+            $name_node = $headings[$next_index];
+            if (preg_match('/^h([2-5])$/i', $name_node->nodeName, $next_level) && (int) $next_level[1] <= $level) break;
+            if (!preg_match('/^h[4-5]$/i', $name_node->nodeName)) continue;
+            $name = cic_erp_student_field(cic_erp_text($name_node));
+            if (!$name || strlen($name) > 120 || stripos($name, 'student') !== false || stripos($name, 'area of research') !== false) continue;
+            $card_text = cic_erp_text($name_node->parentNode);
+            if (strlen($card_text) < strlen($name) + 8 && $name_node->parentNode->parentNode) $card_text = cic_erp_text($name_node->parentNode->parentNode);
+            $year = '';
+            if (preg_match('/\s+\(((?:19|20)\d{2})\)\s*$/', $name, $year_match)) {
+                $year = $year_match[1];
+                $name = trim(preg_replace('/\s+\(((?:19|20)\d{2})\)\s*$/', '', $name));
+            }
+            if (!cic_erp_student_field($name)) continue;
+            preg_match('/Area of Research:\s*(.*?)(?=\s*Thesis Title:|$)/iu', $card_text, $research_match);
+            preg_match('/Thesis Title:\s*(.*)$/iu', $card_text, $thesis_match);
+            $students[] = array(
+                'name' => $name,
+                'programme' => $programme,
+                'research' => cic_erp_student_field($research_match[1] ?? ''),
+                'thesis' => cic_erp_student_field($thesis_match[1] ?? ''),
+                'year' => $year,
+                'is_alumni' => $in_alumni,
+            );
+        }
+    }
+    $unique = array();
+    foreach ($students as $student) $unique[strtolower($student['name'] . '|' . $student['programme'])] = $student;
+    return array('records' => array_slice(array_values($unique), 0, 200), 'found' => $sections_found);
+}
+
+/** Read completed project list items from the institute's Completed Projects panel. */
+function cic_erp_extract_completed_projects($xpath) {
+    $node = cic_erp_extract_section($xpath, array('completed projects'));
+    return $node ? array_slice(cic_erp_section_items($node), 0, 200) : array();
 }
 
 function cic_erp_parse_profile($html) {
@@ -66,6 +138,8 @@ function cic_erp_parse_profile($html) {
     $statement_node = cic_erp_extract_section($xpath, array('research statement'));
     $publications_node = cic_erp_extract_section($xpath, array('selected publications'));
     $projects_node = cic_erp_extract_section($xpath, array('current projects'));
+    $student_result = cic_erp_extract_students($xpath);
+    $completed_projects = cic_erp_extract_completed_projects($xpath);
 
     $areas_list = $areas_node ? $xpath->query('.//ul|.//ol', $areas_node)->item(0) : null;
     $areas = $areas_list ? cic_erp_section_items($areas_list) : ($areas_node ? cic_erp_section_items($areas_node) : array());
@@ -80,11 +154,14 @@ function cic_erp_parse_profile($html) {
         'research_statement' => mb_substr($statement, 0, 10000),
         'selected_publications' => array_slice($publications, 0, 50),
         'current_projects' => array_slice($projects, 0, 50),
+        'students' => $student_result['records'],
+        'completed_projects' => $completed_projects,
         '_found' => array(
             'research_areas' => (bool) $areas_node,
             'research_statement' => (bool) $statement_node,
             'selected_publications' => (bool) $publications_node,
             'current_projects' => (bool) $projects_node,
+            'students' => $student_result['found'],
         ),
     );
 }

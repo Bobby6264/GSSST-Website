@@ -1,0 +1,139 @@
+GSSST LANDING PAGE TYPOGRAPHY NOTES
+==================================
+
+Scope
+-----
+This reference records the typography currently used on the landing page. It is
+based on landing-page/landing-page.css plus the shared theme variables in
+assets/css/main.css. Keep the CSS as the source of truth; update this note when
+those styles change. Sizes are CSS pixels unless stated otherwise.
+
+FONT FAMILIES
+-------------
+Source Serif 4, Georgia, serif
+  Landing page display and editorial serif. Loaded at weight 400 in the landing
+  page stylesheet. Used for the hero title, About/Head message copy, and italic
+  parts of the Head title. The italic face may fall back if no italic web-font
+  face is loaded.
+
+Source Sans 3, Arial, sans-serif
+  Landing page sans family, loaded at weights 400, 500, 600 and 700. Used for
+  landing body/utility text, department cards, descriptions, action links and
+  academic resource cards. It is assigned as --font-body inside #main-content.
+
+Lora, Georgia, serif
+  Shared theme --font-heading (loaded at 400, 600, 700 and italic 400). Landing
+  section headings, About heading, Head heading/name and academic column titles
+  that use --font-heading currently resolve to Lora, rather than Source Serif 4.
+
+Inter, system sans-serif stack
+  Shared theme --font-body. The landing page overrides --font-body to Source
+  Sans 3 within #main-content, so landing content using that variable uses
+  Source Sans 3. Shared elements outside #main-content may still use Inter.
+
+Plus Jakarta Sans, sans-serif
+  Shared theme --font-interactive. Buttons, announcement tabs/actions and
+  announcement card titles use this family. Loaded at weights 500–800.
+
+TYPE ROLES AND CURRENT VALUES
+-----------------------------
+Hero title (h1)
+  Family: Source Serif 4, Georgia, serif
+  Size: clamp(32px, 3.4vw, 50px); on phones (max-width 768px): 28px;
+       on 769–1024px screens: 40px
+  Weight: 400 (regular), normal style
+  Line-height: 1.15; letter spacing: -0.02em
+  Color: #fff; subtle text shadow 0 2px 4px rgba(0,0,0,.5)
+
+Hero subtitle
+  Family: Source Sans 3 via --font-body
+  Size: 17px; phone override: 16px
+  Weight: 500 (medium); line-height: 1.85
+  Color: white at 82% opacity (rgba(255,255,255,.82))
+  Text shadow: 0 1px 3px rgba(0,0,0,.5)
+
+Main section heading role (About, Head, section headings)
+  Family: Lora via --font-heading
+  Size: --landing-section-size = clamp(26px, 2.2vw, 34px)
+  Weight: 600 (semibold); dark theme text color via --text-dark
+  Line-height varies by component: 1.2 (About), 1.25 (Head), 1.3 (sections)
+  Section and Head headings may use -0.02em letter spacing.
+
+About and Head message body
+  Family: Source Serif 4, Georgia, serif
+  Size: 18px; weight: 400 (regular); style: normal
+  Line-height: 1.8
+  Color: --text-body mixed 90% with the page background (slightly softened).
+  Paragraph spacing: 14px About; 12px Head.
+
+Department card titles
+  Family: Source Sans 3, Arial, sans-serif
+  Size: 23px; weight: 600; color: --text-dark.
+
+Department card descriptions
+  Family: Source Sans 3, Arial, sans-serif
+  Size: 18px; weight: 500; line-height: 1.65; color #64748b.
+
+Department card action links
+  Family: Source Sans 3, Arial, sans-serif
+  Size: 17px; weight: 600; blue #2563eb.
+
+Academic resource column heading
+  Family: Lora via --font-heading
+  Size: 22px; weight: 600; color --primary-navy.
+
+Academic resource link
+  Family: Source Sans 3, Arial, sans-serif
+  Size: 17px; weight: 600; color --text-dark.
+
+News and events card title
+  Family: Plus Jakarta Sans via --font-interactive
+  Size: clamp(20px, 1.45vw, 24px); weight: 600
+  Line-height: 1.35; letter spacing: -0.02em.
+
+News/event summary and list links
+  Family: Source Sans 3 via --font-body; usually 17px and weight 500.
+  Summary line-height: 1.65; list links line-height: 1.6.
+
+Buttons, actions, labels and metadata
+  Typical action size: 15px (--landing-action-size), weight 600.
+  Typical metadata size: 15px (--landing-meta-size); weights commonly 600.
+  Hero buttons use Plus Jakarta Sans, 15px, weight 600, letter spacing .015em.
+  Head gold tag: 15px, weight 600, 1.5px letter spacing, uppercase.
+  Notices ticker: 13px base; “LATEST” label 16px, weight 600, .8px spacing.
+
+FONT WEIGHT QUICK GUIDE
+-----------------------
+400 = regular/light visual presence (serif hero and message body)
+500 = medium (supporting paragraphs and summaries)
+600 = semibold (section/card headings, controls, labels and links)
+700 = bold (available for Source Sans 3 and shared theme fonts; not the main
+      landing hero/title treatment)
+
+OPACITY AND LIGHTNESS
+---------------------
+Opacity belongs to the text color or its element; font weight is separate.
+The key landing copy treatment is the hero subtitle at 82% white opacity.
+The hero image itself is at 80% opacity, while its dark radial scrim is a
+separate background layer. The hero title is solid white with a black shadow.
+Message body text is softened with color-mix rather than element opacity, so
+its paragraphs and links do not become uniformly transparent. Other text colors
+use theme variables that change in dark mode (notably --text-dark and
+--text-body); preserve those variables where possible.
+
+RESPONSIVE NOTES
+----------------
+At widths up to 768px the hero title is 28px and subtitle is 16px. At widths
+769–1024px the hero title is 40px. Between these breakpoints the hero title uses
+the clamp rule above. The main section size also scales from 26px to 34px.
+Keep the current line heights and natural wrapping when reusing styles; avoid
+making all headings bold, since the 400-weight serif hero is intentional.
+
+SOURCE LOCATIONS
+----------------
+Landing roles and component rules: wp-content/themes/cic-theme/landing-page/
+  landing-page.css
+Shared font variables and imported Lora/Inter/Plus Jakarta Sans faces:
+  wp-content/themes/cic-theme/assets/css/main.css
+Landing page HTML structure and heading levels:
+  wp-content/themes/cic-theme/landing-page/landing-page.php

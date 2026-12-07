@@ -3,64 +3,237 @@
 if (!defined('ABSPATH')) exit;
 
 add_action('init', function () {
-    foreach (array('cic_project' => array('Projects', 'Project'), 'cic_course' => array('Courses', 'Course')) as $type => $labels) {
+    foreach (array('cic_project' => array('Projects', 'Project'), 'cic_course' => array('Courses', 'Course'), 'cic_publication' => array('Publications', 'Publication')) as $type => $labels) {
         register_post_type($type, array(
             'labels' => array('name' => $labels[0], 'singular_name' => $labels[1], 'add_new_item' => 'Add ' . $labels[1]),
-            'public' => true, 'show_in_rest' => true, 'capability_type' => $type === 'cic_project' ? array('cic_project', 'cic_projects') : 'page', 'map_meta_cap' => true,
-            'rewrite' => array('slug' => $type === 'cic_project' ? 'projects' : 'courses'),
-            'supports' => $type === 'cic_project' ? array('title', 'editor', 'excerpt', 'thumbnail', 'author', 'revisions') : array('title', 'editor', 'excerpt'), 'menu_icon' => 'dashicons-welcome-learn-more',
+            'public' => true, 'show_in_rest' => true, 'capability_type' => array($type, $type . 's'), 'map_meta_cap' => true,
+            'show_in_menu' => in_array($type, array('cic_project', 'cic_publication'), true) ? false : true,
+            'rewrite' => array('slug' => $type === 'cic_project' ? 'projects' : ($type === 'cic_publication' ? 'publications' : 'courses')),
+            'supports' => $type === 'cic_course' ? array('title') : array('title', 'editor', 'excerpt', 'author', 'revisions'), 'menu_icon' => $type === 'cic_publication' ? 'dashicons-media-text' : 'dashicons-welcome-learn-more',
         ));
     }
 });
 add_action('add_meta_boxes', function () {
-    foreach (array('cic_project', 'cic_course') as $type) add_meta_box('cic_academic_record', 'Record details', 'cic_academic_record_form', $type);
+    foreach (array('cic_project', 'cic_publication') as $type) add_meta_box('cic_academic_record', 'Record details', 'cic_academic_record_form', $type);
 });
 function cic_academic_record_form($post) {
     wp_nonce_field('cic_academic_record', 'cic_academic_nonce');
     $data = (array) get_post_meta($post->ID, 'cic_record', true);
     $statuses = $post->post_type === 'cic_project' ? array('current' => 'Ongoing', 'completed' => 'Completed') : array('current' => 'Current', 'archived' => 'Archived');
-    echo '<p><label>Status <select name="cic_record[status]">';
-    foreach ($statuses as $value => $label) echo '<option value="' . esc_attr($value) . '" ' . selected($data['status'] ?? 'current', $value, false) . '>' . esc_html($label) . '</option>';
-    echo '</select></label></p>';
+    if ($post->post_type === 'cic_project') {
+        echo '<p><label>Status <select name="cic_record[status]">';
+        foreach ($statuses as $value => $label) echo '<option value="' . esc_attr($value) . '" ' . selected($data['status'] ?? 'current', $value, false) . '>' . esc_html($label) . '</option>';
+        echo '</select></label></p>';
+    }
     if ($post->post_type === 'cic_project') echo '<p>Use the editor for the full project description, the excerpt for a short summary, and Featured image for an optional project image. Faculty can manage their own projects; administrators can assign ownership.</p>';
-    foreach (array('code' => 'Project or course code', 'lead' => 'Faculty / investigator', 'sponsor' => 'Sponsor or programme', 'url' => 'Related webpage URL') as $key => $label) {
+    if (in_array($post->post_type, array('cic_project', 'cic_publication'), true) && (current_user_can('edit_cic_' . ($post->post_type === 'cic_project' ? 'projects' : 'publications')) || current_user_can('manage_options') || ($post->ID && current_user_can('edit_post', $post->ID)))) {
+        $prefix = $post->post_type;
+        $visibility = get_post_meta($post->ID, $prefix . '_visibility', true) ?: 'public';
+        $contributors = array_map('absint', (array) get_post_meta($post->ID, $prefix . '_contributors', true));
+        $viewers = array_map('absint', (array) get_post_meta($post->ID, $prefix . '_viewers', true));
+        $administrator_ids = array_map('absint', get_users(array('role' => 'administrator', 'fields' => 'ID')));
+        $contributors = array_values(array_unique(array_merge($contributors, $administrator_ids)));
+        $viewers = array_values(array_unique(array_merge($viewers, $contributors, $administrator_ids)));
+        $people = get_users(array('orderby' => 'display_name', 'order' => 'ASC', 'number' => -1, 'fields' => array('ID', 'display_name')));
+        echo '<hr><h3>' . esc_html($post->post_type === 'cic_project' ? 'Project' : 'Publication') . ' visibility and access</h3><p><label for="' . esc_attr($prefix) . '_visibility"><strong>Visibility</strong></label><br><select id="' . esc_attr($prefix) . '_visibility" name="' . esc_attr($prefix) . '_visibility"><option value="public" ' . selected($visibility, 'public', false) . '>Public — anyone can view</option><option value="users" ' . selected($visibility, 'users', false) . '>All signed-in users</option><option value="private" ' . selected($visibility, 'private', false) . '>Private — selected team only</option></select></p>';
+        echo '<p>Administrators automatically have contributor and viewer access. Contributors automatically have viewer access. Private records are hidden from everyone outside the selected team.</p>';
+        if (current_user_can('manage_options')) {
+            $requested_owner = isset($_GET['cic_faculty_owner']) ? absint(wp_unslash($_GET['cic_faculty_owner'])) : 0;
+            $selected_owner = $requested_owner ?: (int) $post->post_author;
+            $faculty_users = get_users(array('role' => 'faculty', 'orderby' => 'display_name', 'order' => 'ASC', 'number' => -1));
+            echo '<p><label for="cic_record_faculty_owner"><strong>Faculty owner</strong></label><br><select class="widefat" id="cic_record_faculty_owner" name="cic_record_faculty_owner"><option value="0">Select faculty</option>';
+            foreach ($faculty_users as $faculty_user) echo '<option value="' . (int) $faculty_user->ID . '" ' . selected($selected_owner, (int) $faculty_user->ID, false) . '>' . esc_html($faculty_user->display_name) . '</option>';
+            echo '</select><span class="description">The record appears on this faculty member’s profile. Add other faculty as contributors below.</span></p>';
+        }
+        foreach (array('contributors' => array('Contributors', $contributors), 'viewers' => array('Viewers', $viewers)) as $field => $details) {
+            echo '<p><label for="' . esc_attr($prefix . '_' . $field) . '"><strong>' . esc_html($details[0]) . '</strong></label><br><select class="widefat" multiple size="6" id="' . esc_attr($prefix . '_' . $field) . '" name="' . esc_attr($prefix . '_' . $field) . '[]">';
+            foreach ($people as $person) echo '<option value="' . (int) $person->ID . '" ' . selected(in_array((int) $person->ID, $details[1], true), true, false) . '>' . esc_html($person->display_name) . '</option>';
+            echo '</select><span class="description">Hold Ctrl (Windows/Linux) or Command (Mac) to select multiple people.</span></p>';
+        }
+    }
+    $record_fields = cic_academic_record_fields($post->post_type);
+    foreach ($record_fields as $key => $label) {
         if ($post->post_type === 'cic_project' && $key === 'lead' && !current_user_can('manage_options')) {
             echo '<p>Project lead: ' . esc_html(get_the_author_meta('display_name', $post->post_author ?: get_current_user_id())) . '</p>';
             continue;
         }
-        echo '<p><label>' . esc_html($label) . '<br><input class="widefat" type="' . ($key === 'url' ? 'url' : 'text') . '" name="cic_record[' . esc_attr($key) . ']" value="' . esc_attr($data[$key] ?? '') . '"></label></p>';
+        echo '<p><label>' . esc_html($label) . '<br><input class="widefat" type="' . ($key === 'url' ? 'url' : 'text') . '" name="cic_record[' . esc_attr($key) . ']" required value="' . esc_attr($data[$key] ?? '') . '"></label></p>';
     }
 }
-add_action('save_post', function ($id) {
-    if (!in_array(get_post_type($id), array('cic_project', 'cic_course'), true) || !current_user_can('edit_post', $id) || wp_is_post_revision($id) || (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE)) return;
-    if (!isset($_POST['cic_academic_nonce']) || !is_string($_POST['cic_academic_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['cic_academic_nonce'])), 'cic_academic_record')) return;
-    $input = isset($_POST['cic_record']) && is_array($_POST['cic_record']) ? wp_unslash($_POST['cic_record']) : array();
+function cic_academic_record_fields($type) {
+    return $type === 'cic_publication'
+        ? array('year' => 'Publication year', 'venue' => 'Journal / conference', 'doi' => 'DOI', 'url' => 'Publication URL')
+        : array('code' => 'Project code', 'lead' => 'Faculty / investigator', 'sponsor' => 'Sponsor or programme', 'url' => 'Related webpage URL');
+}
+
+function cic_academic_record_is_form_save($id) {
+    return $id && current_user_can('edit_post', $id) && !wp_is_post_revision($id)
+        && !(defined('DOING_AUTOSAVE') && DOING_AUTOSAVE)
+        && is_string($_POST['cic_academic_nonce'] ?? null)
+        && wp_verify_nonce(wp_unslash($_POST['cic_academic_nonce']), 'cic_academic_record');
+}
+
+function cic_academic_record_form_data($type, $id) {
+    $input = is_array($_POST['cic_record'] ?? null) ? wp_unslash($_POST['cic_record']) : array();
     $clean = array();
-    foreach (array('code', 'lead', 'sponsor') as $key) $clean[$key] = sanitize_text_field(is_string($input[$key] ?? null) ? $input[$key] : '');
-    if (get_post_type($id) === 'cic_project' && !current_user_can('manage_options')) $clean['lead'] = get_the_author_meta('display_name', get_post_field('post_author', $id));
-    $clean['url'] = esc_url_raw(is_string($input['url'] ?? null) ? $input['url'] : '', array('http', 'https'));
-    $allowed = get_post_type($id) === 'cic_project' ? array('current', 'completed') : array('current', 'archived');
-    $clean['status'] = in_array($input['status'] ?? '', $allowed, true) ? $input['status'] : 'current';
+    foreach (array_keys(cic_academic_record_fields($type)) as $key) {
+        $value = is_string($input[$key] ?? null) ? $input[$key] : '';
+        $clean[$key] = $key === 'url' ? esc_url_raw($value, array('http', 'https')) : sanitize_text_field($value);
+    }
+    if ($type === 'cic_project') {
+        if (!current_user_can('manage_options')) $clean['lead'] = get_the_author_meta('display_name', get_post_field('post_author', $id));
+        $clean['status'] = in_array($input['status'] ?? '', array('current', 'completed'), true) ? $input['status'] : '';
+    }
+    return $clean;
+}
+
+add_filter('wp_insert_post_data', function ($data, $postarr) {
+    $type = $data['post_type'];
+    $id = absint($postarr['ID'] ?? 0);
+    if (!in_array($type, array('cic_project', 'cic_publication'), true) || !cic_academic_record_is_form_save($id)) return $data;
+
+    $clean = cic_academic_record_form_data($type, $id);
+    $missing = array();
+    foreach (array('post_title' => 'Title', 'post_content' => 'Description', 'post_excerpt' => 'Excerpt') as $key => $label) {
+        if (trim(wp_strip_all_tags(wp_unslash($data[$key]))) === '') $missing[] = $label;
+    }
+    $labels = cic_academic_record_fields($type) + array('status' => 'Status');
+    foreach ($clean as $key => $value) {
+        if ($value === '' || ($key === 'url' && !wp_parse_url($value, PHP_URL_HOST)) || ($key === 'year' && !preg_match('/^[1-9][0-9]{3}$/D', $value))) {
+            $missing[] = $labels[$key];
+        }
+    }
+    if ($missing) {
+        wp_die(esc_html('Complete these fields before saving: ' . implode(', ', $missing) . '.'), 'Academic record details required', array('response' => 422, 'back_link' => true));
+    }
+    return $data;
+}, 10, 2);
+
+add_action('save_post', function ($id) {
+    $type = get_post_type($id);
+    if (!in_array($type, array('cic_project', 'cic_publication'), true) || !cic_academic_record_is_form_save($id)) return;
+    $clean = cic_academic_record_form_data($type, $id);
     update_post_meta($id, 'cic_record', $clean);
+    if (in_array(get_post_type($id), array('cic_project', 'cic_publication'), true)) {
+        $prefix = get_post_type($id);
+        if (current_user_can('manage_options') && isset($_POST['cic_record_faculty_owner'])) {
+            $owner_id = absint(wp_unslash($_POST['cic_record_faculty_owner']));
+            $owner = $owner_id ? get_userdata($owner_id) : false;
+            if ($owner && in_array('faculty', (array) $owner->roles, true) && (int) get_post_field('post_author', $id) !== $owner_id) {
+                static $updating_faculty_owner = false;
+                if (!$updating_faculty_owner) {
+                    $updating_faculty_owner = true;
+                    wp_update_post(array('ID' => $id, 'post_author' => $owner_id));
+                    $updating_faculty_owner = false;
+                }
+            }
+        }
+        $visibility = isset($_POST[$prefix . '_visibility']) && is_string($_POST[$prefix . '_visibility']) ? sanitize_key(wp_unslash($_POST[$prefix . '_visibility'])) : (get_post_meta($id, $prefix . '_visibility', true) ?: 'public');
+        update_post_meta($id, $prefix . '_visibility', in_array($visibility, array('public', 'users', 'private'), true) ? $visibility : 'public');
+        $selected_contributors = isset($_POST[$prefix . '_contributors']) && is_array($_POST[$prefix . '_contributors']) ? array_map('absint', wp_unslash($_POST[$prefix . '_contributors'])) : array();
+        $selected_contributors = array_values(array_unique(array_filter(array_merge($selected_contributors, array_map('absint', get_users(array('role' => 'administrator', 'fields' => 'ID')))), static function ($user_id) { return $user_id > 0 && get_userdata($user_id); })));
+        foreach (array('contributors', 'viewers') as $field) {
+            $raw_ids = isset($_POST[$prefix . '_' . $field]) && is_array($_POST[$prefix . '_' . $field]) ? wp_unslash($_POST[$prefix . '_' . $field]) : array();
+            $ids = array_values(array_unique(array_filter(array_map('absint', $raw_ids), static function ($user_id) { return $user_id > 0 && get_userdata($user_id); })));
+            if ($field === 'viewers') $ids = array_values(array_unique(array_merge($ids, array_filter($selected_contributors))));
+            update_post_meta($id, $prefix . '_' . $field, $ids);
+        }
+    }
 });
+function cic_project_title($title) {
+    return trim(preg_replace('/^(?:\s*\[demo(?: only)?\]\s*|\s*demo only\s*[:–—-]\s*)+/iu', '', $title));
+}
+
+function cic_project_is_demo($data) {
+    return ($data['code'] ?? '') === 'DEMO-VISIBILITY';
+}
+
+function cic_project_summary($post) {
+    if (!empty($post->post_password)) return '';
+    return trim(wp_strip_all_tags($post->post_excerpt));
+}
+
+/** Link a project lead to a matching public faculty profile. */
+function cic_project_lead_profile_url($lead, $author_id) {
+    $normalize = static function ($name) {
+        $name = preg_replace('/^(?:(?:prof(?:essor)?|dr)\.?\s+)+/iu', '', trim($name));
+        return mb_strtolower(preg_replace('/\s+/u', ' ', $name));
+    };
+    $author = get_userdata($author_id);
+    $lead_name = $normalize($lead);
+    if ($lead_name === '') return '';
+    if (cic_user_is_faculty_or_head($author) && $lead_name === $normalize($author->display_name)) {
+        return add_query_arg('member', $author->ID, home_url('/faculty/'));
+    }
+    $matches = array();
+    foreach (cic_get_faculty_members() as $faculty) {
+        if ($lead_name === $normalize($faculty['name'])) $matches[] = $faculty['profile_url'];
+    }
+    return count($matches) === 1 ? $matches[0] : '';
+}
+
+function cic_project_title_key($title) {
+    return strtolower(preg_replace('/\s+/', ' ', trim($title)));
+}
+
+function cic_imported_projects($faculty) {
+    $projects = array();
+    foreach (array('current_projects' => 'current', 'completed_projects' => 'completed') as $field => $status) {
+        foreach ((array) ($faculty[$field] ?? array()) as $title) {
+            $key = cic_project_title_key($title);
+            if ($key === '' || isset($projects[$key])) continue;
+            $projects[$key] = array(
+                'title' => cic_project_title($title),
+                'status' => $status,
+                'lead' => $faculty['name'],
+                'faculty_url' => $faculty['profile_url'],
+                'summary' => '',
+            );
+        }
+    }
+    return $projects;
+}
+
 function cic_academic_projects(array $faculty_members) {
     $projects = array();
+    $faculty_names = array_column($faculty_members, 'name', 'id');
     $posts = get_posts(array('post_type' => 'cic_project', 'numberposts' => -1));
     if ($posts) {
         cache_users(array_unique(wp_list_pluck($posts, 'post_author')));
     }
     foreach ($posts as $post) {
         $data = (array) get_post_meta($post->ID, 'cic_record', true);
-        $key = strtolower(preg_replace('/\s+/', ' ', trim($post->post_title)));
-        $projects[$key] = array_merge($data, array('title' => $post->post_title, 'status' => $data['status'] ?? 'current', 'lead' => ($data['lead'] ?? '') ?: get_the_author_meta('display_name', $post->post_author), 'url' => get_permalink($post), 'faculty_url' => in_array('faculty', (array) (get_userdata($post->post_author)->roles ?? array()), true) ? add_query_arg('member', $post->post_author, home_url('/faculty/')) : '', 'description' => get_the_excerpt($post)));
+        if (!cic_user_can_access_project($post->ID)) continue;
+        $key = cic_project_title_key($post->post_title);
+        $faculty_ids = array_map('absint', (array) get_post_meta($post->ID, 'cic_project_contributors', true));
+        $faculty_ids[] = (int) $post->post_author;
+        $projects[$key] = array_merge($data, array(
+            'title' => cic_project_title($post->post_title),
+            'status' => $data['status'] ?? 'current',
+            'lead' => ($data['lead'] ?? '') ?: get_the_author_meta('display_name', $post->post_author),
+            'url' => get_permalink($post),
+            'summary' => cic_project_summary($post),
+            'faculty_names' => array_values(array_intersect_key($faculty_names, array_flip($faculty_ids))),
+        ));
     }
+    $erp_projects = array();
+    $erp_faculty_names = array();
     foreach ($faculty_members as $faculty) {
-        foreach ($faculty['current_projects'] as $title) {
-            $key = strtolower(preg_replace('/\s+/', ' ', trim($title)));
-            if (isset($projects[$key])) continue;
-            $projects[$key] = array('title' => $title, 'status' => 'current', 'lead' => $faculty['name'], 'sponsor' => '', 'url' => $faculty['profile_url'], 'faculty_url' => $faculty['profile_url'], 'description' => '');
+        foreach (cic_imported_projects($faculty) as $key => $project) {
+            $erp_faculty_names[$key][] = $faculty['name'];
+            if (!isset($erp_projects[$key]) || ($erp_projects[$key]['status'] === 'completed' && $project['status'] === 'current')) {
+                $erp_projects[$key] = $project;
+            }
         }
     }
+    $projects += $erp_projects;
+    foreach ($projects as $key => &$project) {
+        $project['faculty_names'] = array_unique(array_merge(
+            $project['faculty_names'] ?? array(),
+            $erp_faculty_names[$key] ?? array()
+        ));
+    }
+    unset($project);
     return array_values($projects);
 }
 /** Resolve placeholders to their own pages, preserving administrator destinations. */
@@ -121,9 +294,9 @@ function cic_connect_academic_links() {
 
 function cic_ensure_academics_page() {
     if (!current_user_can('manage_options')) return;
-    if (!get_option('cic_academic_routes_v2')) {
+    if (!get_option('cic_academic_routes_v3')) {
         flush_rewrite_rules(false);
-        update_option('cic_academic_routes_v2', 1);
+        update_option('cic_academic_routes_v3', 1);
     }
     if (!get_option('cic_academic_links_v1')) {
         cic_connect_academic_links();

@@ -1,3 +1,15 @@
+x-wordpress-environment: &wordpress-environment
+  WORDPRESS_DB_HOST: db:3306
+  WORDPRESS_DB_USER: wpuser
+  WORDPRESS_DB_PASSWORD: wppassword
+  WORDPRESS_DB_NAME: wordpress
+  WORDPRESS_CONFIG_EXTRA: |
+    if (!defined('WP_REDIS_HOST')) { define('WP_REDIS_HOST', 'redis'); }
+    if (!defined('WP_REDIS_PORT')) { define('WP_REDIS_PORT', 6379); }
+    if (!defined('WP_REDIS_PREFIX')) { define('WP_REDIS_PREFIX', 'gssst:'); }
+    if (!defined('WP_REDIS_TIMEOUT')) { define('WP_REDIS_TIMEOUT', 1); }
+    if (!defined('WP_REDIS_READ_TIMEOUT')) { define('WP_REDIS_READ_TIMEOUT', 1); }
+
 services:
   db:
     image: mysql:8.0
@@ -9,59 +21,59 @@ services:
       MYSQL_PASSWORD: wppassword
     volumes:
       - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   redis:
     image: redis:alpine
     restart: always
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   wordpress:
     image: wordpress:latest
     restart: always
     ports:
       - "8000:80"
-    environment:
-      WORDPRESS_DB_HOST: db:3306
-      WORDPRESS_DB_USER: wpuser
-      WORDPRESS_DB_PASSWORD: wppassword
-      WORDPRESS_DB_NAME: wordpress
-      WORDPRESS_CONFIG_EXTRA: |
-        define('WP_REDIS_HOST', 'redis');
-        define('WP_REDIS_PORT', 6379);
+    environment: *wordpress-environment
     volumes:
       - wp_html:/var/www/html
       - ./wp-content/themes/cic-theme:/var/www/html/wp-content/themes/cic-theme
       - ./docker/apache/privacy-logging.conf:/etc/apache2/conf-enabled/zz-privacy-logging.conf:ro
       - ./docker/php/privacy-errors.ini:/usr/local/etc/php/conf.d/zz-privacy-errors.ini:ro
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
   wp-cli:
     image: wordpress:cli
     user: "33:33"
+    working_dir: /var/www/html
     depends_on:
-      - db
-      - wordpress
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      wordpress:
+        condition: service_started
     volumes:
       - wp_html:/var/www/html
       - ./wp-content/themes/cic-theme:/var/www/html/wp-content/themes/cic-theme
+      - ./docker/wordpress/setup.sh:/usr/local/bin/gssst-setup:ro
     environment:
-      WORDPRESS_DB_HOST: db:3306
-      WORDPRESS_DB_USER: wpuser
-      WORDPRESS_DB_PASSWORD: wppassword
-      WORDPRESS_DB_NAME: wordpress
-    command: >
-      sh -c "
-      echo 'Waiting for WordPress and DB to be ready...';
-      sleep 20;
-      wp core install --url=http://localhost:8000 --title='GS Sanyal School of Technology' --admin_user=admin --admin_password=admin --admin_email=admin@example.com --path=/var/www/html;
-      wp theme activate cic-theme --path=/var/www/html;
-      wp plugin install redis-cache user-role-editor --activate --path=/var/www/html;
-      wp redis enable --path=/var/www/html;
-      echo 'WordPress Setup Complete!';
-      "
+      <<: *wordpress-environment
+      WP_CLI_CACHE_DIR: /tmp/wp-cli-cache
+    command: ["sh", "/usr/local/bin/gssst-setup"]
 
 volumes:
   db_data:
   wp_html:
-

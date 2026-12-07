@@ -41,7 +41,7 @@ if (!function_exists('cic_render_dept_icon')) {
         <section class="hero-section">
             
             <!-- The approved artwork contains no waves; the canvas animates the tower signals. -->
-            <img class="hero-building" src="<?php echo esc_url(get_template_directory_uri() . '/assets/images/hero-trees-towers-v3.png'); ?>" alt="" aria-hidden="true" width="2172" height="724" data-signal-points="[[391,198],[1784,198]]" fetchpriority="high">
+            <img class="hero-building" src="<?php echo esc_url(get_template_directory_uri() . '/assets/images/hero-trees-towers-v3.webp'); ?>" alt="" aria-hidden="true" width="2172" height="724" data-signal-points="[[391,198],[1784,198]]" fetchpriority="high">
             <canvas id="telecomCanvas" aria-hidden="true"></canvas>
 
             <div class="hero-content-wrapper">
@@ -80,6 +80,7 @@ if (!function_exists('cic_render_dept_icon')) {
                     $notices_items = array();
                     $notices_query = new WP_Query(array(
                         'post_type'      => array('news', 'event'),
+                        'post_status'    => 'publish',
                         'posts_per_page' => $ticker_limit,
                         'no_found_rows'  => true,
                         'meta_query'     => array(
@@ -142,13 +143,22 @@ if (!function_exists('cic_render_dept_icon')) {
                             ?>
                                 <div class="details-row">
                                     <span class="details-label"><?php echo esc_html($d_row['label']); ?></span>
-                                    <span class="details-value"><?php if (strcasecmp(trim($d_row['label']), 'Location') === 0) : ?><a class="school-location-link" href="https://www.google.com/maps/search/?api=1&amp;query=Indian+Institute+of+Technology+Kharagpur" target="_blank" rel="noopener noreferrer" aria-label="IIT Kharagpur on Google Maps (opens in a new tab)"><?php echo esc_html($d_row['value']); ?></a><?php else : ?><?php echo esc_html($d_row['value']); ?><?php endif; ?></span>
+                                    <span class="details-value"><?php if (strcasecmp(trim($d_row['label']), 'Location') === 0) : ?><a class="school-location-link plain-location-link" href="https://www.google.com/maps/search/?api=1&amp;query=CIC+IIT+Kharagpur" target="_blank" rel="noopener noreferrer" aria-label="CIC, IIT Kharagpur on Google Maps (opens in a new tab)"><?php echo esc_html($d_row['value']); ?></a><?php else : ?><?php echo esc_html($d_row['value']); ?><?php endif; ?></span>
                                 </div>
                             <?php
                                 endforeach;
                             endif; 
                             ?>
                         </div>
+                        <?php if ($department_links) : ?>
+                            <div class="about-card-actions">
+                                <nav class="about-social-links" aria-label="<?php esc_attr_e('School social links', 'cic-theme'); ?>">
+                                    <?php foreach ($department_links as $link) : ?>
+                                        <a href="<?php echo esc_url($link['url']); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr($link['label'] . ' (opens in a new tab)'); ?>" title="<?php echo esc_attr($link['label']); ?>"><?php echo cic_social_symbol($link); ?></a>
+                                    <?php endforeach; ?>
+                                </nav>
+                            </div>
+                        <?php endif; ?>
                     </div>
                     <div class="about-card-right">
                         <?php 
@@ -158,22 +168,10 @@ if (!function_exists('cic_render_dept_icon')) {
                         <div class="about-body-text" id="about-school-text" data-preview-lines="<?php echo esc_attr($preview_lines); ?>">
                             <?php echo wpautop(wp_kses_post($about_head_settings['about_body'])); ?>
                         </div>
-                            <?php if (!empty($about_head_settings['read_more_text'])) : ?>
-                                <button type="button" class="arrow-text-link about-text-toggle" aria-expanded="false" aria-controls="about-school-text" data-more-label="<?php echo esc_attr($about_head_settings['read_more_text']); ?>" data-less-label="<?php esc_attr_e('Show less', 'cic-theme'); ?>" hidden><span><?php echo esc_html($about_head_settings['read_more_text']); ?></span> <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+                            <?php if ($preview_lines > 0) : ?>
+                                <button type="button" class="arrow-text-link about-text-toggle" aria-expanded="false" aria-controls="about-school-text" data-more-label="<?php echo esc_attr($about_head_settings['read_more_text'] ?: 'Read more'); ?>" data-less-label="<?php esc_attr_e('Show less', 'cic-theme'); ?>" hidden><span><?php echo esc_html($about_head_settings['read_more_text'] ?: 'Read more'); ?></span> <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
                             <?php endif; ?>
                     </div>
-                    <?php if ($department_links) : ?>
-                        <div class="about-card-actions">
-                            <?php if ($department_links) : ?>
-                                <nav class="about-social-links" aria-label="<?php esc_attr_e('School social links', 'cic-theme'); ?>">
-                                    <?php foreach ($department_links as $link) : ?>
-                                        <a href="<?php echo esc_url($link['url']); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr($link['label'] . ' (opens in a new tab)'); ?>" title="<?php echo esc_attr($link['label']); ?>"><?php echo cic_social_symbol($link); ?></a>
-                                    <?php endforeach; ?>
-                                </nav>
-                            <?php endif; ?>
-
-                        </div>
-                    <?php endif; ?>
                 </div>
                 
                 <!-- Message Section (Moved here for sticky sidebar layout) -->
@@ -222,12 +220,11 @@ if (!function_exists('cic_render_dept_icon')) {
                             <button type="button" class="announcement-tab is-active" id="announcement-tab-events" role="tab" aria-selected="true" aria-controls="announcement-panel-events" data-category="events">Events</button>
                             <button type="button" class="announcement-tab" id="announcement-tab-news" role="tab" aria-selected="false" tabindex="-1" aria-controls="announcement-panel-news" data-category="news">News</button>
                         </div>
-                        <a class="announcement-view-all" data-announcement-explore aria-expanded="false" aria-controls="announcement-list-events" href="<?php echo esc_url(get_post_type_archive_link('event')); ?>">Explore events <span aria-hidden="true">↗</span></a>
+                        <a class="announcement-view-all" data-announcement-explore href="<?php echo esc_url(get_post_type_archive_link('event')); ?>">Explore events <span aria-hidden="true">↗</span></a>
                     </div>
                     <?php foreach (array('events' => 'event', 'news' => 'news') as $category => $post_type) :
                         $limit = max(1, min(50, (int) ($news_settings[$category . '_count'] ?? 10)));
-                        $all_items = get_posts(array('post_type' => $post_type, 'post_status' => 'publish', 'numberposts' => -1));
-                        $items = array_slice($all_items, 0, $limit);
+                        $items = get_posts(array('post_type' => $post_type, 'post_status' => 'publish', 'numberposts' => $limit));
                         $label = $category === 'events' ? 'Events' : 'News';
                     ?>
                     <div class="announcement-panel" id="announcement-panel-<?php echo esc_attr($category); ?>" role="tabpanel" data-archive="<?php echo esc_url(get_post_type_archive_link($post_type)); ?>" data-category-label="<?php echo esc_attr(strtolower($label)); ?>" aria-labelledby="announcement-tab-<?php echo esc_attr($category); ?>" <?php if ($category !== 'events') echo 'hidden'; ?>>
@@ -238,7 +235,7 @@ if (!function_exists('cic_render_dept_icon')) {
                                 <?php foreach ($items as $index => $item) : ?>
                                 <article class="announcement-slide<?php if ($index < 2) echo ' is-active'; ?>" data-pair-position="<?php echo $index === 0 ? 'first' : 'second'; ?>" id="announcement-<?php echo esc_attr($category . '-' . $index); ?>" aria-hidden="<?php echo $index < 2 ? 'false' : 'true'; ?>" <?php if ($index >= 2) echo 'inert'; ?>>
                                     <h3><a href="<?php echo esc_url(get_permalink($item)); ?>"><?php echo esc_html(get_the_title($item)); ?></a></h3>
-                                    <p class="announcement-summary"><?php echo esc_html(wp_trim_words(wp_strip_all_tags(get_the_excerpt($item)), 24)); ?></p>
+                                    <p class="announcement-summary"><?php echo esc_html(cic_announcement_summary($item, 24)); ?></p>
                                     <div class="announcement-action-row">
                                         <a class="announcement-read" href="<?php echo esc_url(get_permalink($item)); ?>">Read announcement <span aria-hidden="true">→</span></a>
                                         <time class="announcement-published" datetime="<?php echo esc_attr(get_the_date('c', $item)); ?>">Published <?php echo esc_html(get_the_date('j M Y', $item)); ?></time>
@@ -258,18 +255,7 @@ if (!function_exists('cic_render_dept_icon')) {
                             <p class="announcement-empty">No <?php echo esc_html(strtolower($label)); ?> published yet.</p>
                         <?php endif; ?>
                         </div>
-                        <div class="announcement-list" id="announcement-list-<?php echo esc_attr($category); ?>" tabindex="-1" aria-label="All <?php echo esc_attr(strtolower($label)); ?>" hidden>
-                            <p class="announcement-list-label">All <?php echo esc_html(strtolower($label)); ?></p>
-                            <?php if ($all_items) : ?>
-                            <ul>
-                                <?php foreach ($all_items as $item) : ?>
-                                <li><a href="<?php echo esc_url(get_permalink($item)); ?>"><span><?php echo esc_html(get_the_title($item)); ?></span><time datetime="<?php echo esc_attr(get_the_date('c', $item)); ?>"><?php echo esc_html(get_the_date('j M Y', $item)); ?></time></a></li>
-                                <?php endforeach; ?>
-                            </ul>
-                            <?php else : ?>
-                                <p class="announcement-empty">No <?php echo esc_html(strtolower($label)); ?> published yet.</p>
-                            <?php endif; ?>
-                        </div>
+
                     </div>
                     <?php endforeach; ?>
                 </div>
@@ -288,6 +274,7 @@ if (!function_exists('cic_render_dept_icon')) {
             }
         }
     }
+    $dept_cards = array_slice($dept_cards, 0, 5);
     $dept_card_count = count($dept_cards);
     if ($dept_card_count > 0) :
     ?>
@@ -307,7 +294,7 @@ if (!function_exists('cic_render_dept_icon')) {
                         <h3 class="dept-card-title"><?php echo esc_html($card['title']); ?></h3>
                         <p class="dept-card-desc"><?php echo esc_html($card['description']); ?></p>
                         <?php if (!empty($card['btn_text'])) : ?>
-                            <a href="<?php echo esc_url(!empty($card['btn_url']) ? $card['btn_url'] : '#'); ?>" class="dept-action-btn"><?php echo esc_html($card['btn_text']); ?><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                            <a href="<?php echo esc_url(cic_resolve_laboratories_link(!empty($card['btn_url']) ? $card['btn_url'] : '#')); ?>" class="dept-action-btn"><?php echo esc_html($card['btn_text']); ?><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                         <?php endif; ?>
                     </div>
                 <?php endforeach; ?>
@@ -334,6 +321,7 @@ if (!function_exists('cic_render_dept_icon')) {
             }
         }
     }
+    $acad_columns = array_slice($acad_columns, 0, 5);
     $acad_col_count = count($acad_columns);
     if ($acad_col_count > 0) :
     ?>
@@ -372,7 +360,8 @@ if (!function_exists('cic_render_dept_icon')) {
     $gallery_images = array();
     if (!empty($gallery_settings['images']) && is_array($gallery_settings['images'])) {
         foreach ($gallery_settings['images'] as $g_item) {
-            if (!empty($g_item['image_url'])) {
+            if (!empty($g_item['image_url']) && (!isset($g_item['show_on_landing']) || !empty($g_item['show_on_landing']))) {
+                $g_item['type'] = isset($g_item['type']) && $g_item['type'] === 'video' ? 'video' : 'image';
                 $gallery_images[] = $g_item;
             }
         }
@@ -393,22 +382,25 @@ if (!function_exists('cic_render_dept_icon')) {
     <section class="landing-gallery-section" aria-label="<?php esc_attr_e('Department Photo Gallery', 'cic-theme'); ?>">
         <div class="landing-gallery-marquee-container <?php echo esc_attr($pause_val); ?>">
             <div class="landing-gallery-track speed-<?php echo esc_attr($speed_val); ?>">
-                <!-- Group 1 -->
-                <div class="landing-gallery-group">
-                    <?php foreach ($loop_items as $item) : ?>
-                        <a class="landing-gallery-card landing-motion-card" href="<?php echo esc_url(cic_gallery_url($item)); ?>">
-                            <img src="<?php echo esc_url($item['image_url']); ?>" alt="<?php echo esc_attr(!empty($item['alt']) ? $item['alt'] : 'Gallery Photo'); ?>" loading="lazy">
-                        </a>
-                    <?php endforeach; ?>
-                </div>
-                <!-- Group 2 (Duplicate for continuous infinite right-to-left marquee) -->
-                <div class="landing-gallery-group" aria-hidden="true">
-                    <?php foreach ($loop_items as $item) : ?>
-                        <a tabindex="-1" class="landing-gallery-card landing-motion-card" href="<?php echo esc_url(cic_gallery_url($item)); ?>">
-                            <img src="<?php echo esc_url($item['image_url']); ?>" alt="<?php echo esc_attr(!empty($item['alt']) ? $item['alt'] : 'Gallery Photo'); ?>" loading="lazy">
-                        </a>
-                    <?php endforeach; ?>
-                </div>
+                <?php foreach (array(false, true) as $duplicate) : ?>
+                    <div class="landing-gallery-group"<?php echo $duplicate ? ' aria-hidden="true"' : ''; ?>>
+                        <?php foreach ($loop_items as $item) :
+                            $is_video = $item['type'] === 'video';
+                            $name = $item['name'] ?? '';
+                            ?>
+                            <a class="landing-gallery-card landing-motion-card" href="<?php echo esc_url($is_video ? $item['image_url'] : cic_gallery_url($item)); ?>"<?php echo $duplicate ? ' tabindex="-1"' : ''; ?>
+                                <?php if ($is_video) : ?>
+                                    target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr($name !== '' ? sprintf(__('Watch video: %s', 'cic-theme'), $name) : __('Watch video', 'cic-theme')); ?>"
+                                <?php endif; ?>>
+                                <?php if ($is_video) : ?>
+                                    <?php cic_gallery_video_placeholder(); ?>
+                                <?php else : ?>
+                                    <img src="<?php echo esc_url($item['image_url']); ?>" alt="<?php echo esc_attr($name !== '' ? $name : __('Gallery Photo', 'cic-theme')); ?>" loading="lazy">
+                                <?php endif; ?>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endforeach; ?>
             </div>
         </div>
     </section>

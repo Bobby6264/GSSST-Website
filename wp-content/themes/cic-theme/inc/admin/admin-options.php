@@ -46,6 +46,16 @@ function cic_register_admin_menus() {
         'cic_render_news_page'
     );
 
+    add_menu_page(
+        __('Notices & Announcements', 'cic-theme'),
+        __('Notices & Announcements', 'cic-theme'),
+        $capability,
+        'cic-landing-news',
+        'cic_render_news_page',
+        'dashicons-megaphone',
+        25.1
+    );
+
     // Submenu: About Us & Head
     add_submenu_page(
         'cic-landing-hero',
@@ -87,8 +97,8 @@ function cic_register_admin_menus() {
     );
 
     // Header and footer keep separate forms and their existing saved options.
-    add_submenu_page('cic-landing-hero', __('Header Settings', 'cic-theme'), __('Header', 'cic-theme'), $capability, 'cic-header', 'cic_render_header_page');
-    add_submenu_page('cic-landing-hero', __('Footer Settings', 'cic-theme'), __('Footer', 'cic-theme'), $capability, 'cic-footer', 'cic_render_footer_page');
+    add_menu_page(__('Header Settings', 'cic-theme'), __('Header', 'cic-theme'), $capability, 'cic-header', 'cic_render_header_page', 'dashicons-heading', 26.1);
+    add_menu_page(__('Footer Settings', 'cic-theme'), __('Footer', 'cic-theme'), $capability, 'cic-footer', 'cic_render_footer_page', 'dashicons-editor-kitchensink', 26.2);
 
     // Top Level Menu: Faculty Page
     add_menu_page(
@@ -122,8 +132,9 @@ function cic_admin_enqueue_assets($hook) {
     wp_enqueue_style('font-awesome', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', array(), '6.4.0');
 
     // Admin CSS & JS
-    wp_enqueue_style('cic-admin-style', get_template_directory_uri() . '/inc/admin/assets/admin-style.css', array(), filemtime(get_template_directory() . '/inc/admin/assets/admin-style.css'));
-    wp_enqueue_script('cic-admin-script', get_template_directory_uri() . '/inc/admin/assets/admin-script.js', array('jquery', 'jquery-ui-sortable'), filemtime(get_template_directory() . '/inc/admin/assets/admin-script.js'), true);
+    cic_enqueue_style('cic-admin-style', '/inc/admin/assets/admin-style.css');
+    cic_enqueue_script('cic-admin-script', '/inc/admin/assets/admin-script.js', array('jquery', 'jquery-ui-sortable'));
+    wp_localize_script('cic-admin-script', 'cicGalleryCover', array('url' => get_template_directory_uri() . '/assets/images/landingPage.jpeg'));
 }
 add_action('admin_enqueue_scripts', 'cic_admin_enqueue_assets');
 
@@ -316,6 +327,20 @@ function cic_get_about_head_settings() {
     return wp_parse_args($saved, $defaults);
 }
 
+function cic_landing_groups_with_minimum($groups, $defaults, $title_key) {
+    $groups = is_array($groups) ? $groups : array();
+    foreach ($defaults as $default) {
+        if (count($groups) >= 3) {
+            break;
+        }
+        $titles = array_map('strtolower', array_column($groups, $title_key));
+        if (!in_array(strtolower($default[$title_key]), $titles, true)) {
+            $groups[] = $default;
+        }
+    }
+    return $groups;
+}
+
 function cic_get_dept_settings() {
     $defaults = array(
         'section_title' => 'Explore Our Department',
@@ -325,28 +350,30 @@ function cic_get_dept_settings() {
                 'title'       => 'Research & Innovation',
                 'description' => 'Engage with cutting-edge research that addresses global challenges.',
                 'btn_text'    => 'Explore',
-                'btn_url'     => '#',
+                'btn_url'     => home_url('/research/'),
                 'icon_type'   => 'chip'
             ),
             array(
                 'title'       => 'Faculty & Staff',
                 'description' => 'Meet our distinguished faculty members committed to student success.',
                 'btn_text'    => 'Directory',
-                'btn_url'     => '#',
+                'btn_url'     => home_url('/faculty/'),
                 'icon_type'   => 'users'
             ),
             array(
-                'title'       => 'Awards',
-                'description' => 'Celebrating the outstanding achievements of our students and faculty.',
-                'btn_text'    => 'View All',
-                'btn_url'     => '#',
-                'icon_type'   => 'award'
+                'title'       => 'Laboratories & Facilities',
+                'description' => 'Explore the facilities that support teaching and research.',
+                'btn_text'    => 'Explore Labs',
+                'btn_url'     => cic_laboratories_section_url(),
+                'icon_type'   => 'flask'
             ),
         )
     );
 
     $saved = get_option('cic_dept_settings', array());
-    return wp_parse_args($saved, $defaults);
+    $settings = wp_parse_args($saved, $defaults);
+    $settings['cards'] = cic_landing_groups_with_minimum($settings['cards'], $defaults['cards'], 'title');
+    return $settings;
 }
 
 function cic_get_academics_settings() {
@@ -378,7 +405,9 @@ function cic_get_academics_settings() {
     );
 
     $saved = get_option('cic_academics_settings', array());
-    return wp_parse_args($saved, $defaults);
+    $settings = wp_parse_args($saved, $defaults);
+    $settings['columns'] = cic_landing_groups_with_minimum($settings['columns'], $defaults['columns'], 'col_title');
+    return $settings;
 }
 
 function cic_get_gallery_settings() {
@@ -648,6 +677,12 @@ function cic_sanitize_dept_settings($input) {
         }
     }
 
+    $count = count($clean['cards']);
+    if ($count < 3 || $count > 5) {
+        add_settings_error('cic_dept_settings', 'invalid_count', __('Enter between 3 and 5 department cards. Changes were not saved.', 'cic-theme'));
+        return get_option('cic_dept_settings');
+    }
+
     return $clean;
 }
 
@@ -678,6 +713,12 @@ function cic_sanitize_academics_settings($input) {
         }
     }
 
+    $count = count($clean['columns']);
+    if ($count < 3 || $count > 5) {
+        add_settings_error('cic_academics_settings', 'invalid_count', __('Enter between 3 and 5 Academics & Resources groups. Changes were not saved.', 'cic-theme'));
+        return get_option('cic_academics_settings');
+    }
+
     return $clean;
 }
 
@@ -687,12 +728,20 @@ function cic_sanitize_gallery_settings($input) {
 
     if (!empty($input['images']) && is_array($input['images'])) {
         foreach ($input['images'] as $img) {
+            $type = isset($img['type']) && $img['type'] === 'video' ? 'video' : 'image';
             $url = isset($img['image_url']) ? esc_url_raw($img['image_url']) : '';
-            $alt = isset($img['alt']) ? sanitize_text_field($img['alt']) : '';
+            $name = isset($img['name']) ? sanitize_text_field($img['name']) : '';
+            $description = isset($img['description']) ? sanitize_text_field($img['description']) : '';
+            $description = implode(' ', array_slice(preg_split('/\s+/', trim($description)), 0, 3));
+            $alt = isset($img['alt']) ? sanitize_text_field($img['alt']) : $name;
             $caption = isset($img['caption']) ? sanitize_text_field($img['caption']) : '';
             if (!empty($url)) {
                 $clean['images'][] = array(
                     'image_url' => $url,
+                    'type'      => $type,
+                    'name'      => $name,
+                    'description' => $description,
+                    'show_on_landing' => isset($img['show_on_landing']) ? !empty($img['show_on_landing']) : 1,
                     'alt'       => $alt,
                     'caption'   => $caption
                 );
@@ -713,7 +762,7 @@ add_action('admin_menu', function () {
     global $submenu;
     $parent = 'cic-landing-hero';
     if (empty($submenu[$parent])) { return; }
-    $order = array_flip(array('cic-landing-hero', 'cic-landing-news', 'cic-landing-about-head', 'cic-landing-dept', 'cic-landing-academics', 'cic-social-links', 'cic-landing-gallery', 'cic-header', 'cic-footer'));
+    $order = array_flip(array('cic-landing-hero', 'cic-landing-news', 'cic-landing-about-head', 'cic-landing-dept', 'cic-landing-academics', 'cic-social-links', 'cic-landing-gallery'));
     usort($submenu[$parent], function ($a, $b) use ($order) {
         return ($order[$a[2]] ?? 99) <=> ($order[$b[2]] ?? 99);
     });
@@ -726,3 +775,7 @@ add_action('admin_init', function () {
         exit;
     }
 });
+
+add_action('admin_menu', function () {
+    remove_menu_page('themes.php');
+}, 100);

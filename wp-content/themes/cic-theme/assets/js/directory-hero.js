@@ -87,6 +87,14 @@
             ? rootX - NODES[0][0] * horizontalScale
             : (width < 768 ? (width - DESIGN.width * horizontalScale) / 2 : 26);
         offsetY = width < 768 ? height - DESIGN.height * scale - 36 : (height - DESIGN.height * scale) / 2;
+        if (width < 768) {
+            // Spread the branches behind the copy across the compact hero.
+            const mobileRootX = rootX ?? width * .12;
+            horizontalScale = (width - mobileRootX - 18) / (1350 - NODES[0][0]);
+            scale = height * .82 / DESIGN.height;
+            offsetX = mobileRootX - NODES[0][0] * horizontalScale;
+            offsetY = (height - DESIGN.height * scale) / 2;
+        }
         const count = width < 768 ? 32 : 72;
         if (particles.length !== count) {
             particles = Array.from({ length: count }, () => ({

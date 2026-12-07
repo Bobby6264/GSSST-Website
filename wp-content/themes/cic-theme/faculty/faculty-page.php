@@ -33,6 +33,7 @@ $poster_subtitle = get_option('cic_faculty_banner_subtitle', 'Meet our distingui
     )); ?>
 
     <div class="container faculty-directory-container">
+        <?php $course_search_records = get_posts(array('post_type' => 'cic_course', 'post_status' => 'publish', 'numberposts' => -1)); ?>
         
         <div class="faculty-controls-row">
             <div class="faculty-filter-tabs">
@@ -40,7 +41,7 @@ $poster_subtitle = get_option('cic_faculty_banner_subtitle', 'Meet our distingui
                     <?php esc_html_e('All Faculty', 'cic-theme'); ?> <span class="tab-count">(<?php echo count($faculty_list); ?>)</span>
                 </button>
                 <button type="button" class="filter-tab" data-filter="head">
-                    <?php esc_html_e('Head of School', 'cic-theme'); ?>
+                    <?php esc_html_e('Head of School', 'cic-theme'); ?> <span class="tab-count">(<?php echo count(array_filter($faculty_list, static function ($member) { return strpos(strtolower($member['designation']), 'head') !== false; })); ?>)</span>
                 </button>
                 <button type="button" class="filter-tab" data-filter="professor">
                     <?php esc_html_e('Professors', 'cic-theme'); ?>
@@ -55,7 +56,7 @@ $poster_subtitle = get_option('cic_faculty_banner_subtitle', 'Meet our distingui
             <div class="faculty-search-col">
                 <div class="faculty-search-box">
                     <span class="search-icon"><i class="fas fa-search"></i></span>
-                    <input type="search" id="facultySearchInput" class="faculty-search-input" placeholder="<?php esc_attr_e('Search faculty by name or research…', 'cic-theme'); ?>" aria-label="Search faculty by name or research area" autocomplete="off">
+                    <input type="search" id="facultySearchInput" class="faculty-search-input" placeholder="<?php esc_attr_e('Search faculty, students, projects, publications…', 'cic-theme'); ?>" aria-label="Search faculty profiles, students, projects, publications, courses and research" autocomplete="off">
                     <button type="button" id="facultySearchClear" class="search-clear-btn" style="display:none;" title="<?php esc_attr_e('Clear search', 'cic-theme'); ?>"><i class="fas fa-times"></i></button>
                 </div>
             </div>
@@ -65,20 +66,43 @@ $poster_subtitle = get_option('cic_faculty_banner_subtitle', 'Meet our distingui
         <div class="faculty-cards-grid" id="facultyCardsGrid">
             <?php if (!empty($faculty_list)) : ?>
                 <?php foreach ($faculty_list as $member) : 
-                    $role_tag = 'other';
+                    $role_tags = array();
                     $desig_lower = strtolower($member['designation']);
                     if (strpos($desig_lower, 'head') !== false) {
-                        $role_tag = 'head';
-                    } elseif (strpos($desig_lower, 'associate') !== false) {
-                        $role_tag = 'associate';
-                    } elseif (strpos($desig_lower, 'assistant') !== false) {
-                        $role_tag = 'assistant';
-                    } elseif (strpos($desig_lower, 'professor') !== false) {
-                        $role_tag = 'professor';
+                        $role_tags[] = 'head';
                     }
-                    $search_keywords = strtolower($member['name'] . ' ' . $member['designation'] . ' ' . implode(' ', $member['research_areas']) . ' ' . $member['email']);
+                    if (strpos($desig_lower, 'associate') !== false) $role_tags[] = 'associate';
+                    elseif (strpos($desig_lower, 'assistant') !== false) $role_tags[] = 'assistant';
+                    elseif (strpos($desig_lower, 'professor') !== false || in_array('head', $role_tags, true)) $role_tags[] = 'professor';
+                    if (!$role_tags) $role_tags[] = 'other';
+                    $search_content = array(
+                        $member['name'], $member['designation'], $member['email'], $member['phone'], $member['office'],
+                        $member['bio'], $member['education'], $member['research_statement'],
+                        implode(' ', (array) $member['research_areas']),
+                        implode(' ', (array) $member['selected_publications']),
+                        implode(' ', (array) $member['current_projects']),
+                        implode(' ', (array) ($member['completed_projects'] ?? array())),
+                    );
+                    foreach ((array) ($member['managed_publications'] ?? array()) as $publication_record) {
+                        $publication_data = (array) get_post_meta($publication_record->ID, 'cic_record', true);
+                        $search_content[] = implode(' ', array($publication_record->post_title, $publication_data['venue'] ?? '', $publication_data['year'] ?? '', $publication_data['doi'] ?? ''));
+                    }
+                    foreach ((array) ($member['students'] ?? array()) as $student) {
+                        if (is_array($student)) $search_content[] = implode(' ', array_intersect_key($student, array_flip(array('name', 'programme', 'research', 'thesis', 'year'))));
+                    }
+                    foreach (cic_faculty_project_records($member['id']) as $project_record) {
+                        $project_data = (array) get_post_meta($project_record->ID, 'cic_record', true);
+                        $search_content[] = implode(' ', array($project_record->post_title, get_the_excerpt($project_record), $project_data['sponsor'] ?? '', $project_data['code'] ?? ''));
+                    }
+                    foreach ($course_search_records as $course_record) {
+                        $course_data = (array) get_post_meta($course_record->ID, 'cic_record', true);
+                        if ((int) $course_record->post_author === (int) $member['id'] || strcasecmp(trim((string) ($course_data['lead'] ?? '')), trim($member['name'])) === 0) {
+                            $search_content[] = implode(' ', array($course_record->post_title, $course_record->post_excerpt, $course_data['code'] ?? ''));
+                        }
+                    }
+                    $search_keywords = strtolower(implode(' ', array_filter(array_map('strval', $search_content))));
                 ?>
-                    <article class="faculty-card<?php echo $role_tag === 'head' ? ' faculty-card-head' : ''; ?>" data-role="<?php echo esc_attr($role_tag); ?>" data-search="<?php echo esc_attr($search_keywords); ?>">
+                    <article class="faculty-card<?php echo in_array('head', $role_tags, true) ? ' faculty-card-head' : ''; ?>" data-role="<?php echo esc_attr(implode(' ', $role_tags)); ?>" data-search="<?php echo esc_attr($search_keywords); ?>">
                         
                         <!-- Top Image -->
                         <div class="faculty-card-photo-wrapper">
@@ -87,7 +111,9 @@ $poster_subtitle = get_option('cic_faculty_banner_subtitle', 'Meet our distingui
 
                         <!-- Card Body -->
                         <div class="faculty-card-body">
-                            <div class="faculty-card-designation"><?php echo esc_html($member['designation']); ?></div>
+                            <?php if ($member['designation'] !== '') : ?>
+                                <div class="faculty-card-designation"><?php echo esc_html($member['designation']); ?></div>
+                            <?php endif; ?>
                             <h3 class="faculty-card-name">
                                 <?php echo esc_html($member['name']); ?>
                             </h3>

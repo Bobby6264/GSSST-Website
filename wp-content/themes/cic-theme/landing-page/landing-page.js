@@ -5,39 +5,50 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!text) return;
 
         const lines = Math.max(0, Number(text.dataset.previewLines) || 0);
-        // Measure real text lines, including paragraph gaps, rather than multiplying
-        // line-height (which can cut through the next paragraph).
+        // Count authored breaks and paragraphs, regardless of how the browser wraps them.
         const measurePreview = () => {
             text.classList.remove('is-collapsed');
-            if (lines > 0) {
-                const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
-                const rects = [];
-                const range = document.createRange();
-                while (walker.nextNode()) {
-                    if (!walker.currentNode.textContent.trim()) continue;
-                    range.selectNodeContents(walker.currentNode);
-                    rects.push(...Array.from(range.getClientRects()).filter(rect => rect.width > 0 && rect.height > 0));
+            const bottoms = [];
+            let line = -1;
+            let block = null;
+            let newLine = true;
+            const walker = document.createTreeWalker(text, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+            const range = document.createRange();
+
+            while (lines > 0 && walker.nextNode()) {
+                const node = walker.currentNode;
+                if (node.nodeName === 'BR') {
+                    newLine = true;
+                    continue;
                 }
-                rects.sort((a, b) => a.top - b.top || a.left - b.left);
-                const rows = [];
-                rects.forEach(rect => {
-                    const row = rows[rows.length - 1];
-                    if (row && rect.top < row.bottom - 1) {
-                        row.bottom = Math.max(row.bottom, rect.bottom);
-                    } else {
-                        rows.push({ top: rect.top, bottom: rect.bottom });
+                if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;
+
+                const currentBlock = node.parentElement.closest('p, li, div, blockquote, pre, h2, h3, h4, h5, h6');
+                if (newLine || currentBlock !== block) {
+                    line++;
+                    block = currentBlock;
+                    newLine = false;
+                }
+
+                range.selectNodeContents(node);
+                for (const rect of range.getClientRects()) {
+                    if (rect.width > 0 && rect.height > 0) {
+                        bottoms[line] = Math.max(bottoms[line] ?? -Infinity, rect.bottom);
                     }
-                });
-                const last = rows[Math.min(lines, rows.length) - 1];
-                const height = last ? Math.ceil(last.bottom - text.getBoundingClientRect().top) : 0;
-                text.style.setProperty('--about-preview-height', `${height}px`);
+                }
             }
-            text.classList.toggle('is-collapsed', lines > 0 && button.getAttribute('aria-expanded') !== 'true');
+
+            const hasMore = bottoms.length > lines && Number.isFinite(bottoms[lines - 1]);
+            button.hidden = !hasMore;
+            if (hasMore) {
+                const height = Math.ceil(bottoms[lines - 1] - text.getBoundingClientRect().top);
+                text.style.setProperty('--about-preview-height', `${height}px`);
+                text.classList.toggle('is-collapsed', button.getAttribute('aria-expanded') !== 'true');
+            }
         };
         measurePreview();
         window.addEventListener('resize', measurePreview);
         if (document.fonts) document.fonts.ready.then(measurePreview);
-        button.hidden = false;
 
         button.addEventListener('click', () => {
             const expanded = button.getAttribute('aria-expanded') !== 'true';
@@ -286,7 +297,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const transitionDuration = 900;
     card.style.setProperty('--announcement-transition-duration', `${transitionDuration}ms`);
     let category = 0;
-    let listVisible = false;
     let hovered = card.matches(':hover');
     let frame = 0;
     let transitionTimer;
@@ -302,7 +312,6 @@ document.addEventListener('DOMContentLoaded', () => {
         card.querySelectorAll('.is-outgoing').forEach(slide => slide.classList.remove('is-outgoing'));
     }
     function blockingReason() {
-        if (listVisible) return 'list';
         if (reducedMotion.matches) return 'reduced-motion';
         if (document.hidden) return 'hidden';
         if (hovered) return 'hover';
@@ -370,32 +379,9 @@ document.addEventListener('DOMContentLoaded', () => {
             panels[i].hidden = i !== index;
         });
         explore.href = panels[index].dataset.archive;
-        renderListState();
-    }
-    function renderListState() {
-        panels.forEach(panel => {
-            panel.querySelector('.announcement-feature').hidden = listVisible;
-            panel.querySelector('.announcement-list').hidden = !listVisible;
-        });
-        const panel = panels[category];
-        explore.setAttribute('aria-expanded', String(listVisible));
-        explore.setAttribute('aria-controls', panel.querySelector('.announcement-list').id);
-        explore.textContent = listVisible ? '← Back to highlights' : `Explore ${panel.dataset.categoryLabel} `;
-        if (!listVisible) {
-            const arrow = document.createElement('span');
-            arrow.textContent = '↗';
-            arrow.setAttribute('aria-hidden', 'true');
-            explore.append(arrow);
-        }
-        settleTransition();
+        explore.firstChild.textContent = `Explore ${panels[index].dataset.categoryLabel} `;
         sync();
     }
-    explore.addEventListener('click', event => {
-        event.preventDefault();
-        listVisible = !listVisible;
-        renderListState();
-        if (listVisible) panels[category].querySelector('.announcement-list').focus({preventScroll: true});
-    });
     tabs.forEach((tab, index) => {
         tab.addEventListener('click', () => activateTab(index));
         tab.addEventListener('keydown', event => {

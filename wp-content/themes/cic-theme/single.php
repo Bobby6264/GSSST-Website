@@ -32,7 +32,7 @@ get_header(); ?>
                             <span><i class="far fa-clock"></i> <?php echo get_the_time(); ?></span>
                         <?php endif; ?>
                     </div>
-                    <h1 class="entry-title" style="font-size: 28px; line-height: 1.35; color: #0f172a; margin: 0 0 8px 0; font-weight: 800;">
+                    <h1 class="entry-title" style="line-height: 1.35; color: #0f172a; margin: 0 0 8px 0; font-weight: 800;">
                         <?php the_title(); ?>
                     </h1>
                 </header>
@@ -43,7 +43,7 @@ get_header(); ?>
                     </div>
                 <?php endif; ?>
 
-                <div class="entry-content" style="color: #334155; font-size: 16px; line-height: 1.75;">
+                <div class="entry-content" style="color: #334155; line-height: 1.75;">
                     <?php 
                     the_content(); 
                     

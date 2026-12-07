@@ -1,23 +1,88 @@
 /* Center the complete admin shell when zooming out, keeping content next to its menu. */
-#wpwrap { max-width:var(--cic-admin-shell-width, 100%); margin-inline:auto; }
-#wpbody-content { float:none; width:100%; box-sizing:border-box; }
+#wpwrap {
+  max-width: var(--cic-admin-shell-width, 100%);
+  margin-inline: auto;
+}
+#wpbody-content {
+  box-sizing: border-box;
+}
 /* WordPress draws select arrows as a background image. Keep a dedicated gutter
    even when a settings field supplies its own padding shorthand. */
 body.wp-admin #wpbody select:not([multiple]) {
-    padding-right: 36px !important;
-    background-position: right 10px center;
-    box-sizing: border-box;
-    max-width: 100%;
+  padding-right: 36px !important;
+  background-position: right 10px center;
+  box-sizing: border-box;
+  max-width: 100%;
 }
 #wpbody-content .cic-profile-header,
 #wpbody-content #your-profile .cic-profile-panel,
-#wpbody-content #your-profile .form-table { max-width:none; }
-@media (min-width:783px) {
-    /* Core controls vertical positioning and scrolling for long menus. Only
-       align fixed menu elements with the centered shell when zoomed out. */
-    #adminmenuback,
-    .sticky-menu #adminmenuwrap { left:var(--cic-admin-shell-offset, 0px); }
+#wpbody-content #your-profile .form-table {
+  max-width: none;
 }
-@media (max-width:782px) {
-    #wpwrap { max-width:none; }
+@media (min-width: 783px) {
+  /* Core controls vertical positioning and scrolling for long menus. Only
+       align fixed menu elements with the centered shell when zoomed out. */
+  #adminmenuback,
+  .sticky-menu #adminmenuwrap {
+    left: var(--cic-admin-shell-offset, 0px);
+  }
+}
+@media (max-width: 782px) {
+  #wpwrap {
+    max-width: none;
+  }
+}
+
+/* Readable interface sizes across WordPress screens and GSSST settings. */
+body.wp-admin {
+  --cic-admin-title-size: clamp(25px, 2.5vw, 32px);
+  --cic-admin-section-size: 22px;
+  --cic-admin-subheading-size: 18px;
+  --cic-admin-copy-size: 16px;
+  --cic-admin-meta-size: 15px;
+  font-size: var(--cic-admin-copy-size);
+}
+
+body.wp-admin #adminmenu :is(.wp-menu-name, .wp-submenu a) {
+  font-size: var(--cic-admin-meta-size);
+}
+
+#wpbody-content .wrap h1 {
+  font-size: var(--cic-admin-title-size);
+  line-height: 1.2;
+}
+
+#wpbody-content :is(.wrap > h2, .wrap .nav-tab-wrapper > h2) {
+  font-size: var(--cic-admin-section-size);
+  line-height: 1.3;
+}
+
+#wpbody-content :is(.postbox .hndle, .postbox .hndle h2, .postbox .hndle h3, .form-table caption) {
+  font-size: var(--cic-admin-subheading-size);
+  line-height: 1.35;
+}
+
+#wpbody-content :where(.wrap, .metabox-holder, #your-profile, .notice, #screen-meta)
+  :is(p, li, dt, dd, label, th, td, legend):not(:where(.editor-styles-wrapper *)) {
+  font-size: var(--cic-admin-copy-size);
+}
+
+#wpbody-content :is(.description, .howto, .tablenav .displaying-num, .tablenav .pagination-links, .subsubsub) {
+  font-size: var(--cic-admin-meta-size);
+}
+
+#wpbody-content .wp-list-table :is(.row-title, .column-title) {
+  font-size: var(--cic-admin-copy-size) !important;
+}
+
+#wpbody-content :where(input:not([type]), input:is([type="text"], [type="email"], [type="url"], [type="search"], [type="password"], [type="number"], [type="tel"]), textarea, select, .button):not(:where(.editor-styles-wrapper *)) {
+  font-size: var(--cic-admin-copy-size);
+}
+
+#wpbody-content :is(.button-small, .page-title-action, .nav-tab) {
+  font-size: var(--cic-admin-meta-size);
+}
+
+#wpbody-content .wp-list-table .row-actions {
+  font-size: var(--cic-admin-meta-size);
 }
