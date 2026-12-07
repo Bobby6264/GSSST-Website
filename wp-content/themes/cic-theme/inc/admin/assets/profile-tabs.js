@@ -10,6 +10,10 @@ jQuery(function ($) {
     { id: "password", title: "Change Password", icon: "dashicons-lock" },
     { id: "other", title: "Other Details", icon: "dashicons-database" },
   ];
+  var $researchRows = $form.find("[data-cic-imported-research]");
+  if ($researchRows.length) {
+    tabs.push({ id: "research", title: "Imported Research", icon: "dashicons-download" });
+  }
   var panels = {};
   tabs.forEach(function (tab) {
     $(
@@ -78,7 +82,6 @@ jQuery(function ($) {
     "phone",
     "office",
     "research_areas",
-    "faculty_research_statement",
     "education",
     "website_url",
   ].forEach(function (id) {
@@ -86,6 +89,7 @@ jQuery(function ($) {
     if ($field.length)
       $field.closest("tr").appendTo(panels.other.find("tbody"));
   });
+  if ($researchRows.length) $researchRows.appendTo(panels.research.find("tbody"));
   $form
     .find("#faculty_photo")
     .closest("tr")
@@ -98,10 +102,7 @@ jQuery(function ($) {
     .find("#cic_social_links")
     .closest("tr")
     .appendTo(panels.personal.find("tbody"));
-  $form
-    .find("#iitkgp_profile_url")
-    .closest("tr")
-    .appendTo(panels.other.find("tbody"));
+  moveRow("#cic-profile-courses", "other");
 
   // Preserve other plugin fields and WordPress controls inside an appropriate tab.
   $form.children("table.form-table").each(function () {
@@ -157,4 +158,93 @@ jQuery(function ($) {
     } catch (e) {}
   }
   activate(initial || "personal");
+
+  var $courseEditor = $form.find("#cic-profile-courses");
+  var courseIndex = $courseEditor.find(".cic-profile-course-row").length;
+  $courseEditor.on("click", ".cic-add-profile-course", function () {
+    var template = $courseEditor.find("template").html();
+    $(template.replaceAll("__INDEX__", String(courseIndex++)))
+      .appendTo($courseEditor.find(".cic-profile-course-rows"))
+      .find("input").first().trigger("focus");
+  });
+  $courseEditor.on("click", ".cic-remove-profile-course", function () {
+    $(this).closest(".cic-profile-course-row").remove();
+    $courseEditor.find(".cic-add-profile-course").trigger("focus");
+  });
+
+  var editor = $form.find("#cic-erp-editor")[0];
+  if (editor) {
+    var edits = editor.querySelector('[name="cic_erp_edits"]');
+    function serializeResearch() {
+      var data = {};
+      editor.querySelectorAll("[data-cic-erp-list]").forEach(function (field) {
+        data[field.dataset.cicErpList] = field.value;
+      });
+      data.students = Array.from(editor.querySelectorAll("[data-cic-erp-student]"), function (row) {
+        var student = { is_alumni: row.querySelector("[data-cic-erp-student-status]").value === "1" };
+        row.querySelectorAll("[data-cic-erp-student-field]").forEach(function (field) {
+          student[field.dataset.cicErpStudentField] = field.value;
+        });
+        return student;
+      });
+      return JSON.stringify(data);
+    }
+    var originalResearch = serializeResearch();
+    editor.addEventListener("input", function () {
+      var currentResearch = serializeResearch();
+      edits.value = currentResearch === originalResearch ? edits.defaultValue : currentResearch;
+    });
+  }
+
+  var picker = $form.find(".cic-research-picker")[0];
+  if (!picker) return;
+
+  var summary = picker.querySelector("summary");
+  var selection = picker.querySelector(".cic-research-selection");
+  var search = picker.querySelector(".cic-research-search");
+  var empty = picker.querySelector(".cic-research-empty");
+  var options = Array.from(picker.querySelectorAll(".cic-research-options label"));
+  var reset = picker.querySelector(".cic-research-reset");
+
+  function filterAreas() {
+    var query = search.value.trim().toLowerCase();
+    options.forEach(function (option) {
+      option.hidden = !option.textContent.toLowerCase().includes(query);
+    });
+    empty.hidden = options.some(function (option) { return !option.hidden; });
+  }
+
+  function showSelection() {
+    selection.replaceChildren();
+    options.forEach(function (option) {
+      if (option.querySelector("input").checked) {
+        selection.append(option.querySelector(".cic-research-chip").cloneNode(true));
+      }
+    });
+    if (!selection.childElementCount) selection.textContent = "Choose research areas";
+  }
+
+  search.hidden = false;
+  reset.parentElement.hidden = false;
+  search.addEventListener("input", filterAreas);
+  picker.addEventListener("change", showSelection);
+  picker.addEventListener("toggle", function () {
+    if (picker.open) search.focus();
+  });
+  picker.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape" || !picker.open) return;
+    event.preventDefault();
+    picker.open = false;
+    summary.focus();
+  });
+  document.addEventListener("click", function (event) {
+    if (!picker.contains(event.target)) picker.open = false;
+  });
+  reset.addEventListener("click", function () {
+    options.forEach(function (option) { option.querySelector("input").checked = false; });
+    search.value = "";
+    filterAreas();
+    showSelection();
+    search.focus();
+  });
 });

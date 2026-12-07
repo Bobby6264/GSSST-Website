@@ -748,3 +748,275 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.cic-research-picker {
+  position: relative;
+  width: min(100%, 500px);
+  margin-top: 8px;
+}
+
+.cic-research-picker summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 42px;
+  padding: 6px 14px;
+  box-sizing: border-box;
+  list-style: none;
+  border: 1px solid #8c8f94;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.cic-research-picker summary::-webkit-details-marker {
+  display: none;
+}
+
+.cic-research-picker summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+
+.cic-research-picker[open] summary::after {
+  transform: rotate(225deg);
+}
+
+.cic-research-selection,
+.cic-research-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cic-research-selection .cic-research-chip {
+  background: #eaf0f5;
+}
+
+.cic-research-picker-panel {
+  position: absolute;
+  z-index: 10;
+  inset-inline: 0;
+  margin-top: 6px;
+  padding: 14px;
+  color: #1d2327;
+  background: #fff;
+  border: 1px solid #c3c4c7;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px #10182030;
+}
+
+.cic-research-picker [hidden] {
+  display: none !important;
+}
+
+.cic-research-picker input.cic-research-search {
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 4px 12px;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #8c8f94;
+  border-radius: 20px;
+}
+
+.cic-research-search::placeholder {
+  color: #50575e;
+}
+
+.cic-research-options {
+  max-height: min(240px, 35vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+
+.cic-research-options label {
+  position: relative;
+  max-width: 100%;
+}
+
+.cic-research-options input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.cic-research-chip {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+
+.cic-research-options .cic-research-chip {
+  color: #1d2327;
+  background: #f0f0f1;
+  cursor: pointer;
+}
+
+.cic-research-options label:hover .cic-research-chip {
+  background: #dcdcde;
+}
+
+.cic-research-options input:checked + .cic-research-chip {
+  color: #fff;
+  background: #2271b1;
+}
+
+.cic-research-options input:focus-visible + .cic-research-chip {
+  outline: 2px solid #2271b1;
+  outline-offset: 2px;
+}
+
+.cic-research-picker-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #dcdcde;
+}
+
+.cic-research-reset {
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: #135e96;
+  cursor: pointer;
+}
+
+.cic-research-reset:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 782px) {
+  .cic-research-picker-panel {
+    position: static;
+  }
+}
+
+#your-profile #cic-profile-research .form-table,
+#your-profile #cic-profile-research .form-table tbody,
+#your-profile #cic-profile-research .form-table tr,
+#your-profile #cic-profile-research .form-table th,
+#your-profile #cic-profile-research .form-table td {
+  display: block;
+  width: auto;
+}
+
+#cic-profile-research .form-table tr {
+  padding: 16px 0;
+}
+
+#cic-profile-research .form-table tr + tr {
+  border-top: 1px solid #dcdcde;
+}
+
+#cic-profile-research .form-table th,
+#cic-profile-research .form-table td {
+  padding: 0;
+}
+
+#cic-profile-research .form-table th {
+  margin-bottom: 8px;
+}
+
+.cic-research-source {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cic-research-source input[type="url"] {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+#cic-profile-research textarea,
+#cic-profile-research input[type="text"] {
+  display: block;
+  width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+#cic-profile-research textarea {
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.cic-imported-field-grid,
+.cic-imported-student-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.cic-imported-field-grid label,
+.cic-imported-student-groups section {
+  padding: 12px;
+  border: 1px solid #dcdcde;
+  border-radius: 8px;
+  background: #f6f7f7;
+}
+
+.cic-imported-field-grid strong {
+  display: block;
+  margin-bottom: 6px;
+}
+
+#cic-erp-editor h3 {
+  margin: 0 0 8px;
+}
+
+#cic-erp-editor details {
+  margin-block: 6px;
+  padding: 8px 12px;
+  border: 1px solid #dcdcde;
+  border-radius: 6px;
+  background: #fff;
+}
+
+#cic-erp-editor summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+#cic-erp-editor details input {
+  margin-top: 4px;
+}
+
+.cic-profile-course-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 8px;
+  margin-block: 10px;
+}
+
+.cic-profile-course-row input {
+  display: block;
+  width: 100%;
+  margin: 4px 0 0;
+}
+
+@media (max-width: 900px) {
+  .cic-imported-field-grid,
+  .cic-imported-student-groups,
+  .cic-profile-course-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cic-profile-course-row .button {
+    justify-self: start;
+  }
+}

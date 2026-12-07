@@ -732,6 +732,7 @@ body.dark-mode .faculty-detail-tags span {
   border-radius: 999px;
   background: var(--detail-card);
   color: #405563;
+  text-decoration: none;
   cursor: pointer;
   font:
     600 15px/1.2 Inter,
@@ -760,7 +761,12 @@ body.dark-mode .faculty-detail-tags span {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
 }
-.faculty-student-grid,
+.faculty-student-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  align-items: start;
+  gap: 12px;
+}
 .faculty-project-grid,
 .faculty-course-grid {
   display: grid;
@@ -783,7 +789,7 @@ body.dark-mode .faculty-detail-tags span {
   font: 600 clamp(32px, 3.3vw, 46px)/1.15 var(--font-display);
 }
 .faculty-student-card {
-  padding: clamp(18px, 2vw, 28px);
+  padding: 12px 16px;
   border-block-start: 2px solid #9ebdc5;
 }
 .faculty-student-card h3 {
@@ -796,14 +802,14 @@ body.dark-mode .faculty-detail-tags span {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 12px;
-  margin-top: 9px;
+  gap: 4px 8px;
+  margin-top: 5px;
   color: var(--detail-muted);
   font: 500 15px/1.45 var(--font-label);
 }
 .faculty-student-type,
 .faculty-student-alumni {
-  padding: 3px 9px;
+  padding: 1px 7px;
   border-radius: 6px;
   background: #eaf3f5;
   color: #315764;
@@ -814,13 +820,13 @@ body.dark-mode .faculty-detail-tags span {
 }
 .faculty-student-details {
   display: grid;
-  gap: 14px;
-  margin: 16px 0 0;
-  padding-top: 14px;
+  gap: 5px;
+  margin: 8px 0 0;
+  padding-top: 7px;
   border-top: 1px solid var(--detail-line);
 }
 .faculty-student-details dt {
-  margin-bottom: 3px;
+  margin-bottom: 0;
   color: var(--detail-muted);
   font: 600 15px/1.5 var(--font-label);
 }

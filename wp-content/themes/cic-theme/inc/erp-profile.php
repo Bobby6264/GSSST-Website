@@ -72,22 +72,33 @@ function cic_erp_student_field($value) {
     return preg_match('/^no records? found[.!]?$/iu', $value) ? '' : $value;
 }
 
-/** Extract student names and programmes from the student sections on an IITKGP faculty page. */
+/** Read the current group and the alumni modal as separate student lists. */
 function cic_erp_extract_students($xpath) {
+    $current = cic_erp_extract_student_panel($xpath, 'group_members', false);
+    $alumni = cic_erp_extract_student_panel($xpath, 'alumni_members', true);
+
+    return array(
+        'records' => array_slice(array_merge($current['records'], $alumni['records']), 0, 200),
+        'found' => $current['found'] || $alumni['found'],
+    );
+}
+
+function cic_erp_extract_student_panel($xpath, $panel_id, $is_alumni) {
     $students = array();
     $sections_found = false;
-    $headings = iterator_to_array($xpath->query('//*[self::h2 or self::h3 or self::h4 or self::h5 or self::button or self::a or @role="tab"]'));
-    $in_alumni = false;
+    $panel = $xpath->query('//*[@id="' . $panel_id . '"]')->item(0);
+    if (!$panel) return array('records' => array(), 'found' => false);
+
+    // The Alumni members link sits above the current cards. Only the modal contains alumni.
+    $heading_query = './/*[self::h2 or self::h3 or self::h4 or self::h5]';
+    if (!$is_alumni) $heading_query .= '[not(ancestor::*[@id="alumni_members"])]';
+    $headings = iterator_to_array($xpath->query($heading_query, $panel));
     foreach ($headings as $index => $heading) {
         $label = cic_erp_text($heading);
-        if (preg_match('/^alumni members?$/i', $label)) {
-            $in_alumni = true;
-            continue;
-        }
-        if (!preg_match('/\b(ph\.?\s*d\.?|m\.?\s*tech|m\.?\s*s\.?|b\.?\s*tech|b\.?\s*s\.?|dual degree|research scholars?)\s+students?\b/i', $label, $match)) continue;
+        if (!preg_match('/^(ph\.?\s*d\.?|m\.?\s*tech|m\.?\s*s\.?|b\.?\s*tech|b\.?\s*s\.?|dual degree|research scholars?)\s+students?$/i', $label, $match)) continue;
         $sections_found = true;
-        $programme = preg_replace('/\s+students?\s*$/i', '', trim($match[0]));
-        $level = preg_match('/^h([2-5])$/i', $heading->nodeName, $heading_level) ? (int) $heading_level[1] : 4;
+        $programme = $match[1];
+        $level = (int) substr($heading->nodeName, 1);
         for ($next_index = $index + 1; $next_index < count($headings); $next_index++) {
             $name_node = $headings[$next_index];
             if (preg_match('/^h([2-5])$/i', $name_node->nodeName, $next_level) && (int) $next_level[1] <= $level) break;
@@ -110,13 +121,13 @@ function cic_erp_extract_students($xpath) {
                 'research' => cic_erp_student_field($research_match[1] ?? ''),
                 'thesis' => cic_erp_student_field($thesis_match[1] ?? ''),
                 'year' => $year,
-                'is_alumni' => $in_alumni,
+                'is_alumni' => $is_alumni,
             );
         }
     }
     $unique = array();
     foreach ($students as $student) $unique[strtolower($student['name'] . '|' . $student['programme'])] = $student;
-    return array('records' => array_slice(array_values($unique), 0, 200), 'found' => $sections_found);
+    return array('records' => array_values($unique), 'found' => $sections_found);
 }
 
 /** Read completed project list items from the institute's Completed Projects panel. */

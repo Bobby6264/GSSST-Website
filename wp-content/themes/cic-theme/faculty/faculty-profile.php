@@ -37,38 +37,62 @@ foreach ((array) ($member['students'] ?? array()) as $student) {
     $students[] = $student;
 }
 $student_types = array('PhD' => 'Ph.D.', 'MTech' => 'M.Tech', 'MS' => 'MS', 'BTech' => 'B.Tech', 'BS' => 'BS', 'Dual Degree' => 'Dual Degree', 'Other' => 'Other');
-$courses = get_posts(array('post_type' => 'cic_course', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC'));
-$courses = array_values(array_filter($courses, static function ($course) use ($member) {
+$profile_courses = array();
+foreach (cic_faculty_profile_courses(get_user_meta($member['id'], 'cic_profile_courses', true)) as $course) {
+    if ($course['name'] !== '') $profile_courses[mb_strtolower($course['name'])] = $course;
+}
+$courses = array();
+$managed_course_names = array();
+$semester_order = array('spring' => 1, 'autumn' => 2);
+$course_posts = get_posts(array('post_type' => 'cic_course', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC'));
+foreach ($course_posts as $course) {
     $data = (array) get_post_meta($course->ID, 'cic_record', true);
-    return (int) $course->post_author === (int) $member['id'] || (empty($data['semester']) && strcasecmp(trim((string) ($data['lead'] ?? '')), trim($member['name'])) === 0);
+    $semester = trim((string) ($data['semester'] ?? ''));
+    if ((int) $course->post_author !== (int) $member['id']
+        && ($semester !== '' || strcasecmp(trim((string) ($data['lead'] ?? '')), trim($member['name'])) !== 0)) continue;
+
+    $name = $course->post_title;
+    $key = mb_strtolower(trim($name));
+    $managed_course_names[$key] = true;
+    $year = trim((string) ($data['year'] ?? ''));
+    $courses[] = array(
+        'name' => $name,
+        'url' => ($profile_courses[$key]['url'] ?? '') ?: ($data['url'] ?? ''),
+        'year' => $year,
+        'term' => trim($semester . ' ' . $year),
+        'date' => preg_match('/^[1-9][0-9]{3}$/D', $year) ? (int) $year * 10 + ($semester_order[strtolower($semester)] ?? 0) : 0,
+    );
+}
+foreach (array_diff_key($profile_courses, $managed_course_names) as $course) {
+    $courses[] = $course + array('year' => '', 'term' => '', 'date' => 0);
+}
+$student_filter = is_string($_GET['student_filter'] ?? null) ? wp_unslash($_GET['student_filter']) : 'all';
+if (!isset($student_types[$student_filter]) && $student_filter !== 'alumni') $student_filter = 'all';
+$student_filter_url = static function ($filter) use ($view_url) {
+    $url = $view_url('students');
+    return $filter === 'all' ? $url : add_query_arg('student_filter', $filter, $url);
+};
+$matching_students = $student_filter === 'all' ? $students : array_values(array_filter($students, static function ($student) use ($student_filter) {
+    return $student_filter === 'alumni' ? !empty($student['is_alumni']) : $student['display_type'] === $student_filter;
 }));
+$record_url = $view === 'students' ? $student_filter_url($student_filter) : $view_url($view);
 $record_page = max(1, absint($_GET['record_page'] ?? 1));
 $record_page_size = 20;
-$view_records = $view === 'students' ? $students : ($view === 'projects' ? $projects : ($view === 'teaching' ? $courses : array()));
+$view_records = $view === 'students' ? $matching_students : ($view === 'projects' ? $projects : array());
 $record_page_count = max(1, (int) ceil(count($view_records) / $record_page_size));
 $record_page = min($record_page, $record_page_count);
 $record_offset = ($record_page - 1) * $record_page_size;
-$students_page = array_slice($students, $record_offset, $record_page_size);
+$students_page = array_slice($matching_students, $record_offset, $record_page_size);
 $projects_page = array_slice($projects, $record_offset, $record_page_size);
-$course_dates = array();
 if ($view === 'teaching') {
-    $semester_order = array('spring' => 1, 'autumn' => 2);
-    foreach ($courses as $course) {
-        $data = (array) get_post_meta($course->ID, 'cic_record', true);
-        $year = trim((string) ($data['year'] ?? ''));
-        $semester = strtolower(trim((string) ($data['semester'] ?? '')));
-        $course_dates[$course->ID] = preg_match('/^[1-9][0-9]{3}$/D', $year)
-            ? (int) $year * 10 + ($semester_order[$semester] ?? 0)
-            : 0;
-    }
-    // Courses arrive alphabetically, which breaks ties within the same start term.
-    usort($courses, static function ($left, $right) use ($course_dates) {
-        return $course_dates[$right->ID] <=> $course_dates[$left->ID];
+    // Managed records arrive alphabetically, breaking ties within the same start term.
+    usort($courses, static function ($left, $right) {
+        return $right['date'] <=> $left['date'];
     });
 }
-$render_record_pagination = static function () use ($record_page, $record_page_count, $view, $view_url) {
+$render_record_pagination = static function () use ($record_page, $record_page_count, $view, $record_url) {
     if ($record_page_count <= 1) return;
-    $url_for = static function ($page) use ($view, $view_url) { return add_query_arg('record_page', $page, $view_url($view)); };
+    $url_for = static function ($page) use ($record_url) { return add_query_arg('record_page', $page, $record_url); };
     echo '<nav class="faculty-record-pagination" aria-label="' . esc_attr(ucfirst($view) . ' pages') . '">';
     if ($record_page > 1) echo '<a class="faculty-record-page-step" href="' . esc_url($url_for($record_page - 1)) . '">← Previous</a>';
     $start = max(1, $record_page - 2);
@@ -142,18 +166,21 @@ foreach ((array) ($member['managed_publications'] ?? array()) as $publication) {
             <section class="faculty-dashboard-card faculty-records-page faculty-students-panel">
                 <div class="faculty-dashboard-section-heading"><h2>Students</h2></div>
                 <?php if ($students) : ?>
-                    <div class="faculty-filter-row" role="group" aria-label="Filter students by programme">
-                        <button type="button" class="faculty-record-filter is-active" data-record-filter="all">All <span><?php echo count($students); ?></span></button>
-                        <?php foreach ($student_types as $key => $label) :
-                            $count = count(array_filter($students, static function ($student) use ($key) { return $student['display_type'] === $key; }));
-                            if (!$count) continue; ?>
-                            <button type="button" class="faculty-record-filter" data-record-filter="<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?> <span><?php echo $count; ?></span></button>
+                    <nav class="faculty-filter-row" aria-label="Filter students">
+                        <?php
+                        $filters = array('all' => array('All', count($students)));
+                        $type_counts = array_count_values(array_column($students, 'display_type'));
+                        foreach ($student_types as $key => $label) {
+                            if (!empty($type_counts[$key])) $filters[$key] = array($label, $type_counts[$key]);
+                        }
+                        $alumni_count = count(array_filter(array_column($students, 'is_alumni')));
+                        if ($alumni_count) $filters['alumni'] = array('Alumni', $alumni_count);
+                        foreach ($filters as $key => list($label, $count)) :
+                            ?>
+                            <a class="faculty-record-filter<?php echo $student_filter === $key ? ' is-active' : ''; ?>" href="<?php echo esc_url($student_filter_url($key)); ?>" <?php if ($student_filter === $key) echo 'aria-current="true"'; ?>><?php echo esc_html($label); ?> <span><?php echo esc_html($count); ?></span></a>
                         <?php endforeach; ?>
-                        <?php $alumni_count = count(array_filter($students, static function ($student) { return !empty($student['is_alumni']); })); ?>
-                        <?php if ($alumni_count) : ?>
-                            <button type="button" class="faculty-record-filter" data-record-filter="alumni" data-filter-kind="alumni">Alumni <span><?php echo $alumni_count; ?></span></button>
-                        <?php endif; ?>
-                    </div>
+                    </nav>
+                    <?php if (!$students_page) : ?><p>No students match this filter.</p><?php endif; ?>
                     <div class="faculty-student-grid">
                         <?php foreach ($students_page as $student) : ?>
                             <article class="faculty-student-card" data-profile-search-item data-record-type="<?php echo esc_attr($student['display_type']); ?>" data-record-alumni="<?php echo !empty($student['is_alumni']) ? '1' : '0'; ?>">
@@ -215,15 +242,50 @@ foreach ((array) ($member['managed_publications'] ?? array()) as $publication) {
         <?php else : ?>
             <section class="faculty-dashboard-card faculty-records-page">
                 <div class="faculty-dashboard-section-heading"><div><h2>Courses taught</h2></div></div>
-                <?php if ($courses) : ?><div class="faculty-teaching-controls"><label>Course name<input type="search" data-teaching-name placeholder="Search course names"></label><label>Start year<select data-teaching-year><option value="">All years</option><?php $course_years = array_values(array_unique(array_filter(array_map(static function ($course) { $meta = (array) get_post_meta($course->ID, 'cic_record', true); return trim((string) ($meta['year'] ?? '')); }, $courses)))); rsort($course_years, SORT_NATURAL); foreach ($course_years as $year) : ?><option value="<?php echo esc_attr($year); ?>"><?php echo esc_html($year); ?></option><?php endforeach; ?></select></label>
-                    <label hidden data-teaching-sort-control>Sort by
-                        <select data-teaching-sort>
-                            <option value="newest">Start date (newest first)</option>
-                            <option value="oldest">Start date (oldest first)</option>
-                            <option value="name">Course name (A–Z)</option>
-                        </select>
-                    </label>
-                    </div><div class="faculty-course-list" data-teaching-list><?php foreach ($courses as $course) : $data = (array) get_post_meta($course->ID, 'cic_record', true); $year = trim((string) ($data['year'] ?? '')); ?><article class="faculty-course-row" data-teaching-item data-course-date="<?php echo esc_attr($course_dates[$course->ID]); ?>" data-course-name="<?php echo esc_attr(mb_strtolower($course->post_title)); ?>" data-course-year="<?php echo esc_attr($year); ?>"><div class="faculty-course-row-main"><h3><?php if (!empty($data['url'])) : ?><a href="<?php echo esc_url($data['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($course->post_title); ?></a><?php else : echo esc_html($course->post_title); endif; ?></h3><?php $term = trim(($data['semester'] ?? '') . ' ' . $year); if ($term !== '') : ?><span class="faculty-course-year"><?php echo esc_html($term); ?></span><?php endif; ?></div></article><?php endforeach; ?></div><p class="faculty-teaching-empty" data-teaching-empty hidden>No courses match these filters.</p><nav class="faculty-record-pagination" data-teaching-pagination aria-label="Teaching pages"></nav><?php endif; ?>
+                <?php if ($courses) : ?>
+                    <?php
+                    $course_years = array_values(array_unique(array_filter(array_column($courses, 'year'))));
+                    rsort($course_years, SORT_NATURAL);
+                    ?>
+                    <div class="faculty-teaching-controls">
+                        <label>Course name<input type="search" data-teaching-name placeholder="Search course names"></label>
+                        <label>Start year
+                            <select data-teaching-year>
+                                <option value="">All years</option>
+                                <?php foreach ($course_years as $year) : ?>
+                                    <option value="<?php echo esc_attr($year); ?>"><?php echo esc_html($year); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+                        <label hidden data-teaching-sort-control>Sort by
+                            <select data-teaching-sort>
+                                <option value="newest">Start date (newest first)</option>
+                                <option value="oldest">Start date (oldest first)</option>
+                                <option value="name">Course name (A–Z)</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="faculty-course-list" data-teaching-list>
+                        <?php foreach ($courses as $course) : ?>
+                            <article class="faculty-course-row" data-teaching-item data-course-date="<?php echo esc_attr($course['date']); ?>" data-course-name="<?php echo esc_attr(mb_strtolower($course['name'])); ?>" data-course-year="<?php echo esc_attr($course['year']); ?>">
+                                <div class="faculty-course-row-main">
+                                    <h3>
+                                        <?php if ($course['url'] !== '') : ?>
+                                            <a href="<?php echo esc_url($course['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($course['name']); ?></a>
+                                        <?php else : ?>
+                                            <?php echo esc_html($course['name']); ?>
+                                        <?php endif; ?>
+                                    </h3>
+                                    <?php if ($course['term'] !== '') : ?><span class="faculty-course-year"><?php echo esc_html($course['term']); ?></span><?php endif; ?>
+                                </div>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                    <p class="faculty-teaching-empty" data-teaching-empty hidden>No courses match these filters.</p>
+                    <nav class="faculty-record-pagination" data-teaching-pagination aria-label="Teaching pages"></nav>
+                <?php else : ?>
+                    <p>No courses are listed for this profile.</p>
+                <?php endif; ?>
             </section>
         <?php endif; ?>
         </div>

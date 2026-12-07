@@ -203,7 +203,7 @@
     const profileSearch = profile.querySelector('[data-faculty-profile-search]');
     const profileSearchClear = profile.querySelector('[data-profile-search-clear]');
     let profileSearchTerm = '';
-    const filterRows = [...profile.querySelectorAll('.faculty-filter-row')];
+    const filterRows = [...profile.querySelectorAll('.faculty-projects-panel .faculty-filter-row')];
     function profileItemMatches(item) {
         return !profileSearchTerm || item.textContent.toLowerCase().includes(profileSearchTerm);
     }
@@ -216,9 +216,8 @@
             if (!container) return;
             const cards = [...container.querySelectorAll('[data-record-type]')];
             const selected = row.dataset.selectedFilter || 'all';
-            const alumniOnly = row.dataset.selectedKind === 'alumni';
             cards.forEach(card => {
-                const typeMatches = selected === 'all' || (alumniOnly ? card.dataset.recordAlumni === '1' : card.dataset.recordType === selected);
+                const typeMatches = selected === 'all' || card.dataset.recordType === selected;
                 card.hidden = !typeMatches || !profileItemMatches(card);
             });
         });
@@ -227,7 +226,6 @@
         const buttons = [...row.querySelectorAll('[data-record-filter]')];
         buttons.forEach(button => button.addEventListener('click', () => {
             row.dataset.selectedFilter = button.dataset.recordFilter;
-            row.dataset.selectedKind = button.dataset.filterKind || '';
             buttons.forEach(item => {
                 const active = item === button;
                 item.classList.toggle('is-active', active);

@@ -87,17 +87,13 @@ function cic_profile_admin_cleanup_css() {
     $screen = get_current_screen();
     if (!$screen || !in_array($screen->id, array('profile', 'user-edit'), true)) return;
     echo '<style>
-      .user-admin-color-wrap,.user-comment-shortcuts-wrap,.user-admin-bar-front-wrap,.user-rich-editing-wrap,.user-syntax-highlighting-wrap,.user-media-library-infinite-scrolling-wrap,.user-url-wrap,.user-description-wrap,.user-profile-picture,.user-sessions-wrap,.application-passwords,.user-user-login-wrap { display:none !important; }
+      .user-admin-color-wrap,.user-comment-shortcuts-wrap,.user-admin-bar-front-wrap,.user-rich-editing-wrap,.user-syntax-highlighting-wrap,.user-infinite-scrolling-wrap,.user-url-wrap,.user-description-wrap,.user-profile-picture,.user-sessions-wrap,.application-passwords,.user-user-login-wrap { display:none !important; }
       #your-profile:has(#faculty_research_statement) .user-description-wrap { display:table-row !important; }
       .cic-profile-header { max-width:1100px; margin-top:20px; }
       #your-profile .cic-profile-panel { max-width:1100px; background:#fff; border:1px solid #ccd0d4; border-radius:8px; padding:0 22px 18px; box-sizing:border-box; }
       #your-profile .cic-profile-panel h2 { margin:0 -22px 10px; padding:18px 22px; border-bottom:1px solid #e0e0e0; font-size:18px; }
       #your-profile .form-table { max-width:1050px; background:#fff; margin-top:0; }
       #your-profile .form-table th { width:210px; }
-      .cic-erp-preview { max-width:720px; margin-top:14px; padding:16px; border:1px solid #dcdcde; background:#fff; }
-      .cic-erp-preview h3 { margin-top:0; }
-      .cic-erp-preview dt { font-weight:600; margin-top:10px; }
-      .cic-erp-preview dd { margin-left:0; }
       .cic-cover-preview { width:min(100%,650px); height:190px; margin-bottom:12px; border-radius:10px; background:#1a3145; background-size:cover; background-position:center; border:1px solid #cbd5e1; }
       .cic-social-editor-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px; }
       .cic-social-editor-row input:first-child { width:170px; }
@@ -112,6 +108,11 @@ function cic_enqueue_profile_tabs($hook) {
     if (!in_array($hook, array('profile.php', 'user-edit.php'), true)) return;
     cic_enqueue_style('cic-profile-admin', '/inc/admin/assets/admin-style.css');
     cic_enqueue_script('cic-profile-tabs', '/inc/admin/assets/profile-tabs.js', array('jquery'));
+    $profile_script = wp_scripts()->registered['user-profile'] ?? null;
+    if ($profile_script) {
+        // Move the profile fields before WordPress snapshots the form for its unsaved changes warning.
+        $profile_script->deps[] = 'cic-profile-tabs';
+    }
 }
 add_action('admin_enqueue_scripts', 'cic_enqueue_profile_tabs');
 
