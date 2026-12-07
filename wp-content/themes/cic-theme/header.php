@@ -3,9 +3,14 @@
 <head>
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Libre+Franklin:wght@400;500;600&amp;family=Lora:ital,wght@0,400;0,600;0,700;1,400&amp;family=Newsreader:ital,wght@0,400;0,600;0,700;0,800;1,400&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;family=Source+Sans+3:wght@400;500;600;700&amp;family=Source+Serif+4:wght@400;600;700&amp;display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <?php wp_head(); ?>
 </head>
-<body <?php body_class(); ?>>
+<body <?php body_class('dark-mode'); ?>>
+    <script>try { if (localStorage.getItem("gssst-theme") === "light") document.body.classList.remove("dark-mode"); } catch {}</script>
     <div class="site-desktop-wrapper">
         <?php $header_settings = cic_get_header_settings();
         $students_page = get_page_by_path('students');
@@ -137,12 +142,12 @@
                 </ul>
                 <span class="top-divider"></span>
                 <button class="dark-mode-toggle" aria-label="Toggle dark mode">
-                    <i class="fas fa-sun"></i>
+                    <i class="fas fa-moon"></i>
                 </button>
             </div>
             <div class="mobile-actions">
                 <button class="dark-mode-toggle mobile-dark-toggle" aria-label="Toggle dark mode">
-                    <i class="fas fa-sun"></i>
+                    <i class="fas fa-moon"></i>
                 </button>
                 <button class="mobile-menu-toggle" aria-label="Toggle menu" aria-controls="site-navigation" aria-expanded="false">
                     <span></span><span></span><span></span>

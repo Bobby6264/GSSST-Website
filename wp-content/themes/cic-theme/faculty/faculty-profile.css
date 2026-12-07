@@ -568,6 +568,7 @@ body.dark-mode .faculty-detail-tags span {
   min-width: 0;
   display: grid;
   gap: 20px;
+  container: faculty-dashboard / inline-size;
 }
 .faculty-dashboard-card {
   min-width: 0;
@@ -660,6 +661,30 @@ body.dark-mode .faculty-detail-tags span {
   font:
     700 17px/1 Inter,
     sans-serif;
+}
+.faculty-dashboard-tile strong {
+  overflow-wrap: anywhere;
+}
+@container faculty-dashboard (max-width: 660px) {
+  .faculty-dashboard-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  }
+  .faculty-dashboard-tile {
+    grid-template: "icon label" auto "icon count" auto / 32px minmax(0, 1fr);
+    gap: 4px 8px;
+    padding: 12px;
+  }
+  .faculty-dashboard-tile .faculty-dashboard-icon {
+    grid-area: icon;
+    width: 32px;
+    height: 32px;
+  }
+  .faculty-dashboard-tile strong {
+    grid-area: label;
+  }
+  .faculty-dashboard-tile > b {
+    grid-area: count;
+  }
 }
 .faculty-dashboard-publications {
   margin: 0;
@@ -1236,6 +1261,15 @@ body.dark-mode .faculty-course-card:hover {
   }
   .faculty-dashboard-grid {
     grid-template-columns: 1fr;
+  }
+  .faculty-dashboard-tile {
+    grid-template: "icon label count" auto / 42px minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 18px 16px;
+  }
+  .faculty-dashboard-tile .faculty-dashboard-icon {
+    width: 42px;
+    height: 42px;
   }
 }
 @media (max-width: 600px) {

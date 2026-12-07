@@ -8,7 +8,7 @@ $records = cic_student_directory_records();
 $degree_labels = array('ms' => 'MS', 'phd' => 'PHD');
 $degrees = array();
 foreach ($records as $record) {
-    if ($record['status'] === '' && $record['degree'] !== '') {
+    if ($record['degree'] !== '') {
         $key = cic_student_degree_key($record['degree']);
         $degrees[$key] ??= $degree_labels[$key] ?? $record['degree'];
     }

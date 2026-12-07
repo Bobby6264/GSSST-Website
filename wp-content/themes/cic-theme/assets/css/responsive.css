@@ -141,7 +141,7 @@ button:focus-visible {
     flex: 1;
   }
   .top-bar.nav-collapsed .logo-title {
-    font-size: clamp(12px, 3vw, 18px) !important;
+    font-size: clamp(13.5px, calc(3vw + 1.5px), 19.5px) !important;
     white-space: normal !important;
     line-height: 1.25;
   }

@@ -28,7 +28,11 @@ $projects = $args['projects'] ?? array();
                 $project['faculty_names']
             )); ?>
             <article class="research-project-card project-preview" data-project-status="<?php echo esc_attr($status); ?>" data-project-search="<?php echo esc_attr($search); ?>">
+                <p class="research-project-status"><?php echo $status === 'completed' ? 'Completed' : 'Ongoing'; ?></p>
                 <?php get_template_part('template-parts/project-preview', null, $project); ?>
+                <?php if ($project['faculty_names']) : ?>
+                    <p class="research-project-faculty"><?php echo esc_html(implode(', ', $project['faculty_names'])); ?></p>
+                <?php endif; ?>
             </article>
         <?php endforeach; ?>
     </div>

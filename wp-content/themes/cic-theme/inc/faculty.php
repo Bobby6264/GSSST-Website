@@ -77,6 +77,16 @@ function cic_faculty_cover_ids($user_id) {
  * @return array Array of formatted faculty member associative arrays.
  */
 function cic_get_faculty_members() {
+    $faculty_list = array_map('cic_format_faculty_member', cic_get_faculty_users());
+
+    // Sort by priority first (Head -> Professor -> Associate -> Assistant), then by Name.
+    usort($faculty_list, static function ($left, $right) {
+        return ($left['priority'] <=> $right['priority']) ?: strcmp($left['name'], $right['name']);
+    });
+    return $faculty_list;
+}
+
+function cic_get_faculty_users() {
     // A Head of School is faculty by definition. Include the saved head record
     // even if the account was not assigned the faculty role in WordPress.
     $args = array(
@@ -95,18 +105,7 @@ function cic_get_faculty_members() {
     foreach (array_merge($users, $head_users) as $user) {
         if ($user instanceof WP_User) $users_by_id[$user->ID] = $user;
     }
-    $users = array_values($users_by_id);
-    $faculty_list = array_map('cic_format_faculty_member', $users);
-
-    // Sort by priority first (Head -> Professor -> Associate -> Assistant), then by Name
-    usort($faculty_list, function($a, $b) {
-        if ($a['priority'] === $b['priority']) {
-            return strcmp($a['name'], $b['name']);
-        }
-        return ($a['priority'] < $b['priority']) ? -1 : 1;
-    });
-
-    return $faculty_list;
+    return array_values($users_by_id);
 }
 
 function cic_faculty_research_area_choices() {
@@ -200,16 +199,6 @@ function cic_format_faculty_member($user) {
     if (($photo_frame['image'] ?? null) !== (string) $raw_photo) $photo_frame = array();
     $social_links = get_user_meta($user_id, 'faculty_social_links', true);
     if (!is_array($social_links)) $social_links = array();
-    $fetched_students = (array) get_user_meta($user_id, 'faculty_students', true);
-    $has_erp_fetch = (bool) get_user_meta($user_id, 'erp_last_fetched', true);
-    $students = array();
-    foreach ($fetched_students as $student) {
-        if (!is_array($student) || (($student['source'] ?? '') !== 'erp' && !($has_erp_fetch && empty($student['source'])))) continue;
-        foreach (array('name', 'research', 'thesis') as $field) {
-            $student[$field] = cic_erp_student_field($student[$field] ?? '');
-        }
-        if ($student['name'] !== '') $students[] = $student;
-    }
 
     // Priority weighting for sorting:
     // Head / Professor & Head -> 1
@@ -253,12 +242,27 @@ function cic_format_faculty_member($user) {
         'selected_publications' => array_filter((array) get_user_meta($user_id, 'erp_selected_publications', true)),
         'managed_publications' => function_exists('cic_faculty_publication_records') ? cic_faculty_publication_records($user_id) : array(),
         'current_projects' => array_filter((array) get_user_meta($user_id, 'erp_current_projects', true)),
-        'students' => cic_supervised_students($user_id, $students),
+        'students' => cic_supervised_students($user_id, cic_faculty_imported_students($user_id)),
         'completed_projects' => array_filter((array) get_user_meta($user_id, 'erp_completed_projects', true)),
         'iitkgp_profile_url' => get_user_meta($user_id, 'iitkgp_profile_url', true),
         'website_url'    => get_user_meta($user_id, 'website_url', true),
         'profile_url'    => add_query_arg('member', $user_id, home_url('/faculty/')),
     );
+}
+
+/** Return the institute students already saved for a public faculty profile. */
+function cic_faculty_imported_students($user_id) {
+    $fetched_students = (array) get_user_meta($user_id, 'faculty_students', true);
+    $has_erp_fetch = (bool) get_user_meta($user_id, 'erp_last_fetched', true);
+    $students = array();
+    foreach ($fetched_students as $student) {
+        if (!is_array($student) || (($student['source'] ?? '') !== 'erp' && !($has_erp_fetch && empty($student['source'])))) continue;
+        foreach (array('name', 'research', 'thesis') as $field) {
+            $student[$field] = cic_erp_student_field($student[$field] ?? '');
+        }
+        if ($student['name'] !== '') $students[] = $student;
+    }
+    return $students;
 }
 
 /** The Users table's View action opens the custom faculty profile dashboard. */

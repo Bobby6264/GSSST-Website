@@ -6,12 +6,14 @@
   const hero = graph.closest(".announcement-archive-hero");
   const field = hero.querySelector(".announcement-hero-field");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const compactViewport = matchMedia("(max-width: 767px)");
   const graphLength = graph.getTotalLength();
   const incomingDuration = 7.5;
   let geometry;
   let signals = [];
   let ripples = [];
   let frame = 0;
+  let lastPaint = -Infinity;
   let start;
   let previous;
   let visible = false;
@@ -191,6 +193,11 @@
   }
 
   function draw(now) {
+    if (compactViewport.matches && now - lastPaint < 30) {
+      frame = requestAnimationFrame(draw);
+      return;
+    }
+    lastPaint = now;
     start ??= now;
     const time = (now - start) / 1000;
     updateSignals(time, Math.min(time - previous, 0.05));
@@ -247,6 +254,7 @@
     cancelAnimationFrame(frame);
     reset();
     start = undefined;
+    lastPaint = -Infinity;
     if (visible && !document.hidden && !motion.matches && geometry)
       frame = requestAnimationFrame(draw);
   }

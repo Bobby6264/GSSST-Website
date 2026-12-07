@@ -1,19 +1,19 @@
 jQuery(document).ready(function ($) {
-  // Dark mode initialization & toggle
-  if (localStorage.getItem("gssst-theme") === "dark") {
-    $("body").addClass("dark-mode");
-    $(".dark-mode-toggle i")
-      .removeClass("fa-sun fa-moon fa-snowflake")
-      .addClass("fa-moon");
-  }
-
-  $(".dark-mode-toggle").on("click", function () {
-    $("body").toggleClass("dark-mode");
-    var isDark = $("body").hasClass("dark-mode");
-    localStorage.setItem("gssst-theme", isDark ? "dark" : "light");
+  function syncThemeToggle() {
+    var isDark = document.body.classList.contains("dark-mode");
+    $(".dark-mode-toggle").attr("aria-pressed", String(isDark));
     $(".dark-mode-toggle i")
       .removeClass("fa-sun fa-moon fa-snowflake")
       .addClass(isDark ? "fa-moon" : "fa-sun");
+  }
+
+  syncThemeToggle();
+  $(".dark-mode-toggle").on("click", function () {
+    var isDark = document.body.classList.toggle("dark-mode");
+    try {
+      localStorage.setItem("gssst-theme", isDark ? "dark" : "light");
+    } catch {}
+    syncThemeToggle();
   });
 
   function closeDropdowns($items) {

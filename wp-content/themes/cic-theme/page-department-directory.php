@@ -9,7 +9,9 @@ if (!isset($types[$type])) {
         if ($config['slug'] === get_post_field('post_name', get_queried_object_id())) $type = $candidate;
     }
 }
-$records = get_posts(array('post_type' => $type, 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC'));
+$query = array('post_type' => $type, 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC');
+if ($type === 'cic_alumni') $query['has_password'] = false;
+$records = get_posts($query);
 $faculty = $type === 'cic_research_area' ? cic_get_faculty_members() : array();
 $selected_area = null;
 if ($type === 'cic_research_area' && isset($_GET['area']) && is_scalar($_GET['area'])) {
@@ -30,6 +32,31 @@ if ($type !== 'cic_research_area') {
 }
 if ($type === 'cic_staff') {
     $records = array_merge($records, cic_staff_directory_users());
+}
+if ($type === 'cic_alumni') {
+    $saved_students = array();
+    foreach ($records as $record) {
+        if (($record['data']['category'] ?? '') !== 'students') continue;
+        $degree = trim($record['data']['programme_role'] ?? '');
+        if (strcasecmp($degree, 'Former Student') === 0) $degree = '';
+        $saved_students[cic_student_identity($record['name'], $degree)] = true;
+    }
+    foreach (cic_department_imported_students(true) as $student) {
+        if (isset($saved_students[cic_student_identity($student['name'], $student['degree'])])
+            || isset($saved_students[cic_student_identity($student['name'], '')])) continue;
+        $records[] = array(
+            'name' => $student['name'],
+            'data' => array(
+                'category' => 'students',
+                'graduation_year' => $student['years'],
+            ),
+            'photo_id' => 0,
+            'photo_frame' => array(),
+            'content' => '',
+        );
+    }
+}
+if ($person_directory) {
     usort($records, static function ($left, $right) {
         return strnatcasecmp($left['name'], $right['name']);
     });
@@ -130,8 +157,26 @@ $directory_label = $types[$type]['label'];
             <?php if (!$person_directory) : ?><h2><?php echo esc_html($directory_label); ?></h2><?php endif; ?>
             <?php if (!$records) : ?><p class="department-empty">No <?php echo esc_html(strtolower($directory_label)); ?> records have been published yet.</p>
             <?php else : ?>
+            <?php
+            $former_students = $type === 'cic_alumni' ? array_intersect_key($records, array_filter($record_categories, static function ($category) {
+                return $category === 'students';
+            })) : array();
+            $directory_cards = array_diff_key($records, $former_students);
+            ?>
+            <?php if ($former_students) : ?>
+                <ul class="alumni-student-list" aria-label="Former students">
+                    <?php foreach ($former_students as $record) :
+                        $data = $record['data'];
+                        $year = $data['graduation_year'] ?? $data['end_year'] ?? '';
+                        $label = $record['name'] . ($year !== '' ? ' (' . $year . ')' : '');
+                        ?>
+                        <li data-directory-category="students" data-directory-search="<?php echo esc_attr($label); ?>"><?php echo esc_html($label); ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+            <?php if ($directory_cards) : ?>
             <div class="department-record-grid">
-            <?php foreach ($records as $index => $record) :
+            <?php foreach ($directory_cards as $index => $record) :
                 $data = $record['data'];
                 if ($type === 'cic_alumni') $data['years'] = cic_alumni_years($data);
                 $alumni_category = $type === 'cic_alumni' ? $categories[$record_categories[$index]] : '';
@@ -200,6 +245,7 @@ $directory_label = $types[$type]['label'];
                 </article>
             <?php endforeach; ?>
             </div>
+            <?php endif; ?>
             <?php if ($person_directory) : ?><p class="department-empty" data-directory-empty hidden><?php echo $type === 'cic_staff' ? 'No staff match these filters.' : 'No alumni match these filters.'; ?></p><?php endif; ?>
             <?php endif; ?>
         </section>

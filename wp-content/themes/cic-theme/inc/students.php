@@ -134,6 +134,36 @@ function cic_student_identity($name, $degree) {
     return mb_strtolower($normalized_name) . '|' . cic_student_degree_key($degree);
 }
 
+/** Read the same saved institute lists as the public faculty profiles. */
+function cic_department_imported_students($alumni_only = false) {
+    $records = array();
+    foreach (cic_get_faculty_users() as $faculty) {
+        foreach (cic_faculty_imported_students($faculty->ID) as $student) {
+            $alumni = !empty($student['is_alumni']);
+            if ($alumni_only && !$alumni) continue;
+            $degree = cic_erp_student_field($student['programme'] ?? '');
+            $key = cic_student_identity($student['name'], $degree) . '|' . (int) $alumni;
+            $year = $alumni ? cic_erp_student_field($student['year'] ?? '') : '';
+            if (isset($records[$key])) {
+                if ($records[$key]['research'] === '') $records[$key]['research'] = $student['research'];
+                if ($records[$key]['years'] === '') $records[$key]['years'] = $year;
+                continue;
+            }
+            $records[$key] = array(
+                'name' => $student['name'],
+                'degree' => $degree,
+                'research' => $student['research'],
+                'email' => '',
+                'status' => $alumni ? 'Former Student' : '',
+                'years' => $year,
+                'photo_id' => 0,
+                'photo_frame' => array(),
+            );
+        }
+    }
+    return $records;
+}
+
 function cic_student_directory_records() {
     $students = get_posts(array(
         'post_type' => 'cic_student',
@@ -146,21 +176,25 @@ function cic_student_directory_records() {
     $records = array();
     foreach ($students as $student) {
         $details = cic_student_fields((array) get_post_meta($student->ID, 'cic_student_details', true));
-        $key = cic_student_identity($student->post_title, $details['degree']);
+        $key = cic_student_identity($student->post_title, $details['degree']) . '|0';
         $photo_id = get_post_thumbnail_id($student);
         if (!isset($records[$key]) || !get_post_meta($student->ID, '_cic_institute_student_key', true)) {
             $records[$key] = array_merge($details, array('name' => $student->post_title, 'status' => '', 'years' => '', 'photo_id' => $photo_id, 'photo_frame' => cic_person_photo_frame($student->ID, $photo_id)));
         }
     }
     $alumni = get_posts(array('post_type' => 'cic_alumni', 'post_status' => 'publish', 'numberposts' => -1, 'has_password' => false));
+    $alumni_names_without_degree = array();
     foreach ($alumni as $person) {
         $details = (array) get_post_meta($person->ID, 'cic_directory_record', true);
         if (($details['category'] ?? '') !== 'students') continue;
         $programme = trim($details['programme_role'] ?? '');
+        $programme = strcasecmp($programme, 'Former Student') === 0 ? '' : $programme;
         $photo_id = get_post_thumbnail_id($person);
-        $records[] = array(
+        $key = cic_student_identity($person->post_title, $programme) . '|1';
+        if ($programme === '') $alumni_names_without_degree[cic_student_identity($person->post_title, '')] = true;
+        $records[$key] = array(
             'name' => $person->post_title,
-            'degree' => strcasecmp($programme, 'Former Student') === 0 ? '' : $programme,
+            'degree' => $programme,
             'research' => '',
             'email' => cic_student_fields($details)['email'],
             'status' => 'Former Student',
@@ -168,6 +202,10 @@ function cic_student_directory_records() {
             'photo_id' => $photo_id,
             'photo_frame' => cic_person_photo_frame($person->ID, $photo_id),
         );
+    }
+    foreach (cic_department_imported_students() as $key => $record) {
+        if ($record['status'] !== '' && isset($alumni_names_without_degree[cic_student_identity($record['name'], '')])) continue;
+        if (!isset($records[$key])) $records[$key] = $record;
     }
     usort($records, static function ($left, $right) {
         return strnatcasecmp($left['name'], $right['name']) ?: strcmp($left['status'], $right['status']);
@@ -188,11 +226,12 @@ function cic_supervised_students($faculty_id, $imported) {
     ));
     $students = array();
     foreach ($imported as $student) {
-        $students[cic_student_identity($student['name'], $student['programme'] ?? '')] = $student;
+        $key = cic_student_identity($student['name'], $student['programme'] ?? '') . '|' . (int) !empty($student['is_alumni']);
+        $students[$key] = $student;
     }
     foreach ($records as $record) {
         $details = cic_student_fields((array) get_post_meta($record->ID, 'cic_student_details', true));
-        $key = cic_student_identity($record->post_title, $details['degree']);
+        $key = cic_student_identity($record->post_title, $details['degree']) . '|0';
         $photo_id = get_post_thumbnail_id($record);
         $students[$key] = array_merge($students[$key] ?? array('thesis' => ''), array(
             'id' => $record->ID,

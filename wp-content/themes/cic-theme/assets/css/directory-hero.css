@@ -1,4 +1,4 @@
-/* Shared animated hero for faculty, staff and alumni directories. */
+/* Shared animated hero for People directories. */
 .faculty-directory-hero {
   position: relative;
   color: #fff;
@@ -80,8 +80,9 @@
     padding: 24px 0 22px;
   }
   .faculty-directory-hero .faculty-poster-container {
-    min-height: 150px;
-    padding-block-start: 8px;
+    min-height: calc(var(--cic-page-hero-height) - 46px);
+    align-items: center;
+    padding-block-start: 0;
   }
 }
 
