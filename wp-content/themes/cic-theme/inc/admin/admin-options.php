@@ -475,7 +475,9 @@ function cic_sanitize_header_settings($input) {
     $clean['dept_name'] = isset($input['dept_name']) ? sanitize_text_field($input['dept_name']) : '';
     $clean['dept_subtitle'] = isset($input['dept_subtitle']) ? sanitize_text_field($input['dept_subtitle']) : '';
     $clean['logo_url'] = isset($input['logo_url']) ? esc_url_raw($input['logo_url']) : '';
+    $clean['logo_frame'] = $clean['logo_url'] ? cic_saved_or_submitted_image_frame($input['logo_frame'] ?? null) : array();
     $clean['dept_logo_url'] = isset($input['dept_logo_url']) ? esc_url_raw($input['dept_logo_url']) : '';
+    $clean['dept_logo_frame'] = $clean['dept_logo_url'] ? cic_saved_or_submitted_image_frame($input['dept_logo_frame'] ?? null) : array();
     
     // Multi-tier Hierarchical Nav Headings (Heading -> Subheading -> Sub-subheading)
     $clean['nav_headings'] = array();
@@ -536,6 +538,7 @@ function cic_sanitize_footer_settings($input) {
     $clean['brand_title'] = isset($input['brand_title']) ? sanitize_text_field($input['brand_title']) : '';
     $clean['brand_address'] = isset($input['brand_address']) ? sanitize_textarea_field($input['brand_address']) : '';
     $clean['brand_logo_url'] = isset($input['brand_logo_url']) ? esc_url_raw($input['brand_logo_url']) : '';
+    $clean['brand_logo_frame'] = $clean['brand_logo_url'] ? cic_saved_or_submitted_image_frame($input['brand_logo_frame'] ?? null) : array();
 
     $clean['quick_links'] = array();
     if (!empty($input['quick_links']) && is_array($input['quick_links'])) {
@@ -648,6 +651,7 @@ function cic_sanitize_about_head_settings($input) {
     $clean['head_role'] = isset($input['head_role']) ? sanitize_text_field($input['head_role']) : '';
     $clean['head_email'] = isset($input['head_email']) ? sanitize_email($input['head_email']) : '';
     $clean['head_photo_url'] = isset($input['head_photo_url']) ? esc_url_raw($input['head_photo_url']) : '';
+    $clean['head_photo_frame'] = $clean['head_photo_url'] ? cic_saved_or_submitted_image_frame($input['head_photo_frame'] ?? null) : array();
 
     return $clean;
 }
@@ -732,7 +736,6 @@ function cic_sanitize_gallery_settings($input) {
             $url = isset($img['image_url']) ? esc_url_raw($img['image_url']) : '';
             $name = isset($img['name']) ? sanitize_text_field($img['name']) : '';
             $description = isset($img['description']) ? sanitize_text_field($img['description']) : '';
-            $description = implode(' ', array_slice(preg_split('/\s+/', trim($description)), 0, 3));
             $alt = isset($img['alt']) ? sanitize_text_field($img['alt']) : $name;
             $caption = isset($img['caption']) ? sanitize_text_field($img['caption']) : '';
             if (!empty($url)) {
@@ -743,7 +746,8 @@ function cic_sanitize_gallery_settings($input) {
                     'description' => $description,
                     'show_on_landing' => isset($img['show_on_landing']) ? !empty($img['show_on_landing']) : 1,
                     'alt'       => $alt,
-                    'caption'   => $caption
+                    'caption'   => $caption,
+                    'frame' => $type === 'image' ? cic_saved_or_submitted_image_frame($img['frame'] ?? null) : array(),
                 );
             }
         }

@@ -7,6 +7,12 @@
                 $department_links = get_option('cic_department_social_links', array());
                 $department_logo = !empty($header_settings['dept_logo_url']) ? $header_settings['dept_logo_url'] : get_template_directory_uri() . '/assets/images/Department-logo.png';
                 $iit_logo = !empty($header_settings['logo_url']) ? $header_settings['logo_url'] : get_template_directory_uri() . '/assets/images/iitkgp-logo.png';
+                $footer_crest = $footer_settings['brand_logo_url'] ?? '';
+                $default_crest = get_template_directory_uri() . '/assets/images/iitkgp-logo.png';
+                $use_footer_crest = $footer_crest && ($footer_crest !== $default_crest || !empty($footer_settings['brand_logo_frame']));
+                $iit_frame = cic_image_frame_style($use_footer_crest ? ($footer_settings['brand_logo_frame'] ?? array()) : ($header_settings['logo_frame'] ?? array()), 'contain');
+                if ($use_footer_crest) $iit_logo = $footer_crest;
+                $department_frame = cic_image_frame_style($header_settings['dept_logo_frame'] ?? array(), 'contain');
                 $quick_links = array();
                 $academics_links = array(
                     array('title' => 'Postgraduate Programmes', 'url' => home_url('/academics/')),
@@ -53,11 +59,11 @@
                     <div class="footer-brand-column">
                         <div class="footer-brand-logos">
                             <a href="<?php echo esc_url(home_url('/')); ?>" class="footer-brand-logo" aria-label="G.S. Sanyal School of Telecommunication home">
-                                <img src="<?php echo esc_url($department_logo); ?>" alt="G.S. Sanyal School of Telecommunication logo" width="92" height="92">
+                                <img src="<?php echo esc_url($department_logo); ?>" alt="G.S. Sanyal School of Telecommunication logo" width="92" height="92"<?php if ($department_frame) : ?> data-framed-logo style="<?php echo esc_attr($department_frame); ?>"<?php endif; ?>>
                             </a>
                             <span class="footer-logo-divider" aria-hidden="true"></span>
                             <a href="https://www.iitkgp.ac.in/department/GS/" class="footer-brand-logo" aria-label="IIT Kharagpur">
-                                <img src="<?php echo esc_url($iit_logo); ?>" alt="IIT Kharagpur crest" width="68" height="68">
+                                <img src="<?php echo esc_url($iit_logo); ?>" alt="IIT Kharagpur crest" width="68" height="68"<?php if ($iit_frame) : ?> data-framed-logo style="<?php echo esc_attr($iit_frame); ?>"<?php endif; ?>>
                             </a>
                         </div>
                         <h3 class="footer-brand-title"><?php echo esc_html($header_settings['dept_name'] ?? $footer_settings['brand_title']); ?></h3>

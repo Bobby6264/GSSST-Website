@@ -385,6 +385,7 @@ function cic_faculty_erp_editor_input($json, $allow_incomplete = false) {
             $clean[$key] = sanitize_text_field($student[$key]);
         }
         if ($clean['name'] === '' && !$allow_incomplete) return null;
+        $clean['email'] = is_string($student['email'] ?? null) && is_email($student['email']) ? $student['email'] : '';
         $clean['is_alumni'] = !empty($student['is_alumni']);
         $clean['source'] = 'erp';
         $student = $clean;
@@ -673,9 +674,12 @@ function cic_show_faculty_user_fields($user) {
                 <div class="cic-research-source">
                     <input type="url" name="iitkgp_profile_url" id="iitkgp_profile_url" value="<?php echo esc_attr($value('iitkgp_profile_url', get_user_meta($user->ID, 'iitkgp_profile_url', true))); ?>" placeholder="https://www.iitkgp.ac.in/…">
                     <input type="hidden" id="cic-erp-user-id" value="<?php echo esc_attr($user->ID); ?>">
-                    <button type="button" class="button" id="cic-preview-erp-profile">Fetch research information</button>
+                    <button type="button" class="button" data-cic-erp-fetch="profile">Fetch Profile Details</button>
+                    <button type="button" class="button" data-cic-erp-fetch="research">Fetch Research &amp; Publications</button>
+                    <button type="button" class="button" data-cic-erp-fetch="current_students">Fetch Current Students</button>
+                    <button type="button" class="button" data-cic-erp-fetch="alumni_students">Fetch Alumni Students</button>
                 </div>
-                <p class="description">Fetching replaces the imported research and student data on this tab.</p>
+                <p class="description">Profile details can be reviewed before saving. Research and student fetches refresh their imported lists from the official profile.</p>
                 <span id="cic-erp-preview-status" class="description" aria-live="polite"><?php if (isset($_GET['cic_erp_fetched'])) echo 'Imported research refreshed.'; ?></span>
             </td>
         </tr>
@@ -702,24 +706,24 @@ function cic_show_faculty_user_fields($user) {
                     <section>
                     <h3><?php echo $alumni ? 'Alumni students' : 'Current students'; ?></h3>
                     <?php $has_students = false; ?>
-                    <?php foreach ($editor['students'] as $student) : ?>
+                    <?php foreach ($editor['students'] as $index => $student) : ?>
                         <?php if (!empty($student['is_alumni']) !== $alumni) continue; ?>
                         <?php $has_students = true; ?>
-                        <details data-cic-erp-student>
+                        <details data-cic-erp-student="<?php echo $alumni ? '1' : '0'; ?>">
                             <summary><?php echo esc_html($student['name'] ?: 'Unnamed student'); ?></summary>
-                            <?php foreach (array('name' => 'Name', 'programme' => 'Programme', 'research' => 'Research area', 'thesis' => 'Thesis', 'year' => 'Year') as $key => $label) : ?>
+                            <?php foreach (array('name' => 'Name', 'programme' => 'Programme', 'research' => 'Research area', 'thesis' => 'Thesis', 'year' => 'Year', 'email' => 'Public email') as $key => $label) : ?>
                                 <p><label>
                                     <?php echo esc_html($label); ?>
                                     <input type="text" class="large-text" data-cic-erp-student-field="<?php echo esc_attr($key); ?>" value="<?php echo esc_attr($student[$key] ?? ''); ?>">
                                 </label></p>
                             <?php endforeach; ?>
-                            <p><label>
-                                Status
-                                <select data-cic-erp-student-status>
-                                    <option value="0" <?php selected(!$alumni); ?>>Current student</option>
-                                    <option value="1" <?php selected($alumni); ?>>Alumni student</option>
-                                </select>
-                            </label></p>
+                            <?php if (!$alumni && !$submitted_import && current_user_can('edit_cic_students')) : ?>
+                                <p><a class="button" href="<?php echo esc_url(add_query_arg(array(
+                                    'post_type' => 'cic_student',
+                                    'cic_faculty_owner' => $user->ID,
+                                    'cic_imported_student' => $index,
+                                ), admin_url('post-new.php'))); ?>">Mark as Alumni</a></p>
+                            <?php endif; ?>
                         </details>
                     <?php endforeach; ?>
                     <?php if (!$has_students) : ?><p>No imported records.</p><?php endif; ?>
@@ -807,22 +811,42 @@ function cic_show_faculty_user_fields($user) {
             saveCoverSelection();
         });
 
-        $('#cic-preview-erp-profile').on('click', function(){
+        $('[data-cic-erp-fetch]').on('click', function(){
             var url = $.trim($('#iitkgp_profile_url').val() || '');
-            var $button = $(this);
+            var $buttons = $('[data-cic-erp-fetch]');
+            var section = this.dataset.cicErpFetch;
             var $status = $('#cic-erp-preview-status');
             if (!url) { $status.text('Enter the official profile URL first.'); return; }
-            if (!window.confirm('Fetch from IIT Kharagpur and replace all imported research and student data on this tab?')) return;
-            $status.text('Fetching research information…');
-            $button.prop('disabled', true);
+            if (section !== 'profile' && !window.confirm('Refresh the selected data from IIT Kharagpur? Save any pending profile edits before fetching.')) return;
+            $status.text('Fetching from IIT Kharagpur…');
+            $buttons.prop('disabled', true);
             $.post(ajaxurl, {
                 action: 'cic_preview_erp_profile',
                 nonce: '<?php echo esc_js(wp_create_nonce('cic_preview_erp_profile')); ?>',
                 user_id: $('#cic-erp-user-id').val(),
-                url: url
+                url: url,
+                section: section
             }).done(function(response){
                 if (!response || !response.success) {
                     $status.text(response && response.data && response.data.message ? response.data.message : 'Could not read this page.');
+                    return;
+                }
+                if (section === 'profile') {
+                    var details = response.data.profile_details;
+                    var fields = { description: 'Biography', education: 'Education', office: 'Office', phone: 'Phone', website_url: 'Personal website' };
+                    var names = Object.keys(fields).filter(function(name) { return details[name]; });
+                    if (!window.confirm(names.map(function(name) {
+                        return fields[name] + ': ' + details[name];
+                    }).join('\n') + '\n\nCopy these details into your profile form for review?')) {
+                        $status.text('Profile details were fetched. Your form was not changed.');
+                        return;
+                    }
+                    var form = document.getElementById('your-profile');
+                    names.forEach(function(name) {
+                        var field = form.elements.namedItem(name);
+                        if (field) $(field).val(details[name]).trigger('change');
+                    });
+                    $status.text('Review the populated fields in Personal Info and Other Details, then save your profile.');
                     return;
                 }
                 // Only the fields replaced by the fetch should stop counting as unsaved.
@@ -838,7 +862,7 @@ function cic_show_faculty_user_fields($user) {
             }).fail(function(xhr){
                 var message = xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message;
                 $status.text(message || 'Could not fetch this page.');
-            }).always(function(){ $button.prop('disabled', false); });
+            }).always(function(){ $buttons.prop('disabled', false); });
         });
     });
     </script>
@@ -1020,6 +1044,10 @@ function cic_preview_erp_profile() {
     if (!is_string($_POST['nonce'] ?? null) || !check_ajax_referer('cic_preview_erp_profile', 'nonce', false)) {
         wp_send_json_error(array('message' => 'Security verification failed. Refresh and try again.'), 403);
     }
+    $section = is_string($_POST['section'] ?? 'research') ? ($_POST['section'] ?? 'research') : '';
+    if (!in_array($section, array('profile', 'research', 'current_students', 'alumni_students'), true)) {
+        wp_send_json_error(array('message' => 'Choose a section to fetch.'), 400);
+    }
     $submitted_id = $_POST['user_id'] ?? '';
     $user_id = is_string($submitted_id) && ctype_digit($submitted_id) ? absint($submitted_id) : 0;
     $faculty_user = $user_id && current_user_can('edit_user', $user_id) ? get_userdata($user_id) : false;
@@ -1062,18 +1090,49 @@ function cic_preview_erp_profile() {
     }
     $data = cic_erp_parse_profile($html);
     if (is_wp_error($data)) wp_send_json_error(array('message' => $data->get_error_message()), 500);
-    if (!$data['_found']['research_areas'] && !$data['_found']['research_statement'] && !$data['_found']['selected_publications'] && !$data['_found']['current_projects'] && !$data['_found']['students'] && !$data['completed_projects']) {
-        wp_send_json_error(array('message' => 'The page loaded, but no research sections were found. Existing profile data was kept.'), 422);
+    if ($section === 'profile') {
+        if (!$data['profile_details']) {
+            wp_send_json_error(array('message' => 'No supported personal details were found on this official profile.'), 422);
+        }
+        wp_send_json_success(array('profile_details' => $data['profile_details']));
     }
-    // A confirmed, successful fetch replaces the imported snapshot, including empty lists.
-    foreach (cic_faculty_erp_list_fields() as $key => $label) {
-        update_user_meta($user_id, 'erp_' . $key, wp_slash($data[$key]));
+    if ($section === 'research') {
+        $found = $data['_found'];
+        if (!$found['research_areas'] && !$found['research_statement'] && !$found['selected_publications']
+            && !$found['current_projects'] && !$data['completed_projects']) {
+            wp_send_json_error(array('message' => 'No research sections were found. Existing data was kept.'), 422);
+        }
+        foreach (cic_faculty_erp_list_fields() as $key => $label) {
+            update_user_meta($user_id, 'erp_' . $key, wp_slash($data[$key]));
+        }
+        update_user_meta($user_id, 'erp_research_statement', wp_slash($data['research_statement']));
+        delete_user_meta($user_id, 'faculty_research_statement');
+    } else {
+        if (!$data['_found'][$section]) {
+            wp_send_json_error(array('message' => 'The requested student list was not found. Existing data was kept.'), 422);
+        }
+        $is_alumni = $section === 'alumni_students';
+        $previous = cic_faculty_imported_students($user_id);
+        $saved_rows = array();
+        $students = array();
+        foreach ($previous as $student) {
+            if (!empty($student['is_alumni']) !== $is_alumni) {
+                $students[] = $student;
+            } else {
+                $saved_rows[cic_student_identity($student['name'], $student['programme'] ?? '')] = $student;
+            }
+        }
+        foreach ($data['students'] as $student) {
+            if (!empty($student['is_alumni']) !== $is_alumni) continue;
+            $student['source'] = 'erp';
+            $saved = $saved_rows[cic_student_identity($student['name'], $student['programme'])] ?? array();
+            foreach (array('email', 'research', 'thesis', 'year') as $field) {
+                if ($student[$field] === '') $student[$field] = $saved[$field] ?? '';
+            }
+            $students[] = $student;
+        }
+        update_user_meta($user_id, 'faculty_students', wp_slash($students));
     }
-    update_user_meta($user_id, 'erp_research_statement', wp_slash($data['research_statement']));
-    delete_user_meta($user_id, 'faculty_research_statement');
-    foreach ($data['students'] as &$student) $student['source'] = 'erp';
-    unset($student);
-    update_user_meta($user_id, 'faculty_students', wp_slash($data['students']));
     update_user_meta($user_id, 'iitkgp_profile_url', $url);
     update_user_meta($user_id, 'erp_last_fetched', current_time('mysql'));
     $data['final_url'] = $url;

@@ -9,7 +9,10 @@ add_action('init', function () {
             'public' => true, 'show_in_rest' => true, 'capability_type' => array($type, $type . 's'), 'map_meta_cap' => true,
             'show_in_menu' => in_array($type, array('cic_project', 'cic_publication'), true) ? false : true,
             'rewrite' => array('slug' => $type === 'cic_project' ? 'projects' : ($type === 'cic_publication' ? 'publications' : 'courses')),
-            'supports' => $type === 'cic_course' ? array('title') : array('title', 'editor', 'excerpt', 'author', 'revisions'), 'menu_icon' => $type === 'cic_publication' ? 'dashicons-media-text' : 'dashicons-welcome-learn-more',
+            'supports' => $type === 'cic_course' ? array('title') : array_merge(
+                array('title', 'editor', 'excerpt', 'author', 'revisions'),
+                $type === 'cic_project' ? array('thumbnail') : array()
+            ), 'menu_icon' => $type === 'cic_publication' ? 'dashicons-media-text' : 'dashicons-welcome-learn-more',
         ));
     }
 });

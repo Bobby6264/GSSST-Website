@@ -313,7 +313,7 @@ body.dark-mode .research-directory {
 .research-laboratory-list li {
   --lab-tint: 9%;
   border: 1px solid color-mix(in srgb, var(--accent-blue) 28%, var(--card-border));
-  border-radius: 999px;
+  border-radius: 16px;
   background-color: color-mix(in srgb, var(--accent-blue) var(--lab-tint), var(--card-bg));
   color: var(--text-dark);
   font: 600 17px/1.5 var(--font-label);
@@ -323,9 +323,31 @@ body.dark-mode .research-directory {
 }
 .research-laboratory-list a {
   display: block;
-  padding: 14px 18px;
+  height: 100%;
+  padding: 12px;
   border-radius: inherit;
   color: inherit;
+  text-decoration: none;
+}
+.research-lab-image {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at top right, #22627d, #132b43 70%);
+  color: #a6e3f0;
+  font-size: clamp(36px, 5vw, 62px);
+}
+.research-lab-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.research-laboratory-list h3 {
+  margin: 14px 6px 8px;
+  color: inherit;
+  font: 700 17px/1.4 var(--font-label);
 }
 @media (hover: hover) and (pointer: fine) {
   .research-laboratory-list li:hover {

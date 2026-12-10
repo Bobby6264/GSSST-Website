@@ -1,7 +1,7 @@
 <?php get_header(); ?>
 <main id="main-content" class="announcement-article-page">
     <?php while (have_posts()) : the_post();
-        $type = get_post_type();
+        $type = is_page() ? get_post_meta(get_the_ID(), '_cic_announcement_article_type', true) : get_post_type();
         $label = get_post_type_object($type)->labels->name;
         $archive_url = get_post_type_archive_link($type);
     ?>

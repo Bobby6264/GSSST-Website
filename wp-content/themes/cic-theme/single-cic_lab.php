@@ -4,13 +4,14 @@ get_header();
 ?>
 <main id="main-content" class="laboratories-page laboratory-detail-page">
     <?php while (have_posts()) : the_post();
-        $data = (array) get_post_meta(get_the_ID(), 'cic_directory_record', true);
+        $source_id = is_page() ? absint(get_post_meta(get_the_ID(), '_cic_laboratory_source', true)) : get_the_ID();
+        $data = (array) get_post_meta($source_id, 'cic_directory_record', true);
         $is_open = !post_password_required();
-        $icon = cic_laboratory_icon(get_post_field('post_name', get_the_ID()));
+        $icon = cic_laboratory_icon(get_post_field('post_name', $source_id));
         $other_labs = get_posts(array(
             'post_type' => 'cic_lab',
             'post_status' => 'publish',
-            'post__not_in' => array(get_the_ID()),
+            'post__not_in' => array($source_id),
             'numberposts' => 3,
             'orderby' => 'title',
             'order' => 'ASC',
@@ -65,7 +66,7 @@ get_header();
                                 <h2>Other laboratories</h2>
                                 <ul>
                                     <?php foreach ($other_labs as $other_lab) : ?>
-                                        <li><a href="<?php echo esc_url(get_permalink($other_lab)); ?>"><?php echo esc_html($other_lab->post_title); ?> <span aria-hidden="true">→</span></a></li>
+                                        <li><a href="<?php echo esc_url(cic_laboratory_destination($other_lab)); ?>"><?php echo esc_html($other_lab->post_title); ?> <span aria-hidden="true">→</span></a></li>
                                     <?php endforeach; ?>
                                 </ul>
                             </nav>

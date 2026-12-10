@@ -26,6 +26,10 @@ jQuery(function ($) {
       $(this).closest(".cic-social-editor-row").remove();
       updateEmptyState();
     });
+    function updateFrame(row, url) {
+      const control = row.find("[data-image-frame]").get(0);
+      control.dispatchEvent(new CustomEvent("cic:frame-image", { bubbles: true, detail: url }));
+    }
     function defaultIcon(row) {
       const option = row.find("option:selected");
       const symbol = $('<span aria-hidden="true">').addClass(
@@ -41,6 +45,7 @@ jQuery(function ($) {
     editor.on("click", ".cic-social-image-clear", function () {
       const row = $(this).closest(".cic-social-editor-row");
       row.find(".cic-social-image").val("");
+      updateFrame(row, "");
       defaultIcon(row);
       $(this).siblings(".cic-social-image-picker").text("Choose symbol");
     });
@@ -54,6 +59,7 @@ jQuery(function ($) {
       });
       frame.on("select", function () {
         const attachment = frame.state().get("selection").first().toJSON();
+        if (Number(row.find(".cic-social-image").val()) !== attachment.id) updateFrame(row, attachment.url);
         row.find(".cic-social-image").val(attachment.id);
         row
           .find(".cic-social-preview")

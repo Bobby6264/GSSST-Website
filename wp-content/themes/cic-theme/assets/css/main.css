@@ -2047,21 +2047,6 @@ body.dark-mode article.project-preview:is(:hover, :focus-within) {
   }
 }
 
-.student-card-photo {
-  display: block;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 8px;
-  overflow: hidden;
-}
-.student-card-photo img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 body.dark-mode:not(.home, .blog, .page-template-landing-page) main
   :is(input:not([type="hidden"]), select, textarea):focus-visible {
   outline: 2px solid var(--accent-blue);
@@ -2076,4 +2061,23 @@ body.dark-mode:not(.home, .blog, .page-template-landing-page) main
 body.dark-mode:not(.home, .blog, .page-template-landing-page) main input::placeholder {
   color: var(--text-muted);
   opacity: 1;
+}
+
+.cic-featured-frame {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+}
+.cic-featured-frame > img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+.research-lab-image .cic-featured-frame {
+  width: 100%;
+  height: 100%;
+}
+.logo-crest:has(img[data-framed-logo]),
+.footer-brand-logo:has(img[data-framed-logo]) {
+  overflow: hidden;
 }

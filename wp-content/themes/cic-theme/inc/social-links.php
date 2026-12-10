@@ -45,7 +45,7 @@ function cic_clean_social_links($input) {
         if (!$label || !$url || !wp_parse_url($url, PHP_URL_HOST)) continue;
         $image = absint($link['icon_image'] ?? 0);
         if ($image && !wp_attachment_is_image($image)) $image = 0;
-        $links[] = array('label' => $label, 'url' => $url, 'icon_image' => $image);
+        $links[] = array('label' => $label, 'url' => $url, 'icon_image' => $image, 'icon_frame' => $image ? cic_saved_or_submitted_image_frame($link['icon_frame'] ?? null) : array());
     }
     return $links;
 }
@@ -87,14 +87,16 @@ function cic_social_editor_row($name, $index, $link) {
         <button type="button" class="button cic-social-image-picker"><?php echo empty($link['icon_image']) ? 'Choose symbol' : 'Change symbol'; ?></button>
         <button type="button" class="button cic-social-image-clear">Default icon</button>
         <button type="button" class="button cic-social-remove">Remove link</button>
+        <?php cic_image_frame_controls($prefix . '[icon_frame]', wp_get_attachment_image_url(absint($link['icon_image'] ?? 0), 'medium'), $link['icon_frame'] ?? array(), 'logo', 50); ?>
     </div>
     <?php
 }
 function cic_social_symbol($link) {
     $image = absint($link['icon_image'] ?? 0);
     if ($image) {
-        $html = wp_get_attachment_image($image, 'thumbnail', false, array('class' => 'cic-social-symbol', 'alt' => ''));
-        if ($html) return $html;
+        $style = cic_image_frame_style($link['icon_frame'] ?? array(), 'contain');
+        $html = wp_get_attachment_image($image, 'thumbnail', false, array('class' => 'cic-social-symbol', 'alt' => '', 'style' => $style));
+        if ($html) return $style ? '<span class="cic-social-symbol-frame">' . $html . '</span>' : $html;
     }
     $label = $link['label'] ?? '';
     return '<span class="cic-social-icon cic-social-icon--' . esc_attr(cic_social_brand($label)) . '" aria-hidden="true"><i class="' . esc_attr(cic_faculty_social_icon($label)) . '"></i></span>';

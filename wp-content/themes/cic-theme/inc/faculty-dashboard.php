@@ -21,6 +21,14 @@ add_filter('login_redirect', function ($url, $requested, $user) {
 add_action('admin_menu', function () {
     if (!cic_is_faculty_manager(wp_get_current_user())) return;
     add_menu_page('Faculty Dashboard', 'Faculty Dashboard', 'read', 'cic-faculty-dashboard', 'cic_render_faculty_dashboard', 'dashicons-id', 3);
+    $sync_screen = add_menu_page('Institute Sync', 'Institute Sync', 'read', 'cic-faculty-institute-sync', '', 'dashicons-update', 4);
+    add_action('load-' . $sync_screen, function () {
+        if (!cic_is_faculty_manager(wp_get_current_user())) {
+            wp_die('This sync belongs to faculty accounts.', '', array('response' => 403));
+        }
+        wp_safe_redirect(get_edit_profile_url(get_current_user_id()) . '#research');
+        exit;
+    });
 });
 
 function cic_render_faculty_dashboard() {
@@ -55,6 +63,9 @@ function cic_render_faculty_dashboard() {
                             <a class="button" href="<?php echo esc_url(add_query_arg('post_type', $type, admin_url('edit.php'))); ?>">Manage <?php echo esc_html($labels[0]); ?></a>
                             <?php if (current_user_can($object->cap->create_posts)) : ?>
                                 <a class="button" href="<?php echo esc_url(add_query_arg('post_type', $type, admin_url('post-new.php'))); ?>">Add <?php echo esc_html($labels[1]); ?></a>
+                                <?php if ($type === 'cic_student') : ?>
+                                    <a class="button" href="<?php echo esc_url(add_query_arg(array('post_type' => $type, 'student_status' => 'alumni'), admin_url('post-new.php'))); ?>">Add Alumni Student</a>
+                                <?php endif; ?>
                             <?php endif; ?>
                         </td>
                     </tr>

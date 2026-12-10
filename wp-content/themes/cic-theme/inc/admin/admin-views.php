@@ -379,7 +379,7 @@ function cic_render_about_head_page() {
                             'textarea_rows' => 8,
                             'media_buttons' => false,
                             'quicktags' => true,
-                            'tinymce' => array('toolbar1' => 'formatselect,bold,italic,bullist,numlist,blockquote,link,unlink,undo,redo', 'toolbar2' => ''),
+                            'tinymce' => array('toolbar1' => 'formatselect,bold,italic,bullist,numlist,blockquote,link,unlink,undo,redo,cic_image_framing', 'toolbar2' => ''),
                         )); ?>
                         <p class="description"><?php esc_html_e('Use the visual toolbar to format paragraphs, headings, bold text and lists. The complete content is preserved when saved.', 'cic-theme'); ?></p>
                     </div>
@@ -474,7 +474,7 @@ function cic_render_about_head_page() {
                             'textarea_rows' => 8,
                             'media_buttons' => false,
                             'quicktags' => true,
-                            'tinymce' => array('toolbar1' => 'formatselect,bold,italic,bullist,numlist,blockquote,link,unlink,undo,redo', 'toolbar2' => ''),
+                            'tinymce' => array('toolbar1' => 'formatselect,bold,italic,bullist,numlist,blockquote,link,unlink,undo,redo,cic_image_framing', 'toolbar2' => ''),
                         )); ?>
                         <p class="description"><?php esc_html_e('You can write multiple paragraphs. Separate them with empty lines.', 'cic-theme'); ?></p>
                     </div>
@@ -520,6 +520,7 @@ function cic_render_about_head_page() {
                                 <input type="text" name="cic_about_head_settings[head_photo_url]" value="<?php echo esc_attr($settings['head_photo_url']); ?>" class="regular-text cic-media-url-input" placeholder="Image URL or upload from Media Library">
                                 <button type="button" class="button cic-media-upload-btn"><span class="dashicons dashicons-upload"></span> <?php esc_html_e('Upload / Select Photo', 'cic-theme'); ?></button>
                                 <button type="button" class="button-link cic-media-remove-btn text-danger" style="<?php echo empty($settings['head_photo_url']) ? 'display:none;' : ''; ?>"><?php esc_html_e('Remove Photo', 'cic-theme'); ?></button>
+                                <?php cic_image_frame_controls('cic_about_head_settings[head_photo_frame]', $settings['head_photo_url'], $settings['head_photo_frame'] ?? array(), 'portrait', 50); ?>
                             </div>
                         </div>
                     </div>
@@ -813,7 +814,7 @@ function cic_render_gallery_page() {
                                     <th style="width: 32px;"></th>
                                     <th style="width: 100px;"><?php esc_html_e('Preview', 'cic-theme'); ?></th>
                                     <th><?php esc_html_e('Photo or Video Link', 'cic-theme'); ?></th>
-                                    <th style="width: 220px;"><?php esc_html_e('Name and Description (3 words max)', 'cic-theme'); ?></th>
+                                    <th style="width: 220px;"><?php esc_html_e('Name and Description', 'cic-theme'); ?></th>
                                     <th style="width: 100px;"><?php esc_html_e('Landing Page', 'cic-theme'); ?></th>
                                     <th style="width: 50px;"></th>
                                 </tr>
@@ -836,6 +837,7 @@ function cic_render_gallery_page() {
                                                 <img src="<?php echo esc_url($type === 'video' ? get_template_directory_uri() . '/assets/images/landingPage.jpeg' : $url); ?>" alt="Preview" class="cic-img-preview" style="<?php echo empty($url) ? 'display:none;' : ''; ?>">
                                                 <div class="cic-placeholder" style="<?php echo !empty($url) ? 'display:none;' : ''; ?>"><span class="dashicons dashicons-format-image"></span></div>
                                             </div>
+                                            <?php cic_image_frame_controls("cic_gallery_settings[images][$index][frame]", $type === 'image' ? $url : '', $img['frame'] ?? array(), 'landscape', 50); ?>
                                         </td>
                                         <td style="vertical-align: middle;">
                                             <div class="cic-media-row" style="display: flex; gap: 8px; align-items: center;">
@@ -845,8 +847,8 @@ function cic_render_gallery_page() {
                                             </div>
                                         </td>
                                         <td style="vertical-align: middle;">
-                                            <input type="text" name="cic_gallery_settings[images][<?php echo $index; ?>][name]" value="<?php echo esc_attr($name); ?>" placeholder="Name" style="width:100%;margin-bottom:5px">
-                                            <input type="text" name="cic_gallery_settings[images][<?php echo $index; ?>][description]" value="<?php echo esc_attr($description); ?>" maxlength="80" placeholder="Description (up to 3 words)" style="width:100%">
+                                            <input type="text" name="cic_gallery_settings[images][<?php echo $index; ?>][name]" value="<?php echo esc_attr($name); ?>" aria-label="Name" placeholder="Name" style="width:100%;margin-bottom:5px">
+                                            <input type="text" name="cic_gallery_settings[images][<?php echo $index; ?>][description]" value="<?php echo esc_attr($description); ?>" aria-label="Description" placeholder="Description" style="width:100%">
                                         </td>
                                         <td style="vertical-align:middle"><label><input type="hidden" name="cic_gallery_settings[images][<?php echo $index; ?>][show_on_landing]" value="0"><input type="checkbox" name="cic_gallery_settings[images][<?php echo $index; ?>][show_on_landing]" value="1" <?php checked(!isset($img['show_on_landing']) || !empty($img['show_on_landing'])); ?>> Show</label></td>
                                         <td style="vertical-align: middle; text-align: center;">
@@ -859,6 +861,8 @@ function cic_render_gallery_page() {
                                 ?>
                             </tbody>
                         </table>
+
+                        <template id="cic-gallery-framing-template"><?php cic_image_frame_controls('cic_gallery_settings[images][ROW_INDEX][frame]', '', array(), 'landscape', 50); ?></template>
 
                         <div style="margin-top: 15px; display: flex; gap: 10px; align-items: center;">
                             <button type="button" class="button button-primary cic-gallery-batch-upload-btn">
@@ -940,6 +944,7 @@ function cic_render_header_footer_page($section = 'header') {
                                 <input type="text" name="cic_header_settings[logo_url]" value="<?php echo esc_attr($header['logo_url']); ?>" class="regular-text cic-media-url-input" placeholder="Logo image URL">
                                 <button type="button" class="button cic-media-upload-btn"><span class="dashicons dashicons-upload"></span> <?php esc_html_e('Upload / Select Logo', 'cic-theme'); ?></button>
                                 <button type="button" class="button-link cic-media-remove-btn text-danger" style="<?php echo empty($header['logo_url']) ? 'display:none;' : ''; ?>"><?php esc_html_e('Reset / Remove', 'cic-theme'); ?></button>
+                                <?php cic_image_frame_controls('cic_header_settings[logo_frame]', $header['logo_url'], $header['logo_frame'] ?? array(), 'logo', 50); ?>
                             </div>
                         </div>
                     </div>
@@ -956,6 +961,7 @@ function cic_render_header_footer_page($section = 'header') {
                                 <input type="text" name="cic_header_settings[dept_logo_url]" value="<?php echo esc_attr($header['dept_logo_url']); ?>" class="regular-text cic-media-url-input" placeholder="Department logo image URL">
                                 <button type="button" class="button cic-media-upload-btn"><span class="dashicons dashicons-upload"></span> <?php esc_html_e('Upload / Select Dept Logo', 'cic-theme'); ?></button>
                                 <button type="button" class="button-link cic-media-remove-btn text-danger" style="<?php echo empty($header['dept_logo_url']) ? 'display:none;' : ''; ?>"><?php esc_html_e('Reset / Remove', 'cic-theme'); ?></button>
+                                <?php cic_image_frame_controls('cic_header_settings[dept_logo_frame]', $header['dept_logo_url'], $header['dept_logo_frame'] ?? array(), 'logo', 50); ?>
                             </div>
                         </div>
                     </div>
@@ -1135,6 +1141,7 @@ function cic_render_header_footer_page($section = 'header') {
                             <div>
                                 <input type="text" name="cic_footer_settings[brand_logo_url]" value="<?php echo esc_attr($footer['brand_logo_url']); ?>" class="regular-text cic-media-url-input" placeholder="Logo URL">
                                 <button type="button" class="button cic-media-upload-btn"><span class="dashicons dashicons-upload"></span> <?php esc_html_e('Choose Logo', 'cic-theme'); ?></button>
+                                <?php cic_image_frame_controls('cic_footer_settings[brand_logo_frame]', $footer['brand_logo_url'], $footer['brand_logo_frame'] ?? array(), 'logo', 50); ?>
                             </div>
                         </div>
                     </div>

@@ -52,13 +52,16 @@
                     <a href="https://www.iitkgp.ac.in/department/GS/" class="logo-crest brand-logo-link" aria-label="GSSST at IIT Kharagpur">
                         <?php 
                         $logo_url = !empty($header_settings['logo_url']) ? $header_settings['logo_url'] : get_template_directory_uri() . '/assets/images/iitkgp-logo.png';
+                        $logo_frame = cic_image_frame_style($header_settings['logo_frame'] ?? array(), 'contain');
                         ?>
-                        <img src="<?php echo esc_url($logo_url); ?>" alt="IIT KGP Logo" width="48" height="48" style="object-fit: contain;">
+                        <img src="<?php echo esc_url($logo_url); ?>" alt="IIT KGP Logo" width="48" height="48"<?php if ($logo_frame) : ?> data-framed-logo style="<?php echo esc_attr($logo_frame); ?>"<?php endif; ?>>
                     </a>
-                    <?php if (!empty($header_settings['dept_logo_url'])) : ?>
+                    <?php if (!empty($header_settings['dept_logo_url'])) :
+                        $department_frame = cic_image_frame_style($header_settings['dept_logo_frame'] ?? array(), 'contain');
+                        ?>
                         <span class="logo-divider" aria-hidden="true">|</span>
                         <a href="<?php echo esc_url(home_url('/')); ?>" class="logo-crest brand-logo-link" aria-label="GSSST home">
-                            <img src="<?php echo esc_url($header_settings['dept_logo_url']); ?>" alt="GSSST Logo" class="dept-logo-img">
+                            <img src="<?php echo esc_url($header_settings['dept_logo_url']); ?>" alt="GSSST Logo" class="dept-logo-img"<?php if ($department_frame) : ?> data-framed-logo style="<?php echo esc_attr($department_frame); ?>"<?php endif; ?>>
                         </a>
                     <?php endif; ?>
                     <a href="<?php echo esc_url(home_url('/')); ?>" class="logo-text">

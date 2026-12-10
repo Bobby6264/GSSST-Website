@@ -12,7 +12,7 @@ jQuery(function ($) {
   ];
   var $researchRows = $form.find("[data-cic-imported-research]");
   if ($researchRows.length) {
-    tabs.push({ id: "research", title: "Imported Research", icon: "dashicons-download" });
+    tabs.push({ id: "research", title: "Institute Sync", icon: "dashicons-download" });
   }
   var panels = {};
   tabs.forEach(function (tab) {
@@ -181,7 +181,7 @@ jQuery(function ($) {
         data[field.dataset.cicErpList] = field.value;
       });
       data.students = Array.from(editor.querySelectorAll("[data-cic-erp-student]"), function (row) {
-        var student = { is_alumni: row.querySelector("[data-cic-erp-student-status]").value === "1" };
+        var student = { is_alumni: row.dataset.cicErpStudent === "1" };
         row.querySelectorAll("[data-cic-erp-student-field]").forEach(function (field) {
           student[field.dataset.cicErpStudentField] = field.value;
         });

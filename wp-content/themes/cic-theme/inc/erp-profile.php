@@ -80,6 +80,8 @@ function cic_erp_extract_students($xpath) {
     return array(
         'records' => array_slice(array_merge($current['records'], $alumni['records']), 0, 200),
         'found' => $current['found'] || $alumni['found'],
+        'current_found' => $current['found'],
+        'alumni_found' => $alumni['found'],
     );
 }
 
@@ -88,6 +90,9 @@ function cic_erp_extract_student_panel($xpath, $panel_id, $is_alumni) {
     $sections_found = false;
     $panel = $xpath->query('//*[@id="' . $panel_id . '"]')->item(0);
     if (!$panel) return array('records' => array(), 'found' => false);
+
+    $panel_text = cic_erp_text($panel);
+    $sections_found = trim($panel_text) === '' || (bool) preg_match('/^No records? found[.!]?$/iu', trim($panel_text));
 
     // The Alumni members link sits above the current cards. Only the modal contains alumni.
     $heading_query = './/*[self::h2 or self::h3 or self::h4 or self::h5]';
@@ -105,8 +110,14 @@ function cic_erp_extract_student_panel($xpath, $panel_id, $is_alumni) {
             if (!preg_match('/^h[4-5]$/i', $name_node->nodeName)) continue;
             $name = cic_erp_student_field(cic_erp_text($name_node));
             if (!$name || strlen($name) > 120 || stripos($name, 'student') !== false || stripos($name, 'area of research') !== false) continue;
-            $card_text = cic_erp_text($name_node->parentNode);
-            if (strlen($card_text) < strlen($name) + 8 && $name_node->parentNode->parentNode) $card_text = cic_erp_text($name_node->parentNode->parentNode);
+            $card = $name_node->parentNode;
+            $card_text = cic_erp_text($card);
+            if (strlen($card_text) < strlen($name) + 8 && $card->parentNode && $xpath->query($heading_query, $card->parentNode)->length === 1) {
+                $card = $card->parentNode;
+                $card_text = cic_erp_text($card);
+            }
+            $email_link = $xpath->query('.//a[starts-with(translate(@href,"MAILTO","mailto"),"mailto:")]', $card)->item(0);
+            $email = $email_link ? rawurldecode(explode('?', substr($email_link->getAttribute('href'), 7), 2)[0]) : '';
             $year = '';
             if (preg_match('/\s+\(((?:19|20)\d{2})\)\s*$/', $name, $year_match)) {
                 $year = $year_match[1];
@@ -121,6 +132,7 @@ function cic_erp_extract_student_panel($xpath, $panel_id, $is_alumni) {
                 'research' => cic_erp_student_field($research_match[1] ?? ''),
                 'thesis' => cic_erp_student_field($thesis_match[1] ?? ''),
                 'year' => $year,
+                'email' => is_email($email) ? $email : '',
                 'is_alumni' => $is_alumni,
             );
         }
@@ -134,6 +146,36 @@ function cic_erp_extract_student_panel($xpath, $panel_id, $is_alumni) {
 function cic_erp_extract_completed_projects($xpath) {
     $node = cic_erp_extract_section($xpath, array('completed projects'));
     return $node ? array_slice(cic_erp_section_items($node), 0, 200) : array();
+}
+
+function cic_erp_extract_profile_details($xpath) {
+    $details = array();
+    foreach (array(
+        'description' => array('biography', 'short biography', 'about me'),
+        'education' => array('education', 'educational qualifications'),
+        'office' => array('office', 'office address'),
+    ) as $field => $labels) {
+        $section = cic_erp_extract_section($xpath, $labels);
+        $value = $section ? cic_erp_student_field(cic_erp_text($section)) : '';
+        if ($value !== '') $details[$field] = sanitize_text_field($value);
+    }
+
+    // The profile contact block is separate from student cards and the institute footer.
+    $contact = $xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " con_bk ")]')->item(0);
+    if ($contact) {
+        $phone = $xpath->query('.//a[starts-with(@href, "tel:")]', $contact)->item(0);
+        if ($phone) {
+            $value = sanitize_text_field(rawurldecode(substr($phone->getAttribute('href'), 4)));
+            if (preg_match('/^[+0-9(). -]{5,30}$/D', $value)) $details['phone'] = $value;
+        }
+        foreach ($xpath->query('.//a[@href]', $contact) as $link) {
+            if (!in_array(strtolower(cic_erp_text($link)), array('website', 'personal website', 'homepage'), true)) continue;
+            $value = esc_url_raw($link->getAttribute('href'), array('http', 'https'));
+            if ($value && wp_parse_url($value, PHP_URL_HOST)) $details['website_url'] = $value;
+            break;
+        }
+    }
+    return $details;
 }
 
 function cic_erp_parse_profile($html) {
@@ -161,6 +203,7 @@ function cic_erp_parse_profile($html) {
     // Empty lists on the institute page mean there are no listed records.
     if ($statement && strcasecmp($statement, 'No Record Found.') === 0) $statement = '';
     return array(
+        'profile_details' => cic_erp_extract_profile_details($xpath),
         'research_areas' => array_slice($areas, 0, 30),
         'research_statement' => mb_substr($statement, 0, 10000),
         'selected_publications' => array_slice($publications, 0, 50),
@@ -173,6 +216,8 @@ function cic_erp_parse_profile($html) {
             'selected_publications' => (bool) $publications_node,
             'current_projects' => (bool) $projects_node,
             'students' => $student_result['found'],
+            'current_students' => $student_result['current_found'],
+            'alumni_students' => $student_result['alumni_found'],
         ),
     );
 }

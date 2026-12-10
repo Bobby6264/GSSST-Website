@@ -711,6 +711,18 @@ jQuery(document).ready(function ($) {
     reindexRepeater($container);
   });
 
+  function updatePhotoFrame($picker, url) {
+    const control = $picker.find("[data-image-frame]").get(0);
+    if (!control) return;
+    const image = control.querySelector("img");
+    if ((image.getAttribute("src") || "") === url && control.hidden === !url) return;
+    control.dispatchEvent(new CustomEvent("cic:frame-image", { bubbles: true, detail: url }));
+  }
+
+  $(document).on("input", ".cic-media-picker-group .cic-media-url-input", function () {
+    updatePhotoFrame($(this).closest(".cic-media-picker-group"), this.value.trim());
+  });
+
   // WordPress Media Uploader Handling
   $(document).on("click", ".cic-media-upload-btn", function (e) {
     e.preventDefault();
@@ -725,6 +737,7 @@ jQuery(document).ready(function ($) {
 
     var frame = wp.media({
       title: "Select or Upload Image",
+      library: { type: "image" },
       button: { text: "Use this image" },
       multiple: false,
     });
@@ -732,6 +745,14 @@ jQuery(document).ready(function ($) {
     frame.on("select", function () {
       var attachment = frame.state().get("selection").first().toJSON();
       $input.val(attachment.url);
+      var $galleryRow = $parent.closest(".cic-gallery-row");
+      updatePhotoFrame($galleryRow.length ? $galleryRow : $parent, attachment.url);
+      if ($galleryRow.length) {
+        var $name = $galleryRow.find('[name$="[name]"]');
+        var $description = $galleryRow.find('[name$="[description]"]');
+        if (!$name.val()) $name.val(attachment.title || "");
+        if (!$description.val()) $description.val(attachment.description || attachment.caption || "");
+      }
       $preview.attr("src", attachment.url).show();
       $placeholder.hide();
       if ($removeBtn.length) {
@@ -746,6 +767,7 @@ jQuery(document).ready(function ($) {
     e.preventDefault();
     var $parent = $(this).closest(".cic-media-picker-group");
     $parent.find(".cic-media-url-input").val("");
+    updatePhotoFrame($parent, "");
     $parent.find(".cic-img-preview").attr("src", "").hide();
     $parent.find(".cic-placeholder").show();
     $(this).hide();
@@ -773,7 +795,7 @@ jQuery(document).ready(function ($) {
                         <button type="button" class="button cic-media-upload-btn" style="white-space: nowrap;"><span class="dashicons dashicons-upload"></span> Choose Image</button>
                     </div>
                 </td>
-                <td style="vertical-align: middle;"><input type="text" name="cic_gallery_settings[images][${index}][name]" placeholder="Name" style="width:100%;margin-bottom:5px"><input type="text" name="cic_gallery_settings[images][${index}][description]" maxlength="80" placeholder="Description (up to 3 words)" style="width:100%"></td>
+                <td style="vertical-align: middle;"><input type="text" name="cic_gallery_settings[images][${index}][name]" aria-label="Name" placeholder="Name" style="width:100%;margin-bottom:5px"><input type="text" name="cic_gallery_settings[images][${index}][description]" aria-label="Description" placeholder="Description" style="width:100%"></td>
                 <td style="vertical-align:middle"><label><input type="hidden" name="cic_gallery_settings[images][${index}][show_on_landing]" value="0"><input type="checkbox" name="cic_gallery_settings[images][${index}][show_on_landing]" value="1" checked> Show</label></td>
                 <td style="vertical-align: middle; text-align: center;">
                     <button type="button" class="button-link cic-row-delete-btn text-danger" title="Delete Photo"><span class="dashicons dashicons-trash"></span></button>
@@ -785,10 +807,14 @@ jQuery(document).ready(function ($) {
       .toggle(Boolean(url));
     $row.find(".cic-placeholder").toggle(!url);
     $row.find(".cic-media-url-input").val(url);
-    $row.find(".cic-gallery-alt").val(alt);
     $row
       .find(`input[name="cic_gallery_settings[images][${index}][name]"]`)
       .val(alt);
+    const template = document.getElementById("cic-gallery-framing-template");
+    const control = template.content.firstElementChild.cloneNode(true);
+    control.querySelectorAll("[name]").forEach(input => { input.name = input.name.replace("ROW_INDEX", index); });
+    $row.find(".cic-gallery-thumb-box").after(control);
+    updatePhotoFrame($row, type === "image" ? url : "");
     $row.find(".cic-gallery-type").val(type);
     return $row;
   }
@@ -832,6 +858,7 @@ jQuery(document).ready(function ($) {
     const video = this.value === "video";
     const $row = $(this).closest(".cic-gallery-row");
     $row.find(".cic-media-upload-btn").toggle(!video);
+    updatePhotoFrame($row, video ? "" : $row.find(".cic-media-url-input").val().trim());
     const cover =
       window.cicGalleryCover && window.cicGalleryCover.url
         ? window.cicGalleryCover.url
@@ -853,6 +880,7 @@ jQuery(document).ready(function ($) {
     var frame = wp.media({
       title: "Select or Upload Multiple Gallery Images",
       button: { text: "Add Selected Photos" },
+      library: { type: "image" },
       multiple: true,
     });
 
@@ -864,8 +892,9 @@ jQuery(document).ready(function ($) {
       selection.each(function (attachment, i) {
         var data = attachment.toJSON();
         var imgUrl = data.url || "";
-        var altText = data.alt || data.title || "";
-        $container.append(createGalleryRow(startIndex + i, imgUrl, altText));
+        var $row = createGalleryRow(startIndex + i, imgUrl, data.title || "");
+        $row.find('[name$="[description]"]').val(data.description || data.caption || "");
+        $container.append($row);
       });
 
       reindexRepeater($container);
@@ -897,6 +926,7 @@ jQuery(document).ready(function ($) {
   $(document).on("input", ".cic-gallery-row .cic-media-url-input", function () {
     var val = $(this).val();
     var $row = $(this).closest(".cic-gallery-row");
+    updatePhotoFrame($row, $row.find(".cic-gallery-type").val() === "video" ? "" : val.trim());
     var $img = $row.find(".cic-img-preview");
     var $ph = $row.find(".cic-placeholder");
     if (val && $row.find(".cic-gallery-type").val() !== "video") {

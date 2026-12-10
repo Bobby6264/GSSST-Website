@@ -102,7 +102,7 @@ if (!function_exists('cic_render_dept_icon')) {
                         $notices_items[] = array(
                             'date'  => get_the_date('M j, Y', $notice),
                             'title' => get_the_title($notice),
-                            'url'   => get_permalink($notice),
+                            'url'   => cic_announcement_destination($notice),
                         );
                     }
                     // Render twice for seamless continuous infinite scroll
@@ -166,7 +166,7 @@ if (!function_exists('cic_render_dept_icon')) {
                         $preview_lines = max(0, $visible_lines);
                         ?>
                         <div class="about-body-text" id="about-school-text" data-preview-lines="<?php echo esc_attr($preview_lines); ?>">
-                            <?php echo wpautop(wp_kses_post($about_head_settings['about_body'])); ?>
+                            <?php echo cic_render_classic_image_frames(wpautop(wp_kses_post($about_head_settings['about_body']))); ?>
                         </div>
                             <?php if ($preview_lines > 0) : ?>
                                 <button type="button" class="arrow-text-link about-text-toggle" aria-expanded="false" aria-controls="about-school-text" data-more-label="<?php echo esc_attr($about_head_settings['read_more_text'] ?: 'Read more'); ?>" data-less-label="<?php esc_attr_e('Show less', 'cic-theme'); ?>" hidden><span><?php echo esc_html($about_head_settings['read_more_text'] ?: 'Read more'); ?></span> <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
@@ -183,7 +183,7 @@ if (!function_exists('cic_render_dept_icon')) {
                         <?php endif; ?>
                         <h2 class="head-card-title"><?php echo wp_kses_post($about_head_settings['head_title']); ?></h2>
                         <div class="head-body-text" id="head-message-text" data-preview-lines="<?php echo esc_attr(max(0, (int) $about_head_settings['head_visible_lines'])); ?>">
-                            <?php echo wpautop(wp_kses_post($about_head_settings['head_message'])); ?>
+                            <?php echo cic_render_classic_image_frames(wpautop(wp_kses_post($about_head_settings['head_message']))); ?>
                         </div>
                         <?php if ((int) $about_head_settings['head_visible_lines'] > 0) : ?>
                             <button type="button" class="arrow-text-link about-text-toggle head-text-toggle" aria-expanded="false" aria-controls="head-message-text" data-more-label="<?php echo esc_attr($about_head_settings['head_read_more_text'] ?: 'Read more'); ?>" data-less-label="<?php esc_attr_e('Show less', 'cic-theme'); ?>" hidden><span><?php echo esc_html($about_head_settings['head_read_more_text'] ?: 'Read more'); ?></span> <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
@@ -194,7 +194,7 @@ if (!function_exists('cic_render_dept_icon')) {
                             <?php
                             $head_photo = !empty($about_head_settings['head_photo_url']) ? $about_head_settings['head_photo_url'] : '';
                             ?>
-                            <?php if ($head_photo) : ?><img src="<?php echo esc_url($head_photo); ?>" alt="<?php echo esc_attr($about_head_settings['head_name']); ?>"><?php endif; ?>
+                            <?php if ($head_photo) : ?><img src="<?php echo esc_url($head_photo); ?>" alt="<?php echo esc_attr($about_head_settings['head_name']); ?>" style="<?php echo esc_attr(cic_image_frame_style($about_head_settings['head_photo_frame'] ?? array())); ?>"><?php endif; ?>
                         </div>
                         <div class="head-author-row">
                             <div class="head-author-info">
@@ -234,10 +234,10 @@ if (!function_exists('cic_render_dept_icon')) {
                             <div class="announcement-detail">
                                 <?php foreach ($items as $index => $item) : ?>
                                 <article class="announcement-slide<?php if ($index < 2) echo ' is-active'; ?>" data-pair-position="<?php echo $index === 0 ? 'first' : 'second'; ?>" id="announcement-<?php echo esc_attr($category . '-' . $index); ?>" aria-hidden="<?php echo $index < 2 ? 'false' : 'true'; ?>" <?php if ($index >= 2) echo 'inert'; ?>>
-                                    <h3><a href="<?php echo esc_url(get_permalink($item)); ?>"><?php echo esc_html(get_the_title($item)); ?></a></h3>
+                                    <h3><a href="<?php echo esc_url(cic_announcement_destination($item)); ?>"><?php echo esc_html(get_the_title($item)); ?></a></h3>
                                     <p class="announcement-summary"><?php echo esc_html(cic_announcement_summary($item, 24)); ?></p>
                                     <div class="announcement-action-row">
-                                        <a class="announcement-read" href="<?php echo esc_url(get_permalink($item)); ?>">Read announcement <span aria-hidden="true">→</span></a>
+                                        <a class="announcement-read" href="<?php echo esc_url(cic_announcement_destination($item)); ?>">Read announcement <span aria-hidden="true">→</span></a>
                                         <time class="announcement-published" datetime="<?php echo esc_attr(get_the_date('c', $item)); ?>">Published <?php echo esc_html(get_the_date('j M Y', $item)); ?></time>
                                     </div>
                                 </article>
@@ -387,6 +387,7 @@ if (!function_exists('cic_render_dept_icon')) {
                         <?php foreach ($loop_items as $item) :
                             $is_video = $item['type'] === 'video';
                             $name = $item['name'] ?? '';
+                            $description = $item['description'] ?? $item['caption'] ?? '';
                             ?>
                             <a class="landing-gallery-card landing-motion-card" href="<?php echo esc_url($is_video ? $item['image_url'] : cic_gallery_url($item)); ?>"<?php echo $duplicate ? ' tabindex="-1"' : ''; ?>
                                 <?php if ($is_video) : ?>
@@ -395,8 +396,9 @@ if (!function_exists('cic_render_dept_icon')) {
                                 <?php if ($is_video) : ?>
                                     <?php cic_gallery_video_placeholder(); ?>
                                 <?php else : ?>
-                                    <img src="<?php echo esc_url($item['image_url']); ?>" alt="<?php echo esc_attr($name !== '' ? $name : __('Gallery Photo', 'cic-theme')); ?>" loading="lazy">
+                                    <img src="<?php echo esc_url($item['image_url']); ?>" alt="<?php echo esc_attr($description ?: ($name ?: __('Gallery Photo', 'cic-theme'))); ?>" loading="lazy" style="<?php echo esc_attr(cic_image_frame_style($item['frame'] ?? array())); ?>">
                                 <?php endif; ?>
+                                <?php if ($description !== '') : ?><span class="landing-gallery-description"><?php echo esc_html($description); ?></span><?php endif; ?>
                             </a>
                         <?php endforeach; ?>
                     </div>

@@ -449,22 +449,6 @@
   color: var(--directory-ink);
   font: 600 clamp(22px, 2vw, 29px)/1.2 var(--font-reading);
 }
-.alumni-directory .alumni-student-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
-  gap: 6px 28px;
-  margin: 0 0 20px;
-  padding-inline-start: 20px;
-  list-style: disc outside;
-  color: var(--directory-ink);
-  font: 400 16px/1.5 var(--font-body);
-}
-.alumni-student-list li {
-  overflow-wrap: anywhere;
-}
-.alumni-student-list li::marker {
-  color: var(--directory-muted);
-}
 .directory-person-role {
   margin: 6px 0 0;
   color: var(--directory-muted);
@@ -502,6 +486,31 @@
 }
 .directory-person-details a:hover {
   color: var(--accent-blue);
+}
+.alumni-directory .department-record-card {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--directory-accent) 8%, var(--directory-surface)), var(--directory-surface) 75%);
+}
+.alumni-directory .department-record-photo {
+  background: color-mix(in srgb, var(--directory-accent) 12%, var(--directory-frame));
+}
+.alumni-directory .alumni-card-category {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--directory-accent) 14%, var(--directory-surface));
+  color: var(--directory-accent);
+  font: 700 13px/1.5 var(--font-label);
+}
+.alumni-directory .directory-person-details dt {
+  color: var(--directory-ink);
+  font-weight: 700;
+}
+.alumni-directory .directory-person-details dd {
+  color: var(--directory-muted);
+  font-weight: 400;
+}
+.alumni-directory .directory-person-details a {
+  color: var(--directory-accent);
 }
 @media (max-width: 920px) {
   :is(.staff-directory, .alumni-directory) .department-record-grid {
@@ -819,6 +828,12 @@
   overflow: visible;
   margin-bottom: 16px;
 }
+.students-filter-groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
 .students-filters,
 .students-search-form {
   display: flex;
@@ -893,64 +908,31 @@
   color: var(--directory-muted);
   font-size: 14px;
 }
-.students-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-}
-.student-card {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-  padding: 18px;
-  border: 1px solid var(--directory-line);
-  border-radius: 16px;
-  background-color: var(--directory-surface);
-  box-shadow: 0 6px 16px #142a480b;
-}
-.student-card:focus-within {
-  border-color: var(--directory-accent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--directory-accent) 32%, transparent);
-}
-@media (hover: hover) and (pointer: fine) {
-  .student-card:hover {
-    border-color: var(--directory-accent);
-    background-color: color-mix(in srgb, var(--directory-hover) 26%, var(--directory-surface));
-    box-shadow: 0 12px 26px #006bb523;
-  }
-}
-.student-card-header {
-  display: flex;
-  align-items: start;
-  gap: 12px;
-}
-.student-card h3 {
+.students-directory .student-card-directory {
+  width: 100%;
+  max-width: none;
   margin: 0;
-  color: var(--directory-ink);
-  font: 600 22px/1.2 var(--font-reading);
-  overflow-wrap: anywhere;
+  padding: 0;
 }
-.student-card-programme {
-  margin: 5px 0 0;
-  color: var(--directory-muted);
-  font-size: 14px;
+.student-card .alumni-no-photo {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+.student-card .alumni-no-photo svg {
+  width: 42%;
+  fill: var(--directory-muted);
 }
 .student-card-research {
-  margin: 0;
-  color: var(--directory-ink);
+  margin: 0 0 12px;
+  color: var(--directory-muted);
   overflow-wrap: anywhere;
 }
 .student-card-email {
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
   margin-top: auto;
   color: var(--directory-accent);
   font-size: 14px;
-  font-weight: 500;
   overflow-wrap: anywhere;
-  text-decoration: none;
 }
 .student-card-email:hover {
   text-decoration: underline;
@@ -963,9 +945,6 @@
   margin-top: 24px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .student-card {
-    transition: transform 0.24s ease, background-color 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
-  }
   .students-filters a,
   .students-search-form button,
   .students-pagination a,
@@ -973,9 +952,6 @@
     transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
   }
   @media (hover: hover) and (pointer: fine) {
-    .student-card:hover {
-      transform: translateY(-4px);
-    }
     .students-filters a:hover,
     .students-search-form button:hover,
     .students-pagination a:hover {
@@ -989,15 +965,7 @@
     transform: translateY(1px);
   }
 }
-@media (max-width: 1000px) {
-  .students-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @media (max-width: 640px) {
-  .students-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .students-search-form {
     flex-basis: 100%;
   }

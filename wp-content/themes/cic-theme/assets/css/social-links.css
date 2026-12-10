@@ -26,3 +26,13 @@
 .cic-social-icon--website { background: #176b86; }
 
 .cic-social-editor .cic-social-preview { width: 32px; }
+
+.cic-social-symbol-frame {
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.cic-social-editor-row > .cic-image-frame {
+  grid-column: 1 / -1;
+}

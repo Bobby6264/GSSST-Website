@@ -17,63 +17,99 @@ function cic_register_cpts() {
             'has_archive' => true,
             'show_in_rest' => true,
             'show_in_menu' => false,
-            'supports' => array('title', 'editor', 'thumbnail', 'excerpt'),
+            'supports' => array('title', 'excerpt'),
             'menu_icon' => $icon,
         ));
     }
 }
 add_action('init', 'cic_register_cpts');
 
-/**
- * Add the ticker setting to publication editors.
- */
-function cic_add_latest_ticker_meta_box() {
-    add_meta_box(
-        'cic_latest_ticker_meta',
-        __('Landing Page Ticker Options', 'cic-theme'),
-        'cic_render_latest_ticker_meta_box',
-        array('news', 'event'),
-        'side',
-        'high'
-    );
+function cic_link_record_url($value) {
+    if (!is_string($value)) return '';
+    $url = esc_url_raw(trim($value), array('http', 'https'));
+    $parts = wp_parse_url($url);
+    return !empty($parts['host']) && in_array($parts['scheme'] ?? '', array('http', 'https'), true)
+        && !isset($parts['user']) && !isset($parts['pass']) ? $url : '';
 }
-add_action('add_meta_boxes', 'cic_add_latest_ticker_meta_box');
 
-function cic_render_latest_ticker_meta_box($post) {
-    wp_nonce_field('cic_save_latest_ticker_meta', 'cic_latest_ticker_nonce');
-    // Default to '1' if the post is new or meta has not been explicitly saved as '0'
-    $val = get_post_meta($post->ID, '_show_in_latest', true);
-    if ($val === '') {
-        $val = '1';
-    }
+function cic_announcement_destination($post) {
+    $post = get_post($post);
+    $url = cic_link_record_url(get_post_meta($post->ID, '_cic_announcement_url', true));
+    $page = absint(get_post_meta($post->ID, '_cic_announcement_page', true));
+    return $url ?: ($page && get_post_status($page) === 'publish' ? get_permalink($page) : get_permalink($post));
+}
+
+function cic_render_link_record_field($id, $name, $url, $required = true) {
     ?>
-    <p>
-        <label>
-            <input type="checkbox" name="cic_show_in_latest" value="1" <?php checked($val, '1'); ?>>
-            <strong><?php esc_html_e('Show in Latest Ticker', 'cic-theme'); ?></strong>
-        </label>
-    </p>
-    <p class="description">
-        <?php esc_html_e('When checked (default), this item appears in the scrolling LATEST ticker on the landing page.', 'cic-theme'); ?>
-    </p>
+    <p><label for="<?php echo esc_attr($id); ?>"><strong>Link to page</strong></label></p>
+    <input type="url" class="widefat" id="<?php echo esc_attr($id); ?>" name="<?php echo esc_attr($name); ?>"
+        value="<?php echo esc_attr($url); ?>" placeholder="https://…" <?php if ($required) echo 'required'; ?>>
+    <details>
+        <summary class="button">Help with creating or choosing a link</summary>
+        <ol>
+            <li>To write an article for this website, open <a href="<?php echo esc_url(admin_url('post-new.php?post_type=page')); ?>" target="_blank" rel="noopener noreferrer">Pages → Add New Page</a> in a new tab.</li>
+            <li>Give the page a title, add your text and images, then click Publish.</li>
+            <li>Click View Page and copy the address from the browser.</li>
+            <li>Return here, paste the address into Link to page, and publish or update this record.</li>
+        </ol>
+        <p>For a newspaper, Google Site, or other external page, copy its full public address and paste it here. Check that visitors can open it without signing in.</p>
+    </details>
     <?php
 }
 
-function cic_save_latest_ticker_meta($post_id) {
-    $nonce = $_POST['cic_latest_ticker_nonce'] ?? '';
-    if (!is_string($nonce) || !wp_verify_nonce(wp_unslash($nonce), 'cic_save_latest_ticker_meta')) {
-        return;
+add_action('add_meta_boxes', function () {
+    foreach (array('news', 'event') as $type) {
+        remove_meta_box('postexcerpt', $type, 'normal');
+        add_meta_box('cic_announcement_details', 'Announcement details', function ($post) {
+            wp_nonce_field('cic_announcement_details', 'cic_announcement_nonce');
+            ?>
+            <p><label for="excerpt"><strong>Summary (excerpt)</strong></label></p>
+            <textarea class="widefat" rows="4" id="excerpt" name="excerpt" required><?php echo esc_textarea($post->post_excerpt); ?></textarea>
+            <p class="description">Shown on the homepage and in the News or Events archive.</p>
+            <?php
+            $destination = cic_announcement_destination($post);
+            cic_render_link_record_field('cic_announcement_url', 'cic_announcement_url', $destination === get_permalink($post) ? '' : $destination);
+        }, $type, 'normal', 'high');
     }
-    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
-        return;
-    }
-    if (!in_array(get_post_type($post_id), array('news', 'event'), true) || !current_user_can('edit_post', $post_id)) {
-        return;
-    }
-    $show = !empty($_POST['cic_show_in_latest']) ? '1' : '0';
-    update_post_meta($post_id, '_show_in_latest', $show);
+}, 20);
+
+function cic_announcement_form_submitted($id) {
+    return $id && current_user_can('edit_post', $id) && is_string($_POST['cic_announcement_nonce'] ?? null)
+        && wp_verify_nonce(wp_unslash($_POST['cic_announcement_nonce']), 'cic_announcement_details');
 }
-add_action('save_post', 'cic_save_latest_ticker_meta');
+
+add_filter('wp_insert_post_data', function ($data, $postarr) {
+    if (!in_array($data['post_type'], array('event', 'news'), true) || !cic_announcement_form_submitted(absint($postarr['ID'] ?? 0))) return $data;
+    $url = cic_link_record_url(wp_unslash($_POST['cic_announcement_url'] ?? ''));
+    if (trim(wp_strip_all_tags(wp_unslash($data['post_title']))) === '' || !$url
+        || cic_announcement_needs_excerpt('publish', wp_unslash($data['post_excerpt']))) {
+        wp_die('Enter a heading, summary, and a valid HTTP or HTTPS page link.', 'Announcement details required', array('response' => 422, 'back_link' => true));
+    }
+    return $data;
+}, 10, 2);
+
+foreach (array('news', 'event') as $type) {
+    add_action('save_post_' . $type, function ($id) {
+        if (!cic_announcement_form_submitted($id)) return;
+        $url = cic_link_record_url(wp_unslash($_POST['cic_announcement_url'] ?? ''));
+        $page = absint(get_post_meta($id, '_cic_announcement_page', true));
+        if ($page && $url === get_permalink($page)) {
+            delete_post_meta($id, '_cic_announcement_url');
+        } else {
+            update_post_meta($id, '_cic_announcement_url', $url);
+        }
+    });
+}
+
+add_action('template_redirect', function () {
+    if (!is_singular(array('news', 'event')) || is_preview() || post_password_required()) return;
+    $post = get_queried_object();
+    $destination = cic_announcement_destination($post);
+    if ($destination && untrailingslashit($destination) !== untrailingslashit(get_permalink($post))) {
+        wp_redirect($destination, 302);
+        exit;
+    }
+});
 
 function cic_announcement_archive_filters() {
     $filters = array();
@@ -108,7 +144,8 @@ add_action('pre_get_posts', function ($query) {
 });
 
 add_action('wp_enqueue_scripts', function () {
-    if (is_post_type_archive(array('event', 'news')) || is_singular(array('event', 'news'))) {
+    if (is_post_type_archive(array('event', 'news')) || is_singular(array('event', 'news'))
+        || (is_page() && get_post_meta(get_queried_object_id(), '_cic_announcement_article_type', true))) {
         $asset = '/assets/css/announcement-archive.css';
         cic_enqueue_style('cic-announcement-archive', $asset, array('cic-main-style'));
     }
@@ -145,7 +182,7 @@ foreach (array('event', 'news') as $announcement_type) {
         if (cic_announcement_needs_excerpt($status, $excerpt)) {
             return new WP_Error(
                 'cic_announcement_excerpt_required',
-                __('Add an excerpt in Post settings before publishing or scheduling this item.', 'cic-theme'),
+                __('Add a summary before publishing or scheduling this item.', 'cic-theme'),
                 array('status' => 400)
             );
         }
@@ -166,6 +203,13 @@ add_filter('wp_insert_post_empty_content', function ($empty, $post) {
 
 add_filter('enter_title_here', function ($placeholder, $post) {
     return in_array($post->post_type, array('event', 'news'), true)
-        ? __('Add the article heading', 'cic-theme')
+        ? __('Enter the heading', 'cic-theme')
         : $placeholder;
 }, 10, 2);
+
+add_filter('template_include', function ($template) {
+    if (is_page() && in_array(get_post_meta(get_queried_object_id(), '_cic_announcement_article_type', true), array('news', 'event'), true)) {
+        return get_template_directory() . '/template-parts/announcement-article.php';
+    }
+    return $template;
+});

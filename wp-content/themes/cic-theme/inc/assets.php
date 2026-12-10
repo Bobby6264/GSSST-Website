@@ -43,8 +43,10 @@ function cic_enqueue_scripts() {
     }
 
     // Faculty Directory & Profile Specific Assets
-    if ($is_faculty_page) {
+    if ($is_faculty_page || is_page_template('page-students.php')) {
         cic_enqueue_style('cic-faculty-style', '/faculty/faculty-page.css', array('cic-main-style'));
+    }
+    if ($is_faculty_page) {
         wp_register_script('cic-faculty-script', get_template_directory_uri() . '/faculty/faculty-page.js', array('jquery', 'cic-main-script'), filemtime(get_template_directory() . '/faculty/faculty-page.js'), true);
         if (!empty($_GET['member'])) {
             cic_enqueue_style('cic-faculty-profile', '/faculty/faculty-profile.css', array('cic-faculty-style'));

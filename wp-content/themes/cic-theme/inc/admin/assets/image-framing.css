@@ -59,3 +59,26 @@
   display: block;
   width: 100%;
 }
+
+[data-frame-context="landscape"] .cic-image-frame-preview {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+}
+[data-frame-context="logo"] .cic-image-frame-preview {
+  width: 72px;
+  aspect-ratio: 1;
+}
+
+.cic-gallery-row td:has(.cic-image-frame:not([hidden])) .cic-media-preview-box,
+.cic-media-picker-group:has(.cic-image-frame:not([hidden])) .cic-media-preview-box {
+  display: none;
+}
+#cic-inline-image-frame {
+  width: min(360px, calc(100% - 32px));
+  padding: 20px;
+  border: 1px solid #d0d8e0;
+  border-radius: 8px;
+}
+#cic-inline-image-frame .cic-image-frame {
+  width: 100%;
+}

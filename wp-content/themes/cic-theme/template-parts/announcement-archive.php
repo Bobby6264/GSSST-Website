@@ -45,7 +45,7 @@ $filters = cic_announcement_archive_filters();
                 <?php while (have_posts()) : the_post(); ?>
                     <article class="announcement-archive-item">
                         <time datetime="<?php echo esc_attr(get_the_date('c')); ?>">Published <?php echo esc_html(get_the_date('j M Y')); ?></time>
-                        <h2><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h2>
+                        <h2><a href="<?php echo esc_url(cic_announcement_destination(get_post())); ?>"><?php the_title(); ?></a></h2>
                         <p><?php echo esc_html(cic_announcement_summary(get_post(), 30)); ?></p>
                     </article>
                 <?php endwhile; ?>

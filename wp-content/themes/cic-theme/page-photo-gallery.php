@@ -7,7 +7,7 @@
             <?php if ($photo['type'] === 'video') : ?>
                 <?php cic_gallery_video_placeholder(); ?>
             <?php else : ?>
-                <img src="<?php echo esc_url($photo['cover_url']); ?>" alt="<?php echo esc_attr(!empty($photo['name']) ? $photo['name'] : 'School gallery photo'); ?>" loading="lazy">
+                <img src="<?php echo esc_url($photo['cover_url']); ?>" alt="<?php echo esc_attr(!empty($photo['name']) ? $photo['name'] : 'School gallery photo'); ?>" loading="lazy" style="<?php echo esc_attr(cic_image_frame_style($photo['frame'] ?? array())); ?>">
             <?php endif; ?>
             <span class="gallery-description"><?php echo esc_html($photo['description']); ?></span>
         </a>
