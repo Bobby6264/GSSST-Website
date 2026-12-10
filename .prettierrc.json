@@ -1,0 +1,17 @@
+{
+  "plugins": [
+    "@prettier/plugin-php"
+  ],
+  "printWidth": 100,
+  "endOfLine": "lf",
+  "overrides": [
+    {
+      "files": "*.php",
+      "options": {
+        "phpVersion": "8.1",
+        "tabWidth": 4,
+        "singleQuote": true
+      }
+    }
+  ]
+}

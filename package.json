@@ -1,0 +1,12 @@
+{
+  "name": "gssst-website",
+  "private": true,
+  "scripts": {
+    "format": "prettier --write 'wp-content/themes/cic-theme/**/*.{php,js,css}' 'scripts/**/*.{php,html}'",
+    "format:check": "prettier --check 'wp-content/themes/cic-theme/**/*.{php,js,css}' 'scripts/**/*.{php,html}'"
+  },
+  "devDependencies": {
+    "@prettier/plugin-php": "0.24.0",
+    "prettier": "3.9.10"
+  }
+}

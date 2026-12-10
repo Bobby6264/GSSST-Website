@@ -1,72 +1,54 @@
 <?php
 
-function cic_theme_setup() {
+function cic_theme_setup()
+{
     add_theme_support('title-tag');
     add_theme_support('post-thumbnails');
     add_theme_support('wp-block-styles');
     add_theme_support('align-wide');
     add_theme_support('custom-logo');
-    
-    register_nav_menus(array(
+
+    register_nav_menus([
         'top_menu' => 'Top Menu',
         'footer_links' => 'Footer Links',
         'footer_academics' => 'Footer Academics',
-    ));
+    ]);
 }
 add_action('after_setup_theme', 'cic_theme_setup');
 
-require_once __DIR__ . '/inc/assets.php';
+require_once __DIR__ . '/inc/shared/assets.php';
 
-// Route Front Page to landing-page/landing-page.php & Login Page to login/login-page.php
-function cic_template_include($template) {
-    if (is_front_page() || is_home()) {
-        $landing_page = get_template_directory() . '/landing-page/landing-page.php';
-        if (file_exists($landing_page)) {
-            return $landing_page;
-        }
-    }
+require_once __DIR__ . '/inc/shared/template-routing.php';
 
-    if (is_page('login') || is_page_template('login/login-page.php') || is_page_template('page-login.php')) {
-        $login_page = get_template_directory() . '/login/login-page.php';
-        if (file_exists($login_page)) {
-            return $login_page;
-        }
-    }
+// Admin menus, settings and system pages.
+require_once __DIR__ . '/inc/admin/settings/bootstrap.php';
 
-    return $template;
-}
-add_filter('template_include', 'cic_template_include');
+require_once __DIR__ . '/inc/admin/system-pages.php';
 
-// Include Theme Admin Panel
-require_once get_template_directory() . '/inc/admin/admin-options.php';
+// Login, password recovery and account verification.
+require_once __DIR__ . '/inc/auth/login.php';
+require_once __DIR__ . '/inc/auth/password-recovery.php';
+require_once __DIR__ . '/inc/auth/account-verification.php';
 
-// Include Pages Manager & Admin Cleanup (Posts/Comments removal, URL display, Code Page protections)
-require_once get_template_directory() . '/inc/admin/admin-pages-manager.php';
+// Faculty profiles, research imports and image framing.
+require_once __DIR__ . '/inc/media/image-framing.php';
+require_once __DIR__ . '/inc/people/faculty/bootstrap.php';
+require_once __DIR__ . '/inc/people/faculty/dashboard.php';
+require_once __DIR__ . '/inc/people/faculty/erp-parser.php';
 
-// Include Authentication & Role Handler
-require_once get_template_directory() . '/inc/auth.php';
-require_once get_template_directory() . '/inc/password-recovery.php';
-require_once get_template_directory() . '/inc/account-verification.php';
+require_once __DIR__ . '/inc/content/announcements.php';
+require_once __DIR__ . '/inc/media/media-library.php';
+require_once __DIR__ . '/inc/shared/social-links.php';
+require_once __DIR__ . '/inc/academics/records.php';
+require_once __DIR__ . '/inc/academics/courses.php';
+require_once __DIR__ . '/inc/department/directories.php';
+require_once __DIR__ . '/inc/people/students.php';
+require_once __DIR__ . '/inc/people/staff-profiles.php';
+require_once __DIR__ . '/inc/admin/institute-sync.php';
+require_once __DIR__ . '/inc/content/jobs.php';
 
-// Include Faculty Manager & Data Helper
-require_once get_template_directory() . '/inc/image-framing.php';
-require_once get_template_directory() . '/inc/faculty.php';
-require_once get_template_directory() . '/inc/faculty-dashboard.php';
-require_once get_template_directory() . '/inc/erp-profile.php';
+require_once __DIR__ . '/inc/academics/overview-cards.php';
 
-require_once __DIR__ . '/inc/announcements.php';
-require_once __DIR__ . '/inc/profile-media.php';
-require_once get_template_directory() . '/inc/social-links.php';
-require_once get_template_directory() . '/inc/academics.php';
-require_once get_template_directory() . '/inc/courses.php';
-require_once get_template_directory() . '/inc/department-content.php';
-require_once get_template_directory() . '/inc/students.php';
-require_once get_template_directory() . '/inc/staff-users.php';
-require_once get_template_directory() . '/inc/admin/institute-data-sync.php';
-require_once get_template_directory() . '/inc/jobs.php';
+require_once __DIR__ . '/inc/academics/project-access.php';
 
-require_once get_template_directory() . '/inc/academic-cards.php';
-
-require_once get_template_directory() . '/inc/projects.php';
-
-require_once get_template_directory() . '/inc/photo-gallery.php';
+require_once __DIR__ . '/inc/content/photo-gallery.php';
