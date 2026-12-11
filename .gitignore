@@ -42,6 +42,7 @@ debug.log
 *.log.*
 
 # Local tooling and generated files
+/artifacts/
 node_modules/
 __pycache__/
 .phpunit.result.cache

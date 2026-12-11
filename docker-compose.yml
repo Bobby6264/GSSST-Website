@@ -48,6 +48,18 @@ services:
       - ./wp-content/themes/cic-theme:/var/www/html/wp-content/themes/cic-theme
       - ./docker/apache/privacy-logging.conf:/etc/apache2/conf-enabled/zz-privacy-logging.conf:ro
       - ./docker/php/privacy-errors.ini:/usr/local/etc/php/conf.d/zz-privacy-errors.ini:ro
+      - ./docker/php/local-development.ini:/usr/local/etc/php/conf.d/zz-local-development.ini:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          test "$$(curl --silent --show-error --max-time 5 --output /dev/null
+          --write-out '%{http_code}' --header 'Host: localhost:8000'
+          http://127.0.0.1/)" = 200
+      interval: 5s
+      timeout: 6s
+      retries: 12
+      start_period: 20s
     depends_on:
       db:
         condition: service_healthy
