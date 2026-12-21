@@ -166,9 +166,6 @@ function cic_admin_enqueue_assets($hook)
         'jquery',
         'jquery-ui-sortable',
     ]);
-    wp_localize_script('cic-admin-script', 'cicGalleryCover', [
-        'url' => get_template_directory_uri() . '/assets/images/landingPage.jpeg',
-    ]);
 }
 add_action('admin_enqueue_scripts', 'cic_admin_enqueue_assets');
 

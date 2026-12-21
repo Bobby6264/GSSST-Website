@@ -171,7 +171,11 @@ function cic_faculty_validate_research_area_ids($values, $choices)
 function cic_format_faculty_member($user)
 {
     $user_id = $user->ID;
-    $name = $user->display_name ?: trim($user->first_name . ' ' . $user->last_name);
+    $name = $user->display_name ?: implode(' ', array_filter([
+        $user->first_name,
+        get_user_meta($user_id, 'cic_middle_name', true),
+        $user->last_name,
+    ], 'strlen'));
     if (empty($name)) {
         $name = $user->user_login;
     }

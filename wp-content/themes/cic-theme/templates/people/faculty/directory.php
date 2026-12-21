@@ -13,10 +13,6 @@ $member_query =
 $single_member = !empty($member_query) ? cic_get_faculty_member($member_query) : null;
 
 $poster_title = get_option('cic_faculty_banner_title', 'Faculty Directory');
-$poster_subtitle = get_option(
-    'cic_faculty_banner_subtitle',
-    'Meet our distinguished faculty driving the future of Telecommunication at IIT KGP',
-);
 ?>
 
 <main id="main-content" class="faculty-page-wrapper<?php echo $single_member
@@ -36,7 +32,6 @@ $poster_subtitle = get_option(
          ==================================================================== -->
     <?php get_template_part('templates/shared/directory-hero', null, [
         'title' => $poster_title,
-        'description_html' => wpautop(esc_html($poster_subtitle)),
     ]); ?>
 
     <div class="container faculty-directory-container">
@@ -78,7 +73,7 @@ $poster_subtitle = get_option(
                 <div class="faculty-search-box">
                     <span class="search-icon"><i class="fas fa-search"></i></span>
                     <input type="search" id="facultySearchInput" class="faculty-search-input" placeholder="<?php esc_attr_e(
-                        'Search faculty, students, projects, publications…',
+                        'Search',
                         'cic-theme',
                     ); ?>" aria-label="Search faculty profiles, students, projects, publications, courses and research" autocomplete="off">
                     <button type="button" id="facultySearchClear" class="search-clear-btn" style="display:none;" title="<?php esc_attr_e(

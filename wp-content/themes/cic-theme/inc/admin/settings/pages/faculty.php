@@ -17,7 +17,7 @@ function cic_render_faculty_page_settings()
         isset($_POST['cic_faculty_settings_submit']) &&
         check_admin_referer('cic_save_faculty_settings')
     ) {
-        foreach (['cic_faculty_banner_title', 'cic_faculty_banner_subtitle'] as $option) {
+        foreach (['cic_faculty_banner_title'] as $option) {
             if (is_string($_POST[$option] ?? null)) {
                 update_option($option, sanitize_text_field(wp_unslash($_POST[$option])));
             }
@@ -27,10 +27,6 @@ function cic_render_faculty_page_settings()
     }
 
     $title = get_option('cic_faculty_banner_title', 'Faculty Directory');
-    $subtitle = get_option(
-        'cic_faculty_banner_subtitle',
-        'Meet our distinguished faculty driving the future of Telecommunication at IIT KGP',
-    );
     ?>
     <div class="wrap cic-admin-wrap">
         <div class="cic-admin-content">
@@ -54,7 +50,7 @@ function cic_render_faculty_page_settings()
                 ); ?>">View Faculty Directory</a>
             </p>
             <p class="description"><?php esc_html_e(
-                'Manage the title and subtitle for the Faculty Directory page.',
+                'Manage the title for the Faculty Directory page.',
                 'cic-theme',
             ); ?></p>
             
@@ -71,14 +67,6 @@ function cic_render_faculty_page_settings()
                                 <input type="text" name="cic_faculty_banner_title" value="<?php echo esc_attr(
                                     $title,
                                 ); ?>" class="large-text">
-                            </td>
-                        </tr>
-                        <tr>
-                            <th scope="row"><label>Banner Subtitle</label></th>
-                            <td>
-                                <textarea name="cic_faculty_banner_subtitle" rows="3" class="large-text"><?php echo esc_attr(
-                                    $subtitle,
-                                ); ?></textarea>
                             </td>
                         </tr>
                     </table>

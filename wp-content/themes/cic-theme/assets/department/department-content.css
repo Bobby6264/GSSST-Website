@@ -12,7 +12,7 @@
 .department-page-hero {
   min-height: var(--cic-page-hero-height);
   display: grid;
-  align-items: center;
+  align-items: end;
   background: var(--primary-navy);
   color: #fff;
   padding: 44px 0;
@@ -35,7 +35,7 @@
 }
 .department-page-hero h1 {
   font: 700 var(--type-page-title)/1.2 var(--font-display);
-  margin: 20px 0;
+  margin: 20px 0 0;
 }
 .department-page-hero a {
   color: #e8d0aa;
@@ -290,14 +290,13 @@
   position: relative;
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 10px 16px;
   margin-bottom: 24px;
   padding: 12px;
   border: 1px solid var(--directory-line);
   border-radius: 16px;
   background: var(--directory-frame);
-  overflow-x: auto;
 }
 .directory-search-controls[hidden],
 [data-directory-search][hidden],
@@ -318,10 +317,6 @@
   color: var(--directory-ink);
   background: var(--directory-surface);
   box-shadow: 0 4px 15px rgba(25, 50, 60, 0.03);
-}
-.directory-search:focus-within {
-  border-color: #7a9fa3;
-  box-shadow: 0 0 0 3px rgba(63, 113, 116, 0.12);
 }
 .directory-search > i {
   color: var(--directory-muted);
@@ -344,8 +339,9 @@
 }
 .directory-category-filters {
   display: flex;
-  flex: 0 0 auto;
-  flex-wrap: nowrap;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
   gap: 6px;
   padding: 0;
   border: 0;
@@ -360,7 +356,7 @@
   padding: 6px 18px;
   border: 1px solid var(--directory-line);
   border-radius: 999px;
-  background: var(--directory-surface);
+  background: var(--directory-button);
   color: var(--directory-ink);
   cursor: pointer;
   white-space: nowrap;
@@ -520,18 +516,7 @@
   :is(.staff-directory, .alumni-directory) .department-record-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .directory-search-controls {
-    flex-wrap: wrap;
-    overflow: visible;
-  }
-  .directory-category-filters {
-    flex: 1 1 100%;
-    flex-wrap: wrap;
-    min-width: 0;
-  }
-  .directory-search {
-    flex: 1 1 100%;
-  }
+
 }
 @media (max-width: 500px) {
   :is(.staff-directory, .alumni-directory) .department-record-card:has(.department-record-photo) {
@@ -549,6 +534,7 @@
 /* Administrator-managed academic cards and an accessible document dialog. */
 .academics-overview {
   --academics-content-width: 80%;
+  background: var(--bg-white);
 }
 .academics-overview > .programme-content,
 .academics-overview .academics-hero > .container {
@@ -562,15 +548,15 @@
     --academics-content-width: 92%;
   }
 }
-/* Academics signal field sits behind the editable page introduction. */
+/* The Academics bookshelf sits behind the editable page title. */
 .department-page-hero.academics-hero {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: grid;
-  align-items: center;
+  align-items: end;
   padding: 36px 0;
-  background: linear-gradient(105deg, #081d32 0%, #0a2747 53%, #104477 100%);
+  background: linear-gradient(110deg, #101521, #142b3c);
 }
 .academics-hero-canvas {
   position: absolute;
@@ -583,21 +569,7 @@
 .academics-hero h1 {
   color: #fff;
   font: 700 var(--type-page-title)/1.15 var(--font-display);
-  margin: 0 0 18px;
-}
-.academics-hero .academic-introduction {
-  max-width: 570px;
-  color: #d3e1f1;
-  font-size: var(--type-intro);
-}
-.academics-hero .academic-introduction p {
   margin: 0;
-}
-.academics-hero .academic-introduction p + p {
-  margin-top: 0.65em;
-}
-.academics-hero .academic-introduction a {
-  color: #dbeeff;
 }
 .academic-calendar-card p {
   margin-bottom: 0;
@@ -637,6 +609,7 @@
   padding: 11px 18px;
   border: 1px solid var(--accent-blue);
   border-radius: 8px;
+  background: var(--accent-surface, #edf5fc);
   color: var(--accent-blue);
   text-decoration: none;
   font: 500 15px/1.5 var(--font-label);
@@ -857,7 +830,7 @@
   padding: 7px 14px;
   border: 1px solid var(--directory-line);
   border-radius: 999px;
-  background: var(--directory-surface);
+  background: var(--directory-button);
   color: var(--directory-ink);
   font: 600 14px/1.2 var(--font-interactive);
   text-decoration: none;
@@ -918,6 +891,12 @@
   margin: 0;
   padding: 0;
 }
+@media (min-width: 1740px) {
+  .students-directory .student-card-directory .faculty-cards-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 .student-card .alumni-no-photo {
   display: grid;
   place-items: center;

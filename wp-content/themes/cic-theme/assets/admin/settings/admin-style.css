@@ -240,6 +240,56 @@
   object-fit: cover;
 }
 
+.cic-hero-point-preview {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 8px 0;
+}
+
+.cic-hero-point-preview img {
+  display: block;
+  height: auto;
+  cursor: crosshair;
+}
+
+.cic-hero-point-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cic-hero-point-markers span {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: #fff;
+  background: #005a90;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+[data-hero-point-rows] li {
+  margin-bottom: 8px;
+}
+
+[data-hero-point-rows] label {
+  display: inline-block;
+  margin-right: 8px;
+}
+
+[data-hero-point-rows] input {
+  width: 76px;
+}
+
+[data-hero-place-point][aria-pressed="true"] {
+  background: #005a90;
+  color: #fff;
+}
+
 .cic-placeholder {
   color: #8c8f94;
   font-size: 24px;
@@ -940,17 +990,21 @@
   min-width: 0;
 }
 
-#cic-profile-research textarea,
-#cic-profile-research input[type="text"] {
+:is(#cic-profile-research, #cic-faculty-sync-form) textarea,
+:is(#cic-profile-research, #cic-faculty-sync-form) input[type="text"] {
   display: block;
   width: 100%;
   margin: 0;
   box-sizing: border-box;
 }
 
-#cic-profile-research textarea {
+:is(#cic-profile-research, #cic-faculty-sync-form) textarea {
   padding: 8px 10px;
   resize: vertical;
+}
+
+#cic-faculty-sync-form {
+  max-width: 1100px;
 }
 
 .cic-imported-field-grid,
@@ -1019,4 +1073,24 @@
   .cic-profile-course-row .button {
     justify-self: start;
   }
+}
+.cic-gallery-cover-fields[hidden],
+.cic-gallery-remove-cover[hidden] {
+  display: none;
+}
+
+.cic-gallery-cover-fields:not([hidden]) {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.cic-gallery-cover-fields label {
+  flex: 1 1 180px;
+}
+
+.cic-gallery-cover-fields input {
+  width: 100%;
 }

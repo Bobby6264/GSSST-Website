@@ -95,3 +95,59 @@ function cic_faculty_erp_editor_input($json, $allow_incomplete = false)
     unset($student);
     return $data;
 }
+
+function cic_validate_faculty_import_fields($errors, $id, $fields)
+{
+    $revision = $fields['cic_erp_revision'] ?? null;
+    if (
+        $revision !== null &&
+        (!is_string($revision) ||
+            !hash_equals(
+                cic_faculty_erp_revision($id, cic_faculty_erp_editor_data($id)),
+                $revision,
+            ))
+    ) {
+        $errors->add(
+            'cic_erp_stale',
+            'The imported research changed since this page was opened. Reload the page before saving.',
+        );
+    }
+    $edits = $fields['cic_erp_edits'] ?? '';
+    if ($edits !== '' && !cic_faculty_erp_editor_input(wp_unslash($edits))) {
+        $errors->add(
+            'cic_erp_invalid',
+            'Each imported student needs a name. Check the imported records before saving.',
+        );
+    }
+}
+
+function cic_save_faculty_import_fields($user_id, $fields)
+{
+    if (is_string($fields['faculty_research_statement'] ?? null)) {
+        $statement = sanitize_textarea_field(wp_unslash($fields['faculty_research_statement']));
+        if (
+            $statement !==
+                sanitize_textarea_field(get_user_meta($user_id, 'erp_research_statement', true)) ||
+            metadata_exists('user', $user_id, 'faculty_research_statement')
+        ) {
+            update_user_meta($user_id, 'faculty_research_statement', wp_slash($statement));
+        }
+    }
+    $import = cic_faculty_erp_editor_input(wp_unslash($fields['cic_erp_edits'] ?? ''));
+    if ($import) {
+        foreach (cic_faculty_erp_list_fields() as $key => $label) {
+            $items = array_values(
+                array_filter(array_map('trim', explode("\n", $import[$key])), 'strlen'),
+            );
+            update_user_meta($user_id, 'erp_' . $key, wp_slash($items));
+        }
+        update_user_meta($user_id, 'faculty_students', wp_slash($import['students']));
+    }
+    if (is_string($fields['iitkgp_profile_url'] ?? null)) {
+        update_user_meta(
+            $user_id,
+            'iitkgp_profile_url',
+            esc_url_raw(wp_unslash($fields['iitkgp_profile_url'])),
+        );
+    }
+}

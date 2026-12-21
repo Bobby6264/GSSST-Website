@@ -5,6 +5,16 @@
 get_header();
 
 $hero_settings = cic_get_hero_settings();
+$hero_images = [];
+$hero_effects = [];
+foreach (['dark', 'light'] as $mode) {
+    $image = wp_get_attachment_image_src($hero_settings[$mode . '_image_id'], 'full');
+    $hero_images[$mode] = $image[0] ?? '';
+    $hero_effects[$mode] = $image ? array_merge(cic_get_hero_effects($hero_settings, $mode), [
+        'width' => $image[1],
+        'height' => $image[2],
+    ]) : null;
+}
 $news_settings = cic_get_news_settings();
 $about_head_settings = cic_get_about_head_settings();
 $dept_settings = cic_get_dept_settings();
@@ -36,59 +46,18 @@ if (!function_exists('cic_render_dept_icon')) {
 
 <main id="main-content">
 
-    <!-- Hero Section -->
-    <div class="hero-container-wrapper container">
-        <section class="hero-section">
-            
-            <!-- The approved artwork contains no waves; the canvas animates the tower signals. -->
-            <img class="hero-building" src="<?php echo esc_url(
-                get_template_directory_uri() . '/assets/images/hero-trees-towers-v3.webp',
-            ); ?>" alt="" aria-hidden="true" width="2172" height="724" data-signal-points="[[391,198],[1784,198]]" fetchpriority="high">
-            <canvas id="telecomCanvas" aria-hidden="true"></canvas>
-
-            <div class="hero-content-wrapper">
-                <?php $hero_headings = array_values(
-                    array_filter(
-                        array_merge(
-                            [$hero_settings['title']],
-                            preg_split('/\r\n|\r|\n/', $hero_settings['headings']),
-                        ),
-                        'strlen',
-                    ),
-                ); ?>
-                <h1 class="hero-main-title" data-headings="<?php echo esc_attr(
-                    wp_json_encode($hero_headings),
-                ); ?>"><?php echo esc_html($hero_settings['title']); ?></h1>
-                <p class="hero-subtitle-text"><?php echo esc_html(
-                    $hero_settings['subtitle'],
-                ); ?></p>
-                <div class="hero-action-buttons">
-                    <?php if (!empty($hero_settings['buttons'])):
-                        foreach ($hero_settings['buttons'] as $h_btn):
-
-                            $b_style = isset($h_btn['style']) ? $h_btn['style'] : 'primary';
-                            $btn_cls =
-                                $b_style === 'secondary'
-                                    ? 'btn-hero-secondary'
-                                    : ($b_style === 'outline'
-                                        ? 'btn-hero-outline'
-                                        : 'btn-hero-primary');
-                            $b_target = !empty($h_btn['new_tab'])
-                                ? ' target="_blank" rel="noopener noreferrer"'
-                                : '';
-                            ?>
-                        <a href="<?php echo esc_url(
-                            $h_btn['url'],
-                        ); ?>" class="btn <?php echo esc_attr(
-    $btn_cls,
-); ?>"<?php echo $b_target; ?>><?php echo esc_html($h_btn['text']); ?></a>
-                    <?php
-                        endforeach;
-                    endif; ?>
-                </div>
+    <?php if ($hero_images['dark'] || $hero_images['light']): ?>
+        <div class="hero-container-wrapper container" aria-hidden="true">
+            <div class="hero-section"
+                style="<?php foreach ($hero_images as $mode => $url) {
+                    echo '--hero-' . esc_attr($mode) . '-image: ' .
+                        ($url ? "url('" . esc_url(str_replace("'", '%27', $url)) . "')" : 'none') . '; ';
+                } ?>"
+                data-hero-effects="<?php echo esc_attr(wp_json_encode($hero_effects)); ?>">
+                <canvas id="telecomCanvas"></canvas>
             </div>
-        </section>
-    </div>
+        </div>
+    <?php endif; ?>
 
     <!-- Notices Ticker Section -->
     <div class="notices-outer-wrapper container">
@@ -156,10 +125,11 @@ if (!function_exists('cic_render_dept_icon')) {
             <!-- Left: About Card -->
             <div class="about-column">
                 <div class="about-school-card landing-motion-card" id="about">
+                    <canvas class="about-school-backdrop" aria-hidden="true"></canvas>
                     <div class="about-card-left">
-                        <h2 class="about-card-title"><?php echo esc_html(
+                        <h1 class="about-card-title"><?php echo esc_html(
                             $about_head_settings['about_title'],
-                        ); ?></h2>
+                        ); ?></h1>
                         <?php if (!empty($about_head_settings['established_text'])): ?>
                             <div class="established-pill"><?php echo esc_html(
                                 $about_head_settings['established_text'],
@@ -227,7 +197,8 @@ if (!function_exists('cic_render_dept_icon')) {
                 </div>
                 
                 <!-- Message Section (Moved here for sticky sidebar layout) -->
-                <div class="head-message-card landing-motion-card" id="head">
+                <div class="landing-signal-panel head-message-card landing-motion-card" id="head">
+                    <canvas class="landing-signal-backdrop" data-waveform="pulses" aria-hidden="true"></canvas>
                     <?php $head_role_parts = array_map(
                         'trim',
                         explode(',', $about_head_settings['head_role'], 2),
@@ -434,7 +405,8 @@ if (!function_exists('cic_render_dept_icon')) {
             </div>
             <div class="dept-cards-row cards-count-<?php echo intval($dept_card_count); ?>">
                 <?php foreach ($dept_cards as $card): ?>
-                    <div class="department-card landing-motion-card">
+                    <div class="department-card landing-motion-card landing-signal-panel">
+                        <canvas class="landing-signal-backdrop" data-waveform="triangle" aria-hidden="true"></canvas>
                         <div class="dept-icon-circle">
                             <?php echo cic_render_dept_icon(
                                 isset($card['icon_type']) ? $card['icon_type'] : 'chip',
@@ -483,7 +455,8 @@ if (!function_exists('cic_render_dept_icon')) {
     <!-- Academics Section -->
     <section class="academics-section section-spacing" id="academics">
         <div class="container">
-            <div class="academics-card-box landing-motion-card">
+            <div class="landing-signal-panel academics-card-box landing-motion-card">
+                <canvas class="landing-signal-backdrop" data-waveform="staircase" aria-hidden="true"></canvas>
                 <h2 class="section-heading"><?php echo esc_html(
                     $academics_settings['section_title'],
                 ); ?></h2>
@@ -578,7 +551,7 @@ if (!function_exists('cic_render_dept_icon')) {
                                     ); ?>"
                                 <?php endif; ?>>
                                 <?php if ($is_video): ?>
-                                    <?php cic_gallery_video_placeholder(); ?>
+                                    <?php cic_gallery_video_tile($item); ?>
                                 <?php else: ?>
                                     <img src="<?php echo esc_url(
                                         $item['image_url'],

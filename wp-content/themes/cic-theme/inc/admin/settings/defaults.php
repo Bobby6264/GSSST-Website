@@ -145,6 +145,8 @@ function cic_get_footer_settings()
 function cic_get_hero_settings()
 {
     $defaults = [
+        'dark_image_id' => 0,
+        'light_image_id' => 0,
         'title' => 'Advancing the Frontiers of Telecommunication',
         'headings' =>
             "Connecting Ideas, People and Possibilities\nShaping the Future of Communication",
@@ -158,6 +160,24 @@ function cic_get_hero_settings()
 
     $saved = get_option('cic_hero_settings', []);
     return wp_parse_args($saved, $defaults);
+}
+
+function cic_get_hero_effects($settings, $mode)
+{
+    $id = $settings[$mode . '_image_id'];
+    $panorama = get_post_meta($id, '_cic_hero_panorama', true) === 'v4';
+    // Coordinates are measured at the antenna tips in the 2172 × 724 panoramas.
+    $tips = $mode === 'dark' ? [[368, 60], [1791, 60]] : [[368, 62], [1787, 62]];
+    $default_points = $panorama ? array_map(
+        static fn($tip) => [round(100 * $tip[0] / 2172, 2), round(100 * $tip[1] / 724, 2)],
+        $tips,
+    ) : [];
+
+    return [
+        'points' => $settings[$mode . '_points'] ?? $default_points,
+        'stars' => (bool) ($settings[$mode . '_stars'] ?? $panorama),
+        'panorama' => $panorama,
+    ];
 }
 
 function cic_get_news_settings()
@@ -220,8 +240,7 @@ function cic_get_dept_settings()
 {
     $defaults = [
         'section_title' => 'Explore Our Department',
-        'section_description' =>
-            'Discover the people, research and facilities that bring our department together.',
+        'section_description' => '',
         'cards' => [
             [
                 'title' => 'Research & Innovation',

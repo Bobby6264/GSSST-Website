@@ -10,7 +10,7 @@
 get_header(); ?>
 
 <main id="main-content" class="standard-page-layout" style="min-height: 60vh; padding: 40px 0 80px 0; background: #f8fafc;">
-    <div class="container" style="max-width: 960px; margin: 0 auto; padding: 0 20px;">
+    <div class="container">
         
         <!-- Breadcrumb Navigation -->
         <div class="page-navigation" style="margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between;">

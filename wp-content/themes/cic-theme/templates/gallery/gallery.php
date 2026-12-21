@@ -13,9 +13,11 @@ $photos = cic_gallery_photos();
     $photo['type'],
 ); ?>" data-name="<?php echo esc_attr($photo['name']); ?>" data-description="<?php echo esc_attr(
     $photo['description'],
-); ?>" <?php echo $photo['type'] === 'video' ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
+); ?>" <?php if ($photo['type'] === 'video'): ?>target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr(
+    sprintf(__('Watch video: %s', 'cic-theme'), $photo['name'] ?: ($photo['description'] ?: __('Gallery video', 'cic-theme'))),
+); ?>"<?php endif; ?>>
             <?php if ($photo['type'] === 'video'): ?>
-                <?php cic_gallery_video_placeholder(); ?>
+                <?php cic_gallery_video_tile($photo); ?>
             <?php else: ?>
                 <img src="<?php echo esc_url($photo['cover_url']); ?>" alt="<?php echo esc_attr(
     !empty($photo['name']) ? $photo['name'] : 'School gallery photo',

@@ -72,7 +72,6 @@ if ($type === 'cic_lab') {
             the_post();
             get_template_part('templates/shared/directory-hero', null, [
                 'title' => get_the_title(),
-                'description_html' => apply_filters('the_content', get_the_content()),
             ]);
         endwhile; ?>
     <?php else: ?>
@@ -86,7 +85,7 @@ if ($type === 'cic_lab') {
             ): ?><canvas class="research-globe-canvas" aria-hidden="true"></canvas><?php endif; ?>
             <div class="container">
             <?php while (have_posts()):
-                the_post(); ?><h1><?php the_title(); ?></h1><div class="entry-content"><?php the_content(); ?></div><?php
+                the_post(); ?><h1><?php the_title(); ?></h1><?php
             endwhile; ?>
         </div></header>
     <?php endif; ?>
@@ -137,7 +136,7 @@ if ($type === 'cic_lab') {
                 <i class="fas fa-search" aria-hidden="true"></i>
                 <input type="search" id="<?php echo esc_attr(
                     $search_id,
-                ); ?>" data-directory-query placeholder="Search by name or role" autocomplete="off">
+                ); ?>" data-directory-query placeholder="Search" autocomplete="off">
             </div>
             <p class="screen-reader-text" data-directory-status role="status" aria-live="polite"></p>
         </div>
@@ -418,21 +417,7 @@ if (isset($email_parts[1])): ?><wbr><?php echo esc_html('@' . $email_parts[1]);e
                     <li>
                         <a href="<?php echo esc_url(cic_laboratory_destination($laboratory)); ?>">
                             <span class="research-lab-image">
-                                <?php if (has_post_thumbnail($laboratory)): ?>
-                                    <?php
-                                    $caption = wp_get_attachment_caption(
-                                        get_post_thumbnail_id($laboratory),
-                                    );
-                                    echo get_the_post_thumbnail($laboratory, 'medium_large', [
-                                        'loading' => 'lazy',
-                                        'alt' => $caption ?: '',
-                                    ]);
-                                    ?>
-                                <?php else: ?>
-                                    <i class="fas <?php echo esc_attr(
-                                        cic_laboratory_icon($laboratory->post_name),
-                                    ); ?>" aria-hidden="true"></i>
-                                <?php endif; ?>
+                                <?php echo cic_laboratory_icon_markup($laboratory->ID); ?>
                             </span>
                             <h3><?php echo esc_html($laboratory->post_title); ?></h3>
                         </a>

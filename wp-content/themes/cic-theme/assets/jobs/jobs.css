@@ -1,6 +1,45 @@
-.jobs-page .department-page-hero {
-  background: linear-gradient(120deg, #10283f, #175162);
+/* Match the page, card and inset surfaces used on the faculty detail pages. */
+.jobs-page.department-content-page {
+  background: var(--bg-white);
 }
+
+body.dark-mode .jobs-page :is(.job-card, .job-filters, .job-key-block, .job-description, .job-detail-summary) {
+  background: var(--card-bg);
+}
+
+body.dark-mode .jobs-page :is(.job-filters input, .job-filters select, .job-card-deadline) {
+  background: var(--card-soft-bg);
+}
+
+.jobs-page .department-page-hero {
+  background: linear-gradient(110deg, #101521, #142b3c);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.jobs-hero-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mask-image: linear-gradient(to top, transparent, #000 35%);
+}
+
+.job-opportunity-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 12px;
+  margin-bottom: 36px;
+}
+
+.job-opportunity-links .job-details-link {
+  text-align: center;
+  white-space: normal;
+}
+
 .jobs-page .department-page-hero > .container > a {
   font: 600 15px/1.5 var(--font-label);
 }
@@ -53,18 +92,15 @@
   gap: 18px;
 }
 .job-card {
-  display: flex;
-  justify-content: space-between;
-  gap: 30px;
-  padding: 26px 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 23%);
+  gap: clamp(20px, 3vw, 36px);
+  padding: clamp(20px, 2.4vw, 32px);
   background: var(--card-bg);
   border: 1px solid var(--card-border);
   border-radius: 16px;
-  box-shadow: 0 5px 18px rgba(15, 45, 72, 0.05);
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
+  box-shadow: 0 6px 24px rgba(15, 45, 72, 0.07);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 .job-card:is(:hover, :focus-within) {
   border-color: color-mix(in srgb, var(--accent-blue) 45%, var(--card-border));
@@ -137,31 +173,53 @@ body.dark-mode :is(.job-status-example, .job-status-upcoming) {
   margin-bottom: 16px;
 }
 .job-card-facts {
-  list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
-  color: var(--text-muted);
-  font-size: 15px;
-}
-.job-card-action {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-  flex-shrink: 0;
-  font-size: 15px;
-  color: var(--text-muted);
-}
-.job-card-action strong {
-  display: block;
+  gap: 12px 28px;
+  padding-top: 14px;
+  border-top: 1px solid var(--card-border);
+  margin: 0;
   color: var(--text-dark);
-  font-size: 16px;
-  margin-top: 4px;
+  font-size: 15px;
 }
+
+.job-card-facts dt,
+.job-card-deadline span {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.job-card-facts dd {
+  margin: 3px 0 0;
+  font-weight: 600;
+}
+
+.job-card-action {
+  display: grid;
+  align-content: center;
+  gap: 14px;
+  border-inline-start: 1px solid var(--card-border);
+  padding-inline-start: clamp(14px, 2vw, 28px);
+}
+
+.job-card-deadline {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent-blue) 11%, var(--card-bg));
+  color: var(--text-dark);
+}
+
+.job-card-deadline time {
+  font-weight: 750;
+  font-size: clamp(16px, 1.35vw, 20px);
+  line-height: 1.25;
+}
+
 .job-details-link {
   display: inline-block;
+  background: var(--accent-surface, #edf5fc);
   border: 1px solid var(--accent-blue);
   color: var(--accent-blue);
   border-radius: 8px;
@@ -187,11 +245,14 @@ body.dark-mode :is(.job-status-example, .job-status-upcoming) {
 .job-description {
   min-width: 0;
   line-height: 1.8;
-  color: var(--text-dark);
+  color: var(--text-body);
 }
 .job-description p,
 .job-description ul {
   margin-bottom: 18px;
+}
+.job-description :is(h2, h3, h4, h5, h6) {
+  color: var(--text-dark);
 }
 .job-description a {
   color: var(--accent-blue);
@@ -245,11 +306,184 @@ body.dark-mode :is(.job-status-example, .job-status-upcoming) {
 }
 @media (max-width: 600px) {
   .job-card {
-    flex-direction: column;
-    gap: 20px;
-    padding: 22px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
+
   .job-card-action {
-    align-items: flex-start;
+    border-inline-start: 0;
+    padding-inline-start: 0;
+  }
+}
+
+.job-deadline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+.job-card .job-category-label {
+  padding: 4px 11px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent-blue) 12%, var(--card-bg));
+  color: var(--accent-blue);
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.job-card-action .job-details-link {
+  background: var(--accent-blue);
+  color: var(--bg-white);
+  text-align: center;
+}
+
+.job-card-action .job-details-link:is(:hover, :focus-visible) {
+  background: var(--accent-blue-hover);
+}
+
+.job-deadline time {
+  font-weight: 700;
+}
+
+.job-detail-summary h2:not(:first-child) {
+  margin-top: 24px;
+}
+
+.job-detail-summary {
+  align-self: start;
+}
+
+.job-pagination:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.job-pagination button:disabled {
+  opacity: 0.45;
+}
+
+.job-single .department-page-hero {
+  min-height: 230px;
+}
+
+.job-hero-category {
+  margin: 0;
+  color: #c8dcf0;
+  font-weight: 600;
+}
+
+.department-content-page > .job-key-info {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(175px, 1fr) 2fr;
+  gap: 16px;
+  margin-top: -22px;
+}
+
+.job-key-block {
+  min-width: 0;
+  padding: 20px 24px;
+  background: var(--card-bg);
+  color: var(--text-dark);
+  border: 1px solid var(--card-border);
+  border-top: 3px solid var(--accent-blue);
+  border-radius: 12px;
+}
+
+.jobs-page .job-key-block h2 {
+  margin: 0 0 8px;
+  font: 600 15px/1.4 var(--font-label);
+}
+
+.job-key-block time,
+.job-faculty-links a {
+  font-weight: 700;
+  font-size: 19px;
+}
+
+.job-faculty-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.job-faculty-links a {
+  color: var(--accent-blue);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.job-single .job-description {
+  padding: clamp(18px, 3vw, 34px);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: var(--card-bg);
+}
+
+@media (max-width: 640px) {
+  .department-content-page > .job-key-info {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Keep the native control and style its anchored picker where supported. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .job-filters select,
+  .job-filters select::picker(select) {
+    appearance: base-select;
+  }
+
+  .job-filters select::picker(select) {
+    box-sizing: border-box;
+    inline-size: anchor-size(self-inline);
+    min-inline-size: 0;
+    max-inline-size: calc(100vw - 16px);
+    max-block-size: min(280px, 45dvh);
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block;
+    position-try-order: normal;
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    background: var(--bg-white);
+    color: var(--text-dark);
+    box-shadow: 0 8px 20px rgba(13, 24, 42, 0.17);
+  }
+
+  .job-filters select option {
+    padding: 8px 10px;
+    border-radius: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .job-filters select option:is(:hover, :focus-visible, :checked) {
+    background: var(--card-soft-bg);
+    color: var(--text-dark);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .job-filters select:open::picker(select) {
+      animation: job-picker-open 160ms ease-out;
+    }
+
+    @keyframes job-picker-open {
+      from {
+        opacity: 0;
+        scale: 0.98;
+      }
+    }
   }
 }

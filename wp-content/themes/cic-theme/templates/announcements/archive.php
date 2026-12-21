@@ -13,18 +13,15 @@ $filters = cic_announcement_archive_filters();
             'is_events' => $is_events,
         ]); ?>
         <div class="container">
-            <h1><?php echo esc_html($label); ?></h1>
-            <p><?php echo $is_events
-                ? 'Browse event announcements from the School.'
-                : 'Read the latest updates from the School.'; ?></p>
             <a href="<?php echo esc_url($other_url); ?>"><?php echo $is_events
     ? 'Explore news'
     : 'Explore events'; ?> <span aria-hidden="true">→</span></a>
+            <h1><?php echo esc_html($label); ?></h1>
         </div>
     </header>
 
     <div class="container announcement-archive-body">
-        <form class="announcement-archive-filters" method="get" action="<?php echo esc_url(
+        <form class="announcement-archive-filters" data-live-search method="get" action="<?php echo esc_url(
             $archive_url,
         ); ?>" role="search" aria-label="Search the archive">
             <?php if (!get_option('permalink_structure')): ?>
@@ -33,7 +30,7 @@ $filters = cic_announcement_archive_filters();
             <label>Search
                 <input type="search" name="keyword" value="<?php echo esc_attr(
                     $filters['keyword'],
-                ); ?>" placeholder="<?php echo esc_attr('Search ' . strtolower($label)); ?>">
+                ); ?>" placeholder="Search">
             </label>
             <label>Publication year
                 <input type="number" name="published_year" min="1000" max="9999" value="<?php echo esc_attr(
@@ -52,16 +49,11 @@ $filters = cic_announcement_archive_filters();
                     ); ?>>Oldest first</option>
                 </select>
             </label>
-            <button class="btn" type="submit">Apply filters</button>
-            <?php if (
-                $filters['keyword'] ||
-                $filters['published_year'] ||
-                $filters['order_by_date'] === 'oldest'
-            ): ?>
-                <a href="<?php echo esc_url($archive_url); ?>">Clear filters</a>
-            <?php endif; ?>
+            <button class="btn" type="submit" data-live-submit>Apply filters</button>
+            <a href="<?php echo esc_url($archive_url); ?>" data-live-clear<?php echo !$filters['keyword'] && !$filters['published_year'] && $filters['order_by_date'] !== 'oldest' ? ' hidden' : ''; ?>>Clear filters</a>
         </form>
 
+        <div data-live-results aria-live="polite">
         <?php if (have_posts()): ?>
             <div class="announcement-archive-grid">
                 <?php while (have_posts()):
@@ -84,6 +76,7 @@ $filters = cic_announcement_archive_filters();
                 $type === 'news' ? 'news items' : strtolower($label),
             ); ?> found.</p>
         <?php endif; ?>
+        </div>
     </div>
 </main>
 <?php get_footer(); ?>

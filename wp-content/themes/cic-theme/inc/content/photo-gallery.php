@@ -12,9 +12,8 @@ function cic_gallery_photos()
         $photo['description'] = isset($photo['description'])
             ? $photo['description']
             : $photo['caption'] ?? '';
-        // A video link has no reliable local thumbnail. Use the standard video
-        // card treatment instead of showing unrelated school artwork.
-        $photo['cover_url'] = $photo['type'] === 'video' ? '' : $photo['image_url'];
+        $photo['cover_url'] =
+            $photo['type'] === 'video' ? $photo['cover_url'] ?? '' : $photo['image_url'];
         $photo['key'] = substr(
             hash(
                 'sha256',
@@ -27,12 +26,26 @@ function cic_gallery_photos()
     }
     return array_values($photos);
 }
-function cic_gallery_video_placeholder()
+function cic_gallery_video_tile($photo)
 {
+    $cover = esc_url_raw($photo['cover_url'] ?? '', ['http', 'https']);
+    $frame = cic_image_frame($photo['frame'] ?? []);
+    $position = $frame ? $frame['x'] . '% ' . $frame['y'] . '%' : 'center';
+    $zoom = $frame ? $frame['zoom'] / 100 : 1;
     ?>
     <span class="gallery-video-placeholder" aria-hidden="true">
-        <span class="gallery-video-play">▶</span>
-        <span class="gallery-video-label"><?php esc_html_e('Video', 'cic-theme'); ?></span>
+        <?php if ($cover): ?>
+            <span class="gallery-video-artwork" style="<?php echo esc_attr(
+                'background-image:url(' .
+                    wp_json_encode($cover, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) .
+                    ');background-position:' . $position . ';transform-origin:' . $position .
+                    ';scale:' . $zoom,
+            ); ?>"></span>
+        <?php endif; ?>
+        <span class="gallery-video-indicator">
+            <span class="gallery-video-play">▶</span>
+            <span class="gallery-video-label"><?php esc_html_e('Video', 'cic-theme'); ?></span>
+        </span>
     </span>
     <?php
 }

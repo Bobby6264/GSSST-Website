@@ -80,3 +80,22 @@ function cic_template_include($template)
     return $template;
 }
 add_filter('template_include', 'cic_template_include');
+
+/** These page templates use the Page title and separately managed records. */
+add_action('load-post.php', function () {
+    $id = absint($_GET['post'] ?? 0);
+    $post = $id ? get_post($id) : null;
+    if (!$post || $post->post_type !== 'page' || get_post_meta($id, '_cic_laboratory_source', true)) {
+        return;
+    }
+
+    if (in_array(get_page_template_slug($id), [
+        'page-academics.php',
+        'page-jobs.php',
+        'page-students.php',
+        'page-department-directory.php',
+        'faculty/faculty-page.php',
+    ], true)) {
+        remove_post_type_support('page', 'editor');
+    }
+});

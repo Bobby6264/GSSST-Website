@@ -43,7 +43,7 @@ body:has(.faculty-detail) .site-header .logo-title {
   isolation: isolate;
   overflow: hidden;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   min-height: var(--cic-page-hero-height);
   padding: 48px 0;
   color: #fff;
@@ -932,6 +932,8 @@ body.dark-mode .faculty-student-alumni {
 }
 .faculty-teaching-controls label:not([hidden]) {
   display: grid;
+  flex: 1 1 180px;
+  min-width: 0;
   gap: 6px;
   color: var(--detail-muted);
   font:
@@ -940,7 +942,8 @@ body.dark-mode .faculty-student-alumni {
 }
 .faculty-teaching-controls input,
 .faculty-teaching-controls select {
-  min-width: 220px;
+  min-width: 0;
+  width: 100%;
   min-height: 42px;
   padding: 8px 12px;
   border: 1px solid var(--detail-line);
@@ -1230,10 +1233,6 @@ body.dark-mode .faculty-record-pagination .is-current {
   transform: translateY(-2px);
   border-color: #b5d0d0;
   box-shadow: 0 5px 14px rgba(28, 82, 98, 0.08);
-}
-.faculty-profile-search:focus-within {
-  border-color: #7daab5;
-  box-shadow: 0 0 0 3px rgba(28, 82, 98, 0.1);
 }
 .faculty-dashboard-nav a:focus-visible,
 .faculty-record-filter:focus-visible,

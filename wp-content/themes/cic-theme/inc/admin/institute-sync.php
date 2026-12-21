@@ -18,10 +18,23 @@ function cic_institute_sync_notice($message, $kind = 'success')
     );
 }
 
+function cic_institute_sync_url($args = [])
+{
+    return add_query_arg($args, admin_url('admin.php?page=cic-institute-data-sync'));
+}
+
 function cic_institute_sync_redirect()
 {
-    wp_safe_redirect(admin_url('admin.php?page=cic-institute-data-sync'));
+    wp_safe_redirect(cic_institute_sync_url());
     exit();
+}
+
+function cic_institute_sync_source_url($section)
+{
+    return get_option(
+        'cic_institute_sync_source_' . $section,
+        'https://www.iitkgp.ac.in/department/GS',
+    );
 }
 
 function cic_institute_sync_text($node)
@@ -129,7 +142,6 @@ function cic_institute_sync_parse_page($html)
     $about_text = preg_replace('/\s*Read less\s*$/i', '', cic_institute_sync_text($about));
     $message_text = preg_replace('/\s*Read less\s*$/i', '', cic_institute_sync_text($message));
     return [
-        'source_url' => 'https://www.iitkgp.ac.in/department/GS',
         'fetched_at' => current_time('mysql'),
         'about_body' => $about_text,
         'head_message' => $message_text,
@@ -304,14 +316,31 @@ function cic_institute_sync_requested_section($action)
     return $section;
 }
 
+function cic_institute_sync_save_source()
+{
+    $section = cic_institute_sync_requested_section('save_source');
+    $url = is_string($_POST['source_url'] ?? null) ? trim(wp_unslash($_POST['source_url'])) : '';
+    if (!preg_match('~^https://(?:www\.)?iitkgp\.ac\.in(/department/[A-Za-z0-9_-]+/?)$~iD', $url, $match)) {
+        cic_institute_sync_notice('Enter an HTTPS IIT Kharagpur department page URL.', 'error');
+        cic_institute_sync_redirect();
+    }
+    update_option('cic_institute_sync_source_' . $section, 'https://www.iitkgp.ac.in' . $match[1]);
+    delete_transient(cic_institute_sync_preview_key(get_current_user_id(), $section));
+    cic_institute_sync_notice('Source URL saved for ' . cic_institute_sync_sections()[$section] . '.');
+    cic_institute_sync_redirect();
+}
+add_action('admin_post_cic_institute_sync_save_source', 'cic_institute_sync_save_source');
+
 function cic_institute_sync_fetch()
 {
     $section = cic_institute_sync_requested_section('fetch');
     $key = cic_institute_sync_preview_key(get_current_user_id(), $section);
     delete_transient($key);
-    $html = cic_institute_sync_read('https://www.iitkgp.ac.in/department/GS');
+    $source = cic_institute_sync_source_url($section);
+    $html = cic_institute_sync_read($source);
     $snapshot = is_wp_error($html) ? $html : cic_institute_sync_parse_page($html);
     if (!is_wp_error($snapshot)) {
+        $snapshot['source_url'] = $source;
         if ($section === 'students' || $section === 'former_faculty') {
             $selection = $section === 'students' ? 'research_students_on_roll' : 'former_faculty';
             $html =
@@ -360,7 +389,7 @@ function cic_institute_sync_fetch()
 }
 add_action('admin_post_cic_institute_sync_fetch', 'cic_institute_sync_fetch');
 
-function cic_institute_sync_import_former_faculty($records)
+function cic_institute_sync_import_former_faculty($records, $source_url)
 {
     $created = 0;
     $updated = 0;
@@ -435,7 +464,7 @@ function cic_institute_sync_import_former_faculty($records)
             'meta_input' => [
                 'cic_directory_record' => $saved,
                 '_cic_erp_former_faculty_key' => $key,
-                '_cic_erp_former_faculty_source' => 'https://www.iitkgp.ac.in/department/GS',
+                '_cic_erp_former_faculty_source' => $source_url,
             ],
         ];
         $id = $post
@@ -650,7 +679,11 @@ function cic_institute_sync_apply()
     $key = cic_institute_sync_preview_key(get_current_user_id(), $section);
     $snapshot = get_transient($key);
     $revision = is_string($_POST['revision'] ?? null) ? wp_unslash($_POST['revision']) : '';
-    if (!is_array($snapshot) || $revision !== ($snapshot['revision'] ?? '')) {
+    if (
+        !is_array($snapshot) ||
+        $revision !== ($snapshot['revision'] ?? '') ||
+        ($snapshot['source_url'] ?? '') !== cic_institute_sync_source_url($section)
+    ) {
         cic_institute_sync_notice(
             'This preview expired or was replaced. Fetch the latest data and try again.',
             'error',
@@ -673,6 +706,7 @@ function cic_institute_sync_apply()
         case 'former_faculty':
             [$added, $updated, $failed] = cic_institute_sync_import_former_faculty(
                 $snapshot[$section],
+                $snapshot['source_url'],
             );
             $message .= sprintf(' %d added, %d updated, %d failed.', $added, $updated, $failed);
             break;
@@ -700,11 +734,76 @@ function cic_institute_sync_apply()
 }
 add_action('admin_post_cic_institute_sync_apply', 'cic_institute_sync_apply');
 
+function cic_institute_sync_selected_faculty()
+{
+    $value = $_GET['faculty'] ?? null;
+    if (($_GET['view'] ?? '') !== 'faculty' || !is_string($value) || !ctype_digit($value)) {
+        return null;
+    }
+    $user_id = (int) $value;
+    $user = get_userdata($user_id);
+    return $user && in_array('faculty', $user->roles, true) && current_user_can('edit_user', $user_id)
+        ? $user
+        : null;
+}
+
+function cic_load_institute_data_sync_page()
+{
+    if (!current_user_can('manage_options')) {
+        wp_die('You are not allowed to manage institute data.', '', ['response' => 403]);
+    }
+    $faculty = cic_institute_sync_selected_faculty();
+    if ($faculty) {
+        cic_load_faculty_sync_form(
+            $faculty,
+            cic_institute_sync_url(['view' => 'faculty', 'faculty' => $faculty->ID]),
+        );
+    } elseif (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+        wp_die('Choose a faculty account you can edit.', '', ['response' => 403]);
+    }
+}
+
+function cic_render_institute_sync_faculty()
+{
+    $faculty = cic_institute_sync_selected_faculty();
+    $accounts = get_users(['role' => 'faculty', 'orderby' => 'display_name']);
+    ?>
+    <form method="get" action="<?php echo esc_url(admin_url('admin.php')); ?>">
+        <input type="hidden" name="page" value="cic-institute-data-sync">
+        <input type="hidden" name="view" value="faculty">
+        <p>
+            <label for="cic-sync-faculty">Faculty member</label>
+            <select id="cic-sync-faculty" name="faculty" required>
+                <option value="">Choose a faculty member</option>
+                <?php foreach ($accounts as $account): ?>
+                    <?php if (current_user_can('edit_user', $account->ID)): ?>
+                        <option value="<?php echo esc_attr($account->ID); ?>" <?php selected(
+                            $faculty ? $faculty->ID : 0,
+                            $account->ID,
+                        ); ?>><?php echo esc_html($account->display_name . ' (' . $account->user_login . ')'); ?></option>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </select>
+            <?php submit_button('Open Sync Controls', 'secondary', 'submit', false); ?>
+        </p>
+    </form>
+    <?php if ($faculty): ?>
+        <h2><?php echo esc_html($faculty->display_name); ?></h2>
+        <?php cic_render_faculty_sync_form(
+            $faculty,
+            cic_institute_sync_url(['view' => 'faculty', 'faculty' => $faculty->ID]),
+        ); ?>
+    <?php elseif (isset($_GET['faculty'])): ?>
+        <?php wp_admin_notice('Choose a faculty account you can edit.', ['type' => 'error']); ?>
+    <?php endif;
+}
+
 function cic_render_institute_data_sync_page()
 {
     if (!current_user_can('manage_options')) {
         wp_die('You are not allowed to view this page.', '', ['response' => 403]);
     }
+    $faculty_view = ($_GET['view'] ?? '') === 'faculty';
     $user_id = get_current_user_id();
     $notice_key = 'cic_institute_sync_notice_' . $user_id;
     $notice = get_transient($notice_key);
@@ -714,20 +813,46 @@ function cic_render_institute_data_sync_page()
     ?>
     <div class="wrap cic-admin-wrap">
         <h1>Institute Content Sync</h1>
+        <nav class="nav-tab-wrapper" aria-label="Institute sync sections">
+            <a class="nav-tab<?php echo $faculty_view ? '' : ' nav-tab-active'; ?>" href="<?php echo esc_url(
+                cic_institute_sync_url(),
+            ); ?>"<?php echo $faculty_view ? '' : ' aria-current="page"'; ?>>Department Content</a>
+            <a class="nav-tab<?php echo $faculty_view ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url(
+                cic_institute_sync_url(['view' => 'faculty']),
+            ); ?>"<?php echo $faculty_view ? ' aria-current="page"' : ''; ?>>Faculty Content</a>
+        </nav>
+        <?php if ($faculty_view) {
+            cic_render_institute_sync_faculty();
+            echo '</div>';
+            return;
+        } ?>
         <?php if ($notice): ?><div class="notice notice-<?php echo esc_attr(
     $notice['kind'] === 'error' ? 'error' : 'success',
 ); ?> is-dismissible"><p><?php echo esc_html($notice['message']); ?></p></div><?php endif; ?>
         <?php foreach (cic_institute_sync_sections() as $section => $label):
+            $source_url = cic_institute_sync_source_url($section);
             $snapshot = get_transient(cic_institute_sync_preview_key($user_id, $section)); ?>
             <section class="card">
                 <h2><?php echo esc_html($label); ?></h2>
+                <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                    <input type="hidden" name="action" value="cic_institute_sync_save_source">
+                    <input type="hidden" name="section" value="<?php echo esc_attr($section); ?>">
+                    <?php wp_nonce_field('cic_institute_sync_save_source_' . $section); ?>
+                    <p>
+                        <label for="cic-sync-source-<?php echo esc_attr($section); ?>">Source URL</label>
+                        <input class="large-text" type="url" name="source_url" id="cic-sync-source-<?php echo esc_attr(
+                            $section,
+                        ); ?>" value="<?php echo esc_attr($source_url); ?>" required>
+                    </p>
+                    <p><?php submit_button('Save Source URL', 'secondary', 'submit', false); ?></p>
+                </form>
                 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                     <input type="hidden" name="action" value="cic_institute_sync_fetch">
                     <input type="hidden" name="section" value="<?php echo esc_attr($section); ?>">
                     <?php wp_nonce_field('cic_institute_sync_fetch_' . $section); ?>
                     <?php submit_button('Fetch ' . $label, 'secondary', 'submit', false); ?>
                 </form>
-                <?php if (is_array($snapshot)): ?>
+                <?php if (is_array($snapshot) && ($snapshot['source_url'] ?? '') === $source_url): ?>
                     <p>Preview fetched <?php echo esc_html($snapshot['fetched_at']); ?></p>
                     <?php if ($section === 'about' || $section === 'head'): ?>
                         <?php if ($section === 'head'): ?><p><?php echo esc_html(
@@ -794,7 +919,7 @@ function cic_render_institute_data_sync_page()
 add_action(
     'admin_menu',
     function () {
-        add_menu_page(
+        $screen = add_menu_page(
             'Institute Content Sync',
             'Institute Content Sync',
             'manage_options',
@@ -802,6 +927,7 @@ add_action(
             'cic_render_institute_data_sync_page',
             'dashicons-update',
         );
+        add_action('load-' . $screen, 'cic_load_institute_data_sync_page');
     },
     99,
 );

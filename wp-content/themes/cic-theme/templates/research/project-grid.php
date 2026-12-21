@@ -8,17 +8,17 @@ $projects = $args['projects'] ?? [];
 <section id="projects" class="department-directory-section research-projects" aria-labelledby="research-projects-title">
     <div class="research-projects-heading">
         <h2 class="project-list-title" id="research-projects-title">Department projects</h2>
-        <div class="research-project-search" hidden>
-            <label class="research-sr-only" for="research-project-search">Search projects by title, faculty or sponsor</label>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-            <input type="search" id="research-project-search" placeholder="Search projects or faculty…" autocomplete="off">
-        </div>
     </div>
     <div class="research-project-controls" hidden>
         <div class="research-project-filters" role="group" aria-label="Filter projects by status">
             <button type="button" data-project-filter="all" aria-pressed="true">All projects</button>
             <button type="button" data-project-filter="current" aria-pressed="false">Ongoing</button>
             <button type="button" data-project-filter="completed" aria-pressed="false">Completed</button>
+        </div>
+        <div class="research-project-search" hidden>
+            <label class="research-sr-only" for="research-project-search">Search projects by title, faculty or sponsor</label>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+            <input type="search" id="research-project-search" placeholder="Search" autocomplete="off">
         </div>
         <p class="research-project-results" role="status" aria-live="polite" aria-atomic="true"></p>
     </div>

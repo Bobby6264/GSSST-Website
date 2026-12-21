@@ -28,7 +28,6 @@ function cic_staff_users_page()
     }
 
     $page = get_page_by_path('staff');
-    $banner_subtitle = $page ? trim(wp_strip_all_tags($page->post_content)) : '';
     if (
         $page &&
         current_user_can('edit_post', $page->ID) &&
@@ -38,26 +37,19 @@ function cic_staff_users_page()
         $title = is_string($_POST['cic_staff_banner_title'] ?? null)
             ? sanitize_text_field(wp_unslash($_POST['cic_staff_banner_title']))
             : '';
-        $subtitle = is_string($_POST['cic_staff_banner_subtitle'] ?? null)
-            ? sanitize_textarea_field(wp_unslash($_POST['cic_staff_banner_subtitle']))
-            : '';
-        if ($title === '' || $subtitle === '') {
+        if ($title === '') {
             add_settings_error(
                 'cic_staff_page',
                 'missing',
-                'Enter a staff banner title and subtitle.',
+                'Enter a staff banner title.',
             );
         } else {
             $update = ['ID' => $page->ID, 'post_title' => $title];
-            if ($subtitle !== sanitize_textarea_field($banner_subtitle)) {
-                $update['post_content'] = $subtitle;
-            }
             $result = wp_update_post(wp_slash($update), true);
             if (is_wp_error($result)) {
                 add_settings_error('cic_staff_page', 'failed', $result->get_error_message());
             } else {
                 $page = get_post($page->ID);
-                $banner_subtitle = $subtitle;
                 add_settings_error(
                     'cic_staff_page',
                     'saved',
@@ -86,7 +78,7 @@ function cic_staff_users_page()
                 <?php endif; ?>
             </p>
             <?php if ($page && current_user_can('edit_post', $page->ID)): ?>
-                <p class="description">Manage the title and subtitle for the public Staff Directory page.</p>
+                <p class="description">Manage the title for the public Staff Directory page.</p>
                 <form method="post">
                     <?php wp_nonce_field('cic_save_staff_settings'); ?>
                     <div class="cic-admin-card">
@@ -97,12 +89,6 @@ function cic_staff_users_page()
                                 <td><input class="large-text" id="cic_staff_banner_title" name="cic_staff_banner_title" value="<?php echo esc_attr(
                                     $page->post_title,
                                 ); ?>" required></td>
-                            </tr>
-                            <tr>
-                                <th scope="row"><label for="cic_staff_banner_subtitle">Banner Subtitle</label></th>
-                                <td><textarea class="large-text" id="cic_staff_banner_subtitle" name="cic_staff_banner_subtitle" rows="3" required><?php echo esc_textarea(
-                                    $banner_subtitle,
-                                ); ?></textarea></td>
                             </tr>
                         </table>
                     </div>

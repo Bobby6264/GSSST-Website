@@ -1,4 +1,8 @@
 /* Research directory: compact topics and calm, readable project cards. */
+.research-directory.department-content-page {
+  background: var(--bg-white);
+}
+
 .research-directory {
   --research-chip-bg: #e8f3fc;
   --research-chip-border: #d4e5f3;
@@ -247,7 +251,7 @@ body.dark-mode .research-directory {
   padding: 11px 14px 11px 42px;
   border: 1px solid var(--card-border);
   border-radius: 999px;
-  background: var(--bg-white);
+  background: var(--card-bg);
   color: var(--text-dark);
   font: 400 16px/1.5 var(--font-label);
 }
@@ -274,9 +278,9 @@ body.dark-mode .research-directory {
   border-radius: 999px;
   padding: 8px 18px;
   color: var(--text-body);
-  background: var(--bg-white);
+  background: var(--accent-surface, #edf5fc);
   cursor: pointer;
-  font: 400 16px/1.5 var(--font-label);
+  font: 600 16px/1.5 var(--font-label);
 }
 .research-project-filters button[aria-pressed="true"] {
   background: var(--research-filter-active);
@@ -410,7 +414,7 @@ body.dark-mode .research-directory {
   display: flex;
   flex-direction: column;
   padding: 24px 25px;
-  background: var(--bg-white);
+  background: var(--card-bg);
   border: 1px solid var(--research-chip-border);
   border-radius: 9px;
 }
@@ -617,4 +621,10 @@ body.dark-mode .research-directory {
   .department-section-nav a {
     transition: none;
   }
+}
+
+.research-lab-image img.laboratory-selected-icon {
+  width: clamp(66px, 7vw, 108px);
+  height: auto;
+  object-fit: contain;
 }

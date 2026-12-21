@@ -1,4 +1,4 @@
-tinymce.PluginManager.add("cic_image_framing", (editor) => {
+tinymce.PluginManager.add("cic_image_framing", function (editor) {
   const frameClass = /^cic-crop-(\d{1,3})-(\d{1,3})-(\d{1,3})$/;
   function selectedImage() {
     const node = editor.selection.getNode();

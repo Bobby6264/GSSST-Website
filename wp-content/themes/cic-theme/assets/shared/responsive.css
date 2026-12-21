@@ -199,16 +199,6 @@ button:focus-visible {
   .hero-section {
     min-height: 320px;
   }
-  .hero-main-title {
-    font-size: clamp(25px, 7vw, 34px);
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-  }
-  .hero-action-buttons .btn {
-    width: 100%;
-    max-width: 320px;
-    white-space: normal;
-  }
   .about-news-section .container,
   .departments-section .container,
   .academics-section .container {
@@ -291,31 +281,28 @@ button:focus-visible {
   }
 }
 
-@media (max-width: 768px) {
-  .faculty-directory-container .faculty-controls-row,
-  .directory-search-controls {
-    flex-wrap: wrap;
-    gap: 12px;
-    overflow: visible;
-  }
-  .faculty-directory-container .faculty-filter-tabs,
-  .directory-category-filters {
-    flex: 1 1 100%;
-    min-width: 0;
-    flex-wrap: wrap;
-  }
-  .faculty-directory-container .faculty-search-col,
-  .directory-search {
-    flex: 1 1 100%;
-    width: 100%;
-    min-width: 0;
-    margin-left: 0;
-  }
+@media (max-width: 600px) {
   .faculty-directory-container .faculty-filter-tabs .filter-tab,
-  .directory-category-filters label {
-    min-height: 44px;
+  .directory-category-filters label,
+  .students-filters a {
+    min-height: 42px;
     max-width: 100%;
+    padding-inline: 12px;
     white-space: normal;
+  }
+
+  #main-content :is(.job-filters, .announcement-archive-filters) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px;
+    gap: 10px;
+  }
+
+  #main-content :is(.job-filters, .announcement-archive-filters) > label:first-child {
+    grid-column: 1 / -1;
+  }
+
+  #main-content :is(.job-filters, .announcement-archive-filters) > label {
+    min-width: 0;
   }
 }
 
@@ -607,4 +594,206 @@ button:focus-visible {
   color: inherit;
   text-decoration: none;
   font-weight: inherit;
+}
+
+/* Use one content rail for the landing page and interior pages. */
+:root {
+  --page-content-width: min(80%, 1600px);
+  --page-hero-bottom-space: 32px;
+  --page-control-transition: 0.2s ease;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --page-content-width: 92%;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --page-hero-bottom-space: 22px;
+  }
+}
+
+#main-content:is(.department-content-page, .project-detail, .announcement-archive) > .container,
+#main-content :is(.department-page-hero, .faculty-directory-hero, .announcement-archive-hero, .project-detail-hero, .faculty-detail-hero) > .container,
+#main-content .laboratory-hero-inner,
+#main-content .laboratory-detail-layout,
+#main-content .faculty-directory-container:not(.student-card-directory),
+#main-content.standard-page-layout > .container {
+  width: var(--page-content-width);
+  max-width: none;
+  min-width: 0;
+  margin-inline: auto;
+  padding-inline: 0;
+}
+
+#main-content.photo-gallery-page {
+  width: var(--page-content-width);
+  max-width: none;
+  padding-inline: 0;
+}
+
+#main-content :is(.department-page-hero, .announcement-archive-hero, .project-detail-hero, .faculty-detail-hero, .laboratory-hero) {
+  display: grid;
+  align-items: end;
+  min-height: var(--cic-page-hero-height);
+  padding-block: 24px var(--page-hero-bottom-space);
+}
+
+#main-content .laboratory-hero-inner {
+  min-height: 0;
+}
+
+#main-content .faculty-directory-hero {
+  padding-block: 24px var(--page-hero-bottom-space);
+}
+
+#main-content .faculty-directory-hero .faculty-poster-container {
+  min-height: calc(var(--cic-page-hero-height) - 24px - var(--page-hero-bottom-space));
+}
+
+#main-content :is(.department-page-hero, .faculty-directory-hero, .announcement-archive-hero, .project-detail-hero, .faculty-detail-hero, .laboratory-hero) h1 {
+  font: 800 var(--type-page-title)/1.1 var(--font-display);
+  letter-spacing: -0.035em;
+  text-align: left;
+  text-wrap: wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+  text-shadow: 0 2px 18px #040814;
+}
+
+#main-content :is(.faculty-filter-tabs .filter-tab, .directory-category-filters label, .students-filters a, .students-search-form button, .students-pagination a, .research-project-filters button, .research-project-more button, .research-topics-toggle, .research-laboratories-toggle, .announcement-archive-filters :is(button, a, select), .job-filters select, .job-details-link, .academic-card-button, .faculty-card-profile-link, .department-section-nav a, .gallery-photo) {
+  transition: color var(--page-control-transition), background-color var(--page-control-transition), border-color var(--page-control-transition),
+    box-shadow var(--page-control-transition), transform var(--page-control-transition);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #main-content :is(.faculty-filter-tabs .filter-tab, .directory-category-filters label, .students-filters a, .students-search-form button, .students-pagination a, .research-project-filters button, .research-project-more button, .research-topics-toggle, .research-laboratories-toggle, .announcement-archive-filters :is(button, a, select), .job-filters select, .job-details-link, .academic-card-button, .faculty-card-profile-link, .department-section-nav a, .gallery-photo):hover:not(:disabled) {
+    border-color: var(--accent-blue);
+    box-shadow: 0 5px 16px color-mix(in srgb, var(--accent-blue) 20%, transparent);
+    transform: translateY(var(--page-control-lift, 0px));
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root {
+    --page-control-lift: -2px;
+  }
+
+  #main-content .gallery-photo:hover img {
+    scale: 1.04;
+  }
+
+  #main-content .gallery-photo img {
+    transition: scale 0.25s ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --page-control-transition: 0s;
+  }
+}
+
+/* Search controls with an icon or clear button thicken the outer field border. */
+#main-content :is(.faculty-search-box, .directory-search, .faculty-profile-search),
+#main-content input[type="search"]:not(.faculty-search-box input, .directory-search input, .faculty-profile-search input) {
+  border-width: 1px;
+  transition: border-color var(--page-control-transition), border-width var(--page-control-transition),
+    background-color var(--page-control-transition), box-shadow var(--page-control-transition),
+    transform var(--page-control-transition);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #main-content :is(.faculty-search-box, .directory-search, .faculty-profile-search):hover,
+  #main-content input[type="search"]:not(.faculty-search-box input, .directory-search input, .faculty-profile-search input):hover {
+    border-color: var(--accent-blue);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent-blue) 18%, transparent);
+    background-color: var(--accent-surface, #edf5fc);
+    transform: translateY(var(--page-control-lift, 0px));
+  }
+}
+
+#main-content :is(.faculty-search-box, .directory-search, .faculty-profile-search):focus-within,
+#main-content input[type="search"]:not(.faculty-search-box input, .directory-search input, .faculty-profile-search input):focus {
+  border-color: var(--accent-blue);
+  border-width: 2px;
+  outline: none;
+  box-shadow: none;
+}
+
+#main-content :is(.faculty-search-box, .directory-search, .faculty-profile-search) input[type="search"]:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Keep filter groups light and let the search share the row when it fits. */
+#main-content :is(.directory-search-controls, .job-filters, .announcement-archive-filters) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+#main-content :is(.faculty-controls-row, .directory-search-controls, .research-project-controls) {
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+#main-content .faculty-filter-tabs {
+  display: contents;
+}
+
+#main-content .research-project-results {
+  flex-basis: 100%;
+}
+
+#main-content :is(.faculty-search-col, .students-search-form, .directory-search-controls > .directory-search, .research-project-search) {
+  flex: 0 1 170px;
+  width: 170px;
+  min-width: min(145px, 100%);
+  max-width: 100%;
+  margin: 0 0 0 auto;
+}
+
+#main-content :is(.directory-category-filters, .students-filter-groups) {
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 6px;
+}
+
+#main-content :is(.faculty-controls-row, .directory-search-controls, .research-project-controls)
+  :is(.filter-tab, .directory-category-filters label, .students-filters a, .research-project-filters button, .faculty-search-box, .directory-search, .research-project-search input) {
+  min-height: 42px;
+}
+
+#main-content [data-live-submit][hidden] {
+  display: none;
+}
+
+#main-content :is(.faculty-filter-tabs .filter-tab, .directory-category-filters label, .students-filters a, .research-project-filters button, .job-filters select, .announcement-archive-filters select):active:not(:disabled) {
+  background-color: var(--selected-surface, #d9e9f7);
+  color: var(--text-dark);
+  border-color: var(--accent-blue);
+  transform: scale(var(--page-control-press, 1));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --page-control-press: 0.97;
+  }
+}
+
+@media (min-width: 768px) {
+  #main-content .announcement-archive-filters:has([data-live-submit][hidden]) {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  }
+}
+
+#main-content :is(.faculty-search-box, .directory-search, .faculty-profile-search):active,
+#main-content input[type="search"]:not(.faculty-search-box input, .directory-search input, .faculty-profile-search input):active {
+  background-color: var(--selected-surface, #d9e9f7);
+  transform: scale(var(--page-control-press, 1));
 }

@@ -47,38 +47,6 @@ jQuery(document).ready(function ($) {
     });
   });
 
-  // 2. Hero Action Buttons: Add Button
-  $(".cic-repeater-add-btn-btn").on("click", function (e) {
-    e.preventDefault();
-    var $container = $("#hero-buttons-repeater .cic-repeater-items");
-    var index = $container.children(".cic-repeater-row").length;
-    var rowHtml = `
-            <tr class="cic-repeater-row">
-                <td class="cic-row-handle"><span class="dashicons dashicons-menu"></span></td>
-                <td>
-                    <input type="text" name="cic_hero_settings[buttons][${index}][text]" value="" class="regular-text" placeholder="e.g. New Button" required>
-                </td>
-                <td>
-                    <input type="text" name="cic_hero_settings[buttons][${index}][url]" value="#" class="regular-text" placeholder="https://... or #" required>
-                </td>
-                <td>
-                    <select name="cic_hero_settings[buttons][${index}][style]">
-                        <option value="primary">Primary (Blue)</option>
-                        <option value="secondary">Secondary (Glass)</option>
-                        <option value="outline">Outline</option>
-                    </select>
-                </td>
-                <td style="text-align:center;">
-                    <input type="checkbox" name="cic_hero_settings[buttons][${index}][new_tab]" value="1">
-                </td>
-                <td>
-                    <button type="button" class="button-link cic-row-delete-btn text-danger" title="Delete Button"><span class="dashicons dashicons-trash"></span></button>
-                </td>
-            </tr>`;
-    $container.append(rowHtml);
-    reindexRepeater($container);
-  });
-
   // 3. About Us Details Table: Add Row
   $(".cic-repeater-add-detail-btn").on("click", function (e) {
     e.preventDefault();
@@ -680,7 +648,9 @@ jQuery(document).ready(function ($) {
   $(document).on("click", ".cic-media-upload-btn", function (e) {
     e.preventDefault();
     var $btn = $(this);
-    var $parent = $btn.closest(".cic-repeater-row, .cic-media-picker-group, .cic-media-row");
+    var $parent = $btn.closest(
+      ".cic-gallery-cover-fields, .cic-repeater-row, .cic-media-picker-group, .cic-media-row",
+    );
     var $input = $parent.find(".cic-media-url-input");
     var $preview = $parent.find(".cic-img-preview");
     var $placeholder = $parent.find(".cic-placeholder");
@@ -696,15 +666,19 @@ jQuery(document).ready(function ($) {
     frame.on("select", function () {
       var attachment = frame.state().get("selection").first().toJSON();
       $input.val(attachment.url);
+      $parent.find(".cic-media-id-input").val(attachment.id).trigger("change");
       var $galleryRow = $parent.closest(".cic-gallery-row");
-      updatePhotoFrame($galleryRow.length ? $galleryRow : $parent, attachment.url);
       if ($galleryRow.length) {
+        updateGalleryPreview($galleryRow);
+        if ($parent.hasClass("cic-gallery-cover-fields")) return;
         var $name = $galleryRow.find('[name$="[name]"]');
         var $description = $galleryRow.find('[name$="[description]"]');
         if (!$name.val()) $name.val(attachment.title || "");
         if (!$description.val())
           $description.val(attachment.description || attachment.caption || "");
+        return;
       }
+      updatePhotoFrame($parent, attachment.url);
       $preview.attr("src", attachment.url).show();
       $placeholder.hide();
       if ($removeBtn.length) {
@@ -719,15 +693,129 @@ jQuery(document).ready(function ($) {
     e.preventDefault();
     var $parent = $(this).closest(".cic-media-picker-group");
     $parent.find(".cic-media-url-input").val("");
+    $parent.find(".cic-media-id-input").val("").trigger("change");
     updatePhotoFrame($parent, "");
     $parent.find(".cic-img-preview").attr("src", "").hide();
     $parent.find(".cic-placeholder").show();
     $(this).hide();
   });
 
+  document.querySelectorAll("[data-hero-editor]").forEach((editor) => {
+    const attachment = editor.querySelector(".cic-media-id-input");
+    const pointsInput = editor.querySelector("[data-hero-points]");
+    const preview = editor.querySelector(".cic-hero-point-preview");
+    const image = preview.querySelector("img");
+    const markers = preview.querySelector(".cic-hero-point-markers");
+    const controls = editor.querySelector("[data-hero-point-controls]");
+    const rows = controls.querySelector("[data-hero-point-rows]");
+    const addButton = controls.querySelector("[data-hero-add-point]");
+    const template = controls.querySelector("template");
+    let imageId = attachment.value;
+    let points = JSON.parse(pointsInput.value);
+    let placement = null;
+
+    function updateMarkers() {
+      markers.replaceChildren();
+      points.forEach(([x, y], index) => {
+        const marker = document.createElement("span");
+        marker.textContent = String(index + 1);
+        marker.style.left = `${x}%`;
+        marker.style.top = `${y}%`;
+        markers.append(marker);
+      });
+      pointsInput.value = JSON.stringify(points);
+    }
+
+    function selectPlacement(index) {
+      placement = index;
+      rows.querySelectorAll("[data-hero-place-point]").forEach((button, row) => {
+        button.setAttribute("aria-pressed", String(row === placement));
+      });
+    }
+
+    function renderPoints() {
+      rows.replaceChildren();
+      points.forEach(([x, y], index) => {
+        const item = template.content.firstElementChild.cloneNode(true);
+        item.querySelector('[data-axis="0"]').value = x;
+        item.querySelector('[data-axis="1"]').value = y;
+        item.addEventListener("input", (event) => {
+          const axis = event.target.dataset.axis;
+          if (axis === undefined || !Number.isFinite(event.target.valueAsNumber)) return;
+          points[index][axis] = Math.max(0, Math.min(100, event.target.valueAsNumber));
+          updateMarkers();
+        });
+        item.querySelector("[data-hero-place-point]").addEventListener("click", () => {
+          selectPlacement(placement === index ? null : index);
+        });
+        item.querySelector("[data-hero-remove-point]").addEventListener("click", () => {
+          points.splice(index, 1);
+          renderPoints();
+          const nextRow = rows.children[Math.min(index, points.length - 1)];
+          (nextRow?.querySelector("[data-hero-remove-point]") || addButton).focus();
+        });
+        rows.append(item);
+      });
+      selectPlacement(null);
+      addButton.disabled = points.length >= 12;
+      controls.hidden = !Number(attachment.value);
+      updateMarkers();
+    }
+
+    addButton.addEventListener("click", () => {
+      points.push([50, 50]);
+      renderPoints();
+      rows.lastElementChild.querySelector("input").focus();
+    });
+
+    image.addEventListener("click", (event) => {
+      if (placement === null && points.length >= 12) return;
+      const rect = image.getBoundingClientRect();
+      const percent = (offset, size) => Math.round((offset / size) * 10000) / 100;
+      const point = [percent(event.clientX - rect.left, rect.width), percent(event.clientY - rect.top, rect.height)];
+      if (placement === null) points.push(point);
+      else points[placement] = point;
+      renderPoints();
+    });
+
+    $(attachment).on("change", () => {
+      if (attachment.value === imageId) return;
+      imageId = attachment.value;
+      points = [];
+      renderPoints();
+    });
+
+    renderPoints();
+  });
+
   // ==========================================
   // 11. Photo Gallery Strip Handlers
   // ==========================================
+
+  function updateGalleryPreview($row) {
+    const video = $row.find(".cic-gallery-type").val() === "video";
+    const $coverFields = $row.find(".cic-gallery-cover-fields");
+    const $cover = $coverFields.find("input");
+    const coverUrl = $cover.val().trim();
+    const $mediaRow = $row.find(".cic-media-row");
+    const url = video ? coverUrl : $mediaRow.find(".cic-media-url-input").val().trim();
+    const $preview = $row.find(".cic-img-preview");
+    const $placeholder = $row.find(".cic-placeholder");
+
+    $mediaRow.find(".cic-media-upload-btn").toggle(!video);
+    $coverFields.prop("hidden", !video);
+    $cover.prop("disabled", !video);
+    $coverFields.find(".cic-gallery-remove-cover").prop("hidden", !coverUrl);
+    $placeholder
+      .find(".dashicons")
+      .toggleClass("dashicons-format-video", video)
+      .toggleClass("dashicons-format-image", !video);
+    if (($preview.attr("src") || "") !== url) $preview.attr("src", url || null);
+    const broken = $preview[0].complete && !$preview[0].naturalWidth;
+    $preview.toggle(Boolean(url) && !broken);
+    $placeholder.toggle(!url || broken);
+    updatePhotoFrame($row, url);
+  }
 
   function createGalleryRow(index, url, alt, type = "image") {
     index = Number(index);
@@ -753,12 +841,7 @@ jQuery(document).ready(function ($) {
                     <button type="button" class="button-link cic-row-delete-btn text-danger" title="Delete Photo"><span class="dashicons dashicons-trash"></span></button>
                 </td>
             </tr>`);
-    $row
-      .find(".cic-img-preview")
-      .attr("src", url || null)
-      .toggle(Boolean(url));
-    $row.find(".cic-placeholder").toggle(!url);
-    $row.find(".cic-media-url-input").val(url);
+    $row.find(".cic-media-row .cic-media-url-input").val(url);
     $row.find(`input[name="cic_gallery_settings[images][${index}][name]"]`).val(alt);
     const template = document.getElementById("cic-gallery-framing-template");
     const control = template.content.firstElementChild.cloneNode(true);
@@ -766,8 +849,13 @@ jQuery(document).ready(function ($) {
       input.name = input.name.replace("ROW_INDEX", index);
     });
     $row.find(".cic-gallery-thumb-box").after(control);
-    updatePhotoFrame($row, type === "image" ? url : "");
+    const coverTemplate = document.getElementById("cic-gallery-cover-template");
+    const coverFields = coverTemplate.content.firstElementChild.cloneNode(true);
+    const coverInput = coverFields.querySelector("input");
+    coverInput.name = coverInput.name.replace("ROW_INDEX", index);
+    $row.find(".cic-media-row").after(coverFields);
     $row.find(".cic-gallery-type").val(type);
+    updateGalleryPreview($row);
     return $row;
   }
 
@@ -789,22 +877,16 @@ jQuery(document).ready(function ($) {
       createGalleryRow($container.children(".cic-repeater-row").length, "", "", "video"),
     );
     reindexRepeater($container);
-    $container.children(".cic-repeater-row").last().find(".cic-gallery-type").trigger("change");
     $("#cic-gallery-count").text($container.children(".cic-repeater-row").length);
   });
 
   $(document).on("change", ".cic-gallery-type", function () {
-    const video = this.value === "video";
-    const $row = $(this).closest(".cic-gallery-row");
-    $row.find(".cic-media-upload-btn").toggle(!video);
-    updatePhotoFrame($row, video ? "" : $row.find(".cic-media-url-input").val().trim());
-    const cover =
-      window.cicGalleryCover && window.cicGalleryCover.url ? window.cicGalleryCover.url : "";
-    $row
-      .find(".cic-img-preview")
-      .attr("src", video ? cover : $row.find(".cic-media-url-input").val())
-      .toggle(Boolean((video && cover) || $row.find(".cic-media-url-input").val()));
-    $row.find(".cic-placeholder").toggle(!video && !$row.find(".cic-media-url-input").val());
+    updateGalleryPreview($(this).closest(".cic-gallery-row"));
+  });
+
+  $(document).on("click", ".cic-gallery-remove-cover", function () {
+    const $cover = $(this).closest(".cic-gallery-cover-fields").find("input");
+    $cover.val("").trigger("input").trigger("focus");
   });
 
   // Batch Add Multiple Images from Media Library
@@ -855,19 +937,20 @@ jQuery(document).ready(function ($) {
 
   // Live Thumbnail update on URL typing
   $(document).on("input", ".cic-gallery-row .cic-media-url-input", function () {
-    var val = $(this).val();
-    var $row = $(this).closest(".cic-gallery-row");
-    updatePhotoFrame($row, $row.find(".cic-gallery-type").val() === "video" ? "" : val.trim());
-    var $img = $row.find(".cic-img-preview");
-    var $ph = $row.find(".cic-placeholder");
-    if (val && $row.find(".cic-gallery-type").val() !== "video") {
-      $img.attr("src", val).show();
-      $ph.hide();
-    } else if (!val) {
-      $img.attr("src", "").hide();
-      $ph.show();
-    }
+    updateGalleryPreview($(this).closest(".cic-gallery-row"));
   });
+  const galleryRows = document.querySelector("#gallery-images-repeater");
+  if (galleryRows) {
+    const refreshThumbnail = (event) => {
+      if (!event.target.matches(".cic-gallery-thumb-box .cic-img-preview")) return;
+      updateGalleryPreview($(event.target).closest(".cic-gallery-row"));
+    };
+    galleryRows.addEventListener("load", refreshThumbnail, true);
+    galleryRows.addEventListener("error", refreshThumbnail, true);
+    $(galleryRows).find(".cic-gallery-row").each(function () {
+      updateGalleryPreview($(this));
+    });
+  }
 
   // Make Gallery rows sortable
   if ($.fn.sortable && $("#gallery-images-repeater .cic-repeater-items").length) {

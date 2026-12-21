@@ -123,3 +123,47 @@ add_filter(
     10,
     2,
 );
+
+/** Use WebP delivery files for supported static photo formats. */
+add_filter('image_editor_output_format', function ($formats, $file, $mime) {
+    foreach (['image/jpeg', 'image/bmp', 'image/heic', 'image/heif'] as $type) {
+        $formats[$type] = 'image/webp';
+    }
+    if ($mime === 'image/png' && cic_is_static_png($file)) {
+        $formats['image/png'] = 'image/webp';
+    }
+    return $formats;
+}, 10, 3);
+
+/** Animated PNGs declare their animation before the first image-data chunk. */
+function cic_is_static_png($file)
+{
+    $stream = $file && is_file($file) ? fopen($file, 'rb') : false;
+    if (!$stream) {
+        return false;
+    }
+
+    try {
+        if (fread($stream, 8) !== "\x89PNG\r\n\x1a\n") {
+            return false;
+        }
+
+        while (strlen($header = fread($stream, 8)) === 8) {
+            $type = substr($header, 4);
+            if ($type === 'IDAT') {
+                return true;
+            }
+            if ($type === 'acTL' || $type === 'IEND') {
+                return false;
+            }
+            $length = unpack('N', substr($header, 0, 4))[1];
+            if (fseek($stream, $length + 4, SEEK_CUR) !== 0) {
+                return false;
+            }
+        }
+
+        return false;
+    } finally {
+        fclose($stream);
+    }
+}
