@@ -282,7 +282,7 @@ foreach ((array) ($member['managed_publications'] ?? []) as $publication) {
     $view_url('teaching'),
 ); ?>">Teaching <span><?php echo count($courses); ?></span></a>
             </nav>
-            <label class="faculty-profile-search"><span class="screen-reader-text">Search this faculty profile</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4.2 4.2"/></svg><input type="search" data-faculty-profile-search placeholder="Search this profile"><button type="button" data-profile-search-clear aria-label="Clear search" hidden>×</button></label>
+            <label class="faculty-profile-search"><span class="screen-reader-text">Search this faculty profile</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4.2 4.2"/></svg><input type="search" data-faculty-profile-search placeholder="Search"><button type="button" data-profile-search-clear aria-label="Clear search" hidden>×</button></label>
         </div>
     </div>
     <div class="faculty-detail-wrap faculty-dashboard-layout">
@@ -511,7 +511,7 @@ if (
                     rsort($course_years, SORT_NATURAL);
                     ?>
                     <div class="faculty-teaching-controls">
-                        <label>Course name<input type="search" data-teaching-name placeholder="Search course names"></label>
+                        <label>Course name<input type="search" data-teaching-name placeholder="Search"></label>
                         <label>Start year
                             <select data-teaching-year>
                                 <option value="">All years</option>

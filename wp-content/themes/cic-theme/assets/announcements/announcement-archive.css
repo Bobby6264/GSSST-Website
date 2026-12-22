@@ -3,9 +3,9 @@
   isolation: isolate;
   overflow: hidden;
   display: grid;
-  align-items: center;
+  align-items: end;
   min-height: var(--cic-page-hero-height);
-  padding: clamp(30px, 5vw, 64px) 0;
+  padding: 30px 0 clamp(26px, 3vw, 36px);
   background:
     radial-gradient(circle, #82c8e228 1px, transparent 1px) 0 0 / 22px 22px,
     radial-gradient(ellipse at 74% 50%, #17415a, transparent 66%),
@@ -142,7 +142,7 @@
 
 .announcement-archive-filters,
 .announcement-archive-item {
-  background: var(--bg-white);
+  background: var(--card-bg);
   border: 1px solid var(--border-color);
   border-radius: 14px;
   padding: 20px;

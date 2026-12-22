@@ -4,6 +4,30 @@ if (!defined('ABSPATH')) {
     exit();
 }
 
+function cic_gallery_cover_controls($index, $url = '', $is_video = false)
+{
+    ?>
+    <div class="cic-gallery-cover-fields"<?php echo $is_video ? '' : ' hidden'; ?>>
+        <label>
+            <?php esc_html_e('Cover photo URL (optional)', 'cic-theme'); ?>
+            <input type="url" name="cic_gallery_settings[images][<?php echo esc_attr(
+                $index,
+            ); ?>][cover_url]" class="regular-text cic-media-url-input" value="<?php echo esc_attr(
+                $url,
+            ); ?>" placeholder="https://…" <?php disabled(!$is_video); ?>>
+        </label>
+        <button type="button" class="button cic-media-upload-btn"><?php esc_html_e(
+            'Choose Cover Photo',
+            'cic-theme',
+        ); ?></button>
+        <button type="button" class="button-link cic-gallery-remove-cover"<?php echo $url ? '' : ' hidden'; ?>><?php esc_html_e(
+            'Remove Cover',
+            'cic-theme',
+        ); ?></button>
+    </div>
+    <?php
+}
+
 /**
  * 6. Header & Footer Settings Page (Common to all pages)
  * 6. Photo Gallery Settings Page (Marquee Strip)
@@ -149,6 +173,8 @@ function cic_render_gallery_page()
                                         $alt = isset($img['alt']) ? $img['alt'] : '';
                                         $caption = isset($img['caption']) ? $img['caption'] : '';
                                         $type = isset($img['type']) ? $img['type'] : 'image';
+                                        $cover = $img['cover_url'] ?? '';
+                                        $preview = $type === 'video' ? $cover : $url;
                                         $name = isset($img['name']) ? $img['name'] : $alt;
                                         $description = isset($img['description'])
                                             ? $img['description']
@@ -158,25 +184,20 @@ function cic_render_gallery_page()
                                         <td class="cic-row-handle" style="vertical-align: middle; cursor: grab;"><span class="dashicons dashicons-menu"></span></td>
                                         <td style="vertical-align: middle;">
                                             <div class="cic-media-preview-box cic-gallery-thumb-box">
-                                                <img src="<?php echo esc_url(
-                                                    $type === 'video'
-                                                        ? get_template_directory_uri() .
-                                                            '/assets/images/landingPage.jpeg'
-                                                        : $url,
-                                                ); ?>" alt="Preview" class="cic-img-preview" style="<?php echo empty(
-    $url
+                                                <img <?php if ($preview): ?>src="<?php echo esc_url($preview); ?>"<?php endif; ?> alt="" class="cic-img-preview" style="<?php echo empty(
+    $preview
 )
     ? 'display:none;'
     : ''; ?>">
                                                 <div class="cic-placeholder" style="<?php echo !empty(
-                                                    $url
+                                                    $preview
                                                 )
                                                     ? 'display:none;'
-                                                    : ''; ?>"><span class="dashicons dashicons-format-image"></span></div>
+                                                    : ''; ?>"><span class="dashicons <?php echo $type === 'video' ? 'dashicons-format-video' : 'dashicons-format-image'; ?>"></span></div>
                                             </div>
                                             <?php cic_image_frame_controls(
                                                 "cic_gallery_settings[images][$index][frame]",
-                                                $type === 'image' ? $url : '',
+                                                $preview,
                                                 $img['frame'] ?? [],
                                                 'landscape',
                                                 50,
@@ -202,6 +223,7 @@ function cic_render_gallery_page()
     'cic-theme',
 ); ?></button>
                                             </div>
+                                            <?php cic_gallery_cover_controls($index, $cover, $type === 'video'); ?>
                                         </td>
                                         <td style="vertical-align: middle;">
                                             <input type="text" name="cic_gallery_settings[images][<?php echo $index; ?>][name]" value="<?php echo esc_attr(
@@ -227,6 +249,9 @@ function cic_render_gallery_page()
                             </tbody>
                         </table>
 
+                        <template id="cic-gallery-cover-template"><?php cic_gallery_cover_controls(
+                            'ROW_INDEX',
+                        ); ?></template>
                         <template id="cic-gallery-framing-template"><?php cic_image_frame_controls(
                             'cic_gallery_settings[images][ROW_INDEX][frame]',
                             '',

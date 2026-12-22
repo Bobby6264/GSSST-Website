@@ -4,161 +4,65 @@ if (!defined('ABSPATH')) {
     exit();
 }
 
-/**
- * 1. Hero Section Settings Page
- */
 function cic_render_hero_page()
 {
-    $settings = cic_get_hero_settings(); ?>
+    $settings = cic_get_hero_settings();
+    $labels = [
+        'light' => __('Light mode background', 'cic-theme'),
+        'dark' => __('Dark mode background', 'cic-theme'),
+    ];
+    ?>
     <div class="wrap cic-admin-wrap">
         <?php cic_admin_nav_tabs('hero'); ?>
-
         <?php cic_admin_settings_notifications(); ?>
 
         <form method="post" action="options.php" class="cic-admin-form">
             <?php settings_fields('cic_hero_settings_group'); ?>
             <div class="cic-admin-card">
                 <div class="cic-card-header">
-                    <h3><span class="dashicons dashicons-format-aside"></span> <?php esc_html_e(
-                        'Hero Copy & Headlines',
-                        'cic-theme',
-                    ); ?></h3>
-                    <p><?php esc_html_e(
-                        'Customize the prominent text overlay displayed on the landing page hero slider.',
-                        'cic-theme',
-                    ); ?></p>
+                    <h3><?php esc_html_e('Landing Page Backgrounds', 'cic-theme'); ?></h3>
+                    <p><?php esc_html_e('Choose a wide image for each theme. The banner crops images from the center on narrower screens.', 'cic-theme'); ?></p>
                 </div>
                 <div class="cic-card-body">
-                    <div class="cic-field-group">
-                        <label for="hero_title"><?php esc_html_e(
-                            'Hero Main Title',
-                            'cic-theme',
-                        ); ?></label>
-                        <input type="text" id="hero_title" name="cic_hero_settings[title]" value="<?php echo esc_attr(
-                            $settings['title'],
-                        ); ?>" class="large-text" placeholder="Advancing the Frontiers of Technology" required>
-                    </div>
-
-                    <div class="cic-field-group">
-                        <label for="hero_headings">Additional rotating headings</label>
-                        <textarea id="hero_headings" name="cic_hero_settings[headings]" rows="3" class="large-text"><?php echo esc_textarea(
-                            $settings['headings'],
-                        ); ?></textarea>
-                        <p class="description">One heading per line, after the main title. Changes every 3 seconds. Leave blank for a fixed title.</p>
-                    </div>
-
-                    <div class="cic-field-group">
-                        <label for="hero_subtitle"><?php esc_html_e(
-                            'Hero Subtitle / Description',
-                            'cic-theme',
-                        ); ?></label>
-                        <textarea id="hero_subtitle" name="cic_hero_settings[subtitle]" rows="3" class="large-text"><?php echo esc_textarea(
-                            $settings['subtitle'],
-                        ); ?></textarea>
-                    </div>
+                    <?php foreach ($labels as $mode => $label): ?>
+                        <?php
+                        $key = $mode . '_image_id';
+                        $id = $settings[$key];
+                        $url = wp_get_attachment_image_url($id, 'full');
+                        $effects = cic_get_hero_effects($settings, $mode);
+                        ?>
+                        <fieldset class="cic-field-group cic-media-picker-group" data-hero-editor>
+                            <legend><?php echo esc_html($label); ?></legend>
+                            <input type="hidden" class="cic-media-id-input" name="cic_hero_settings[<?php echo esc_attr($key); ?>]" value="<?php echo esc_attr($id); ?>">
+                            <div class="cic-hero-point-preview">
+                                <img class="cic-img-preview" width="640" src="<?php echo esc_url($url); ?>" alt=""<?php echo $url ? '' : ' style="display: none"'; ?>>
+                                <span class="cic-hero-point-markers" aria-hidden="true"></span>
+                            </div>
+                            <button type="button" class="button cic-media-upload-btn"><?php esc_html_e('Choose or upload image', 'cic-theme'); ?></button>
+                            <button type="button" class="button cic-media-remove-btn"<?php echo $url ? '' : ' style="display: none"'; ?>><?php esc_html_e('Remove image', 'cic-theme'); ?></button>
+                            <p>
+                                <input type="hidden" name="cic_hero_settings[<?php echo esc_attr($mode); ?>_stars]" value="0">
+                                <label><input type="checkbox" name="cic_hero_settings[<?php echo esc_attr($mode); ?>_stars]" value="1" <?php checked($effects['stars']); ?>> <?php esc_html_e('Show stars', 'cic-theme'); ?></label>
+                            </p>
+                            <input type="hidden" data-hero-points name="cic_hero_settings[<?php echo esc_attr($mode); ?>_points]" value="<?php echo esc_attr(wp_json_encode($effects['points'])); ?>">
+                            <div data-hero-point-controls hidden>
+                                <p class="description"><?php esc_html_e('Click the image to add a wave point, or add one with the button. To move an existing point, choose Place on image or edit its coordinates. Up to 12 points per image.', 'cic-theme'); ?></p>
+                                <ol data-hero-point-rows></ol>
+                                <button type="button" class="button" data-hero-add-point><?php esc_html_e('Add wave point', 'cic-theme'); ?></button>
+                                <template>
+                                    <li>
+                                        <label><?php esc_html_e('Left (%)', 'cic-theme'); ?> <input type="number" min="0" max="100" step="0.01" data-axis="0"></label>
+                                        <label><?php esc_html_e('Top (%)', 'cic-theme'); ?> <input type="number" min="0" max="100" step="0.01" data-axis="1"></label>
+                                        <button type="button" class="button" data-hero-place-point aria-pressed="false"><?php esc_html_e('Place on image', 'cic-theme'); ?></button>
+                                        <button type="button" class="button" data-hero-remove-point><?php esc_html_e('Remove point', 'cic-theme'); ?></button>
+                                    </li>
+                                </template>
+                            </div>
+                        </fieldset>
+                    <?php endforeach; ?>
                 </div>
             </div>
-
-
-            <!-- Action Buttons -->
-            <div class="cic-admin-card">
-                <div class="cic-card-header">
-                    <h3><span class="dashicons dashicons-button"></span> <?php esc_html_e(
-                        'Hero Call-to-Action Buttons',
-                        'cic-theme',
-                    ); ?></h3>
-                    <p><?php esc_html_e(
-                        'Manage buttons displayed on the hero banner. You can edit names, URLs, add more buttons, or remove them.',
-                        'cic-theme',
-                    ); ?></p>
-                </div>
-                <div class="cic-card-body">
-                    <div class="cic-repeater" id="hero-buttons-repeater">
-                        <table class="widefat cic-repeater-table">
-                            <thead>
-                                <tr>
-                                    <th style="width: 30px;"></th>
-                                    <th><?php esc_html_e('Button Text', 'cic-theme'); ?></th>
-                                    <th><?php esc_html_e('Destination URL', 'cic-theme'); ?></th>
-                                    <th style="width: 130px;"><?php esc_html_e(
-                                        'Style',
-                                        'cic-theme',
-                                    ); ?></th>
-                                    <th style="width: 100px;"><?php esc_html_e(
-                                        'New Tab?',
-                                        'cic-theme',
-                                    ); ?></th>
-                                    <th style="width: 60px;"></th>
-                                </tr>
-                            </thead>
-                            <tbody class="cic-repeater-items" data-name="cic_hero_settings[buttons]">
-                                <?php if (!empty($settings['buttons'])):
-                                    foreach ($settings['buttons'] as $index => $btn):
-
-                                        $btn_text = isset($btn['text']) ? $btn['text'] : '';
-                                        $btn_url = isset($btn['url']) ? $btn['url'] : '';
-                                        $btn_style = isset($btn['style'])
-                                            ? $btn['style']
-                                            : 'primary';
-                                        $new_tab = !empty($btn['new_tab']) ? 1 : 0;
-                                        ?>
-                                    <tr class="cic-repeater-row">
-                                        <td class="cic-row-handle"><span class="dashicons dashicons-menu"></span></td>
-                                        <td>
-                                            <input type="text" name="cic_hero_settings[buttons][<?php echo $index; ?>][text]" value="<?php echo esc_attr(
-    $btn_text,
-); ?>" class="regular-text" placeholder="e.g. Explore Programmes" required>
-                                        </td>
-                                        <td>
-                                            <input type="text" name="cic_hero_settings[buttons][<?php echo $index; ?>][url]" value="<?php echo esc_attr(
-    $btn_url,
-); ?>" class="regular-text" placeholder="https://... or #" required>
-                                        </td>
-                                        <td>
-                                            <select name="cic_hero_settings[buttons][<?php echo $index; ?>][style]">
-                                                <option value="primary" <?php selected(
-                                                    $btn_style,
-                                                    'primary',
-                                                ); ?>>Primary (Blue)</option>
-                                                <option value="secondary" <?php selected(
-                                                    $btn_style,
-                                                    'secondary',
-                                                ); ?>>Secondary (Glass)</option>
-                                                <option value="outline" <?php selected(
-                                                    $btn_style,
-                                                    'outline',
-                                                ); ?>>Outline</option>
-                                            </select>
-                                        </td>
-                                        <td style="text-align:center;">
-                                            <input type="checkbox" name="cic_hero_settings[buttons][<?php echo $index; ?>][new_tab]" value="1" <?php checked(
-    $new_tab,
-    1,
-); ?>>
-                                        </td>
-                                        <td>
-                                            <button type="button" class="button-link cic-row-delete-btn text-danger" title="Delete Button"><span class="dashicons dashicons-trash"></span></button>
-                                        </td>
-                                    </tr>
-                                <?php
-                                    endforeach;
-                                endif; ?>
-                            </tbody>
-                        </table>
-                        <div style="margin-top: 12px;">
-                            <button type="button" class="button button-secondary cic-repeater-add-btn-btn"><span class="dashicons dashicons-plus-alt2"></span> <?php esc_html_e(
-                                'Add Action Button',
-                                'cic-theme',
-                            ); ?></button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <?php submit_button(
-                __('Save Hero Changes', 'cic-theme'),
-                'primary button-hero-save',
-            ); ?>
+            <?php submit_button(__('Save Hero Changes', 'cic-theme')); ?>
         </form>
     </div>
     <?php

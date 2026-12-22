@@ -130,7 +130,13 @@ function cic_erp_extract_student_panel($xpath, $panel_id, $is_alumni)
         return ['records' => [], 'found' => false];
     }
 
-    $panel_text = cic_erp_text($panel);
+    // Exclude the modal title and footer when checking for an empty alumni list.
+    $modal_body = $is_alumni
+        ? $xpath
+            ->query('.//*[contains(concat(" ", normalize-space(@class), " "), " modal-body ")]', $panel)
+            ->item(0)
+        : null;
+    $panel_text = cic_erp_text($modal_body ?: $panel);
     $sections_found =
         trim($panel_text) === '' ||
         (bool) preg_match('/^No records? found[.!]?$/iu', trim($panel_text));
@@ -254,11 +260,17 @@ function cic_erp_extract_profile_details($xpath)
         ->item(0);
     if ($contact) {
         $phone = $xpath->query('.//a[starts-with(@href, "tel:")]', $contact)->item(0);
-        if ($phone) {
-            $value = sanitize_text_field(rawurldecode(substr($phone->getAttribute('href'), 4)));
-            if (preg_match('/^[+0-9(). -]{5,30}$/D', $value)) {
-                $details['phone'] = $value;
-            }
+        $phone_row = $xpath
+            ->query(
+                './/p[.//*[contains(concat(" ", normalize-space(@class), " "), " fa-phone-alt ")]]',
+                $contact,
+            )
+            ->item(0);
+        $value = $phone
+            ? sanitize_text_field(rawurldecode(substr($phone->getAttribute('href'), 4)))
+            : ($phone_row ? cic_erp_text($phone_row) : '');
+        if (preg_match('/^[+0-9(). -]{5,30}$/D', $value)) {
+            $details['phone'] = $value;
         }
         foreach ($xpath->query('.//a[@href]', $contact) as $link) {
             if (

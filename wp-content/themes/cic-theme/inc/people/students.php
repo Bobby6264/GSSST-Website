@@ -207,7 +207,7 @@ add_action('add_meta_boxes_cic_student', function ($post) {
                     : 0; ?>
             <p><label for="cic_student_supervisor">Faculty supervisor</label><br>
                 <select id="cic_student_supervisor" name="cic_student_supervisor">
-                    <option value="0">Department roster</option>
+                    <option value="0">Not known</option>
                     <?php foreach (
                         get_users(['role' => 'faculty', 'orderby' => 'display_name'])
                         as $faculty
@@ -293,7 +293,7 @@ add_filter(
                 (!$supervisor || !in_array('faculty', $supervisor->roles, true))
             ) {
                 wp_die(
-                    'Select a faculty supervisor or the department roster.',
+                    'Select a faculty supervisor or choose “Not known”.',
                     'Invalid supervisor',
                     ['response' => 422, 'back_link' => true],
                 );

@@ -158,43 +158,30 @@ function cic_sanitize_footer_settings($input)
 
 function cic_sanitize_hero_settings($input)
 {
-    $clean = [];
-    $clean['title'] = isset($input['title']) ? sanitize_text_field($input['title']) : '';
-    $clean['headings'] = isset($input['headings'])
-        ? sanitize_textarea_field($input['headings'])
-        : '';
-    $clean['subtitle'] = isset($input['subtitle'])
-        ? sanitize_textarea_field($input['subtitle'])
-        : '';
+    // Preserve the previous copy and links as historical settings.
+    $clean = (array) get_option('cic_hero_settings', []);
+    foreach (['dark', 'light'] as $mode) {
+        $key = $mode . '_image_id';
+        $id = absint($input[$key] ?? 0);
+        $clean[$key] = wp_attachment_is_image($id) ? $id : 0;
 
-    // Keep historical slides when saving the current hero settings.
-    $saved = get_option('cic_hero_settings', []);
-    if (isset($saved['slides'])) {
-        $clean['slides'] = $saved['slides'];
-    }
-
-    $clean['buttons'] = [];
-    if (!empty($input['buttons']) && is_array($input['buttons'])) {
-        foreach ($input['buttons'] as $btn) {
-            $text = isset($btn['text']) ? sanitize_text_field($btn['text']) : '';
-            $url = isset($btn['url']) ? esc_url_raw($btn['url']) : '#';
-            $style =
-                isset($btn['style']) &&
-                in_array($btn['style'], ['primary', 'secondary', 'outline'], true)
-                    ? $btn['style']
-                    : 'primary';
-            $new_tab = !empty($btn['new_tab']) ? 1 : 0;
-            if ($text !== '') {
-                $clean['buttons'][] = [
-                    'text' => $text,
-                    'url' => $url,
-                    'style' => $style,
-                    'new_tab' => $new_tab,
-                ];
+        $encoded = $input[$mode . '_points'] ?? '';
+        $points = is_string($encoded) ? json_decode($encoded, true, 4) : $encoded;
+        if (is_array($points)) {
+            $clean[$mode . '_points'] = [];
+            foreach (array_slice($points, 0, 12) as $point) {
+                if (is_array($point) && is_numeric($point[0] ?? null) && is_numeric($point[1] ?? null)) {
+                    $clean[$mode . '_points'][] = [
+                        round(max(0, min(100, (float) $point[0])), 2),
+                        round(max(0, min(100, (float) $point[1])), 2),
+                    ];
+                }
             }
         }
+        if (isset($input[$mode . '_stars'])) {
+            $clean[$mode . '_stars'] = $input[$mode . '_stars'] === '1' || $input[$mode . '_stars'] === true;
+        }
     }
-
     return $clean;
 }
 
@@ -379,10 +366,15 @@ function cic_sanitize_gallery_settings($input)
                 : '';
             $alt = isset($img['alt']) ? sanitize_text_field($img['alt']) : $name;
             $caption = isset($img['caption']) ? sanitize_text_field($img['caption']) : '';
+            $cover_url =
+                $type === 'video' && is_string($img['cover_url'] ?? null)
+                    ? esc_url_raw($img['cover_url'], ['http', 'https'])
+                    : '';
             if (!empty($url)) {
                 $clean['images'][] = [
                     'image_url' => $url,
                     'type' => $type,
+                    'cover_url' => $cover_url,
                     'name' => $name,
                     'description' => $description,
                     'show_on_landing' => isset($img['show_on_landing'])
@@ -390,10 +382,9 @@ function cic_sanitize_gallery_settings($input)
                         : 1,
                     'alt' => $alt,
                     'caption' => $caption,
-                    'frame' =>
-                        $type === 'image'
-                            ? cic_saved_or_submitted_image_frame($img['frame'] ?? null)
-                            : [],
+                    'frame' => $type === 'image' || $cover_url
+                        ? cic_saved_or_submitted_image_frame($img['frame'] ?? null)
+                        : [],
                 ];
             }
         }

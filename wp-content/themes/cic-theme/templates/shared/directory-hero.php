@@ -1,5 +1,5 @@
 <?php
-/** Shared directory hero. Description is the existing, rendered WordPress content. */
+/** Shared title-only directory hero. */
 if (!defined('ABSPATH')) {
     exit();
 } ?>
@@ -8,8 +8,6 @@ if (!defined('ABSPATH')) {
     <div class="container faculty-poster-container">
         <div class="faculty-poster-header-content">
             <h1 class="faculty-poster-title"><?php echo esc_html($args['title'] ?? ''); ?></h1>
-            <div class="faculty-poster-subtitle"><?php echo $args['description_html'] ??
-                ''; ?></div>
         </div>
     </div>
 </section>

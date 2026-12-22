@@ -10,7 +10,7 @@ get_header(); ?>
     <div class="container programme-content entry-content">
         <div class="academic-resource-search" hidden>
             <label for="academic-resource-query">Search this page</label>
-            <input type="search" id="academic-resource-query" placeholder="Search by course, semester, instructor or venue…">
+            <input type="search" id="academic-resource-query" placeholder="Search">
             <p class="academic-resource-results" aria-live="polite"></p>
         </div>
         <?php the_content(); ?>

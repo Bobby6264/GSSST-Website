@@ -112,8 +112,9 @@ add_action('admin_enqueue_scripts', function ($hook) {
     $is_record =
         in_array($hook, ['post.php', 'post-new.php'], true) &&
         $screen &&
-        in_array($screen->post_type, cic_theme_photo_types(), true) &&
-        post_type_supports($screen->post_type, 'thumbnail');
+        ($screen->post_type === 'cic_lab' ||
+            (in_array($screen->post_type, cic_theme_photo_types(), true) &&
+                post_type_supports($screen->post_type, 'thumbnail')));
     $is_editor =
         in_array($hook, ['post.php', 'post-new.php'], true) &&
         $screen &&

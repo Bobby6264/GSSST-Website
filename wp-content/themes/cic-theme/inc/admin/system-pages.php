@@ -70,7 +70,7 @@ function cic_profile_toolbar_nickname($toolbar)
         return;
     }
 
-    $nickname = (string) $user->nickname;
+    $nickname = in_array('faculty', $user->roles, true) ? '' : (string) $user->nickname;
     $label =
         $nickname !== '' && $nickname !== $user->user_login && $nickname !== $user->display_name
             ? "<span class='username'>" . esc_html($nickname) . '</span>'
@@ -87,6 +87,31 @@ function cic_profile_toolbar_nickname($toolbar)
     $toolbar->add_node((array) $node);
 }
 add_action('admin_bar_menu', 'cic_profile_toolbar_nickname', 8);
+
+add_filter('manage_users_columns', function ($columns) {
+    $labels = [];
+    foreach ($columns as $key => $label) {
+        if ($key === 'name') {
+            $labels['cic_public_display_name'] = 'Public display name';
+        } else {
+            $labels[$key] = $key === 'username' ? 'Login username' : $label;
+        }
+    }
+    return $labels;
+});
+
+add_filter(
+    'manage_users_custom_column',
+    function ($output, $column, $user_id) {
+        if ($column !== 'cic_public_display_name') {
+            return $output;
+        }
+        $user = get_userdata($user_id);
+        return $user ? esc_html($user->display_name) : '';
+    },
+    10,
+    3,
+);
 
 /** Trim WordPress-only preferences that are not useful to site users. */
 function cic_trim_profile_screen()

@@ -52,6 +52,10 @@ function cic_save_faculty_user_fields($user_id)
             sanitize_text_field(wp_unslash($_POST['department'])),
         );
     }
+    if (is_string($_POST['cic_middle_name'] ?? null)) {
+        $middle_name = sanitize_text_field(wp_unslash($_POST['cic_middle_name']));
+        update_user_meta($user_id, 'cic_middle_name', wp_slash($middle_name));
+    }
     if (is_string($_POST['phone'] ?? null)) {
         update_user_meta($user_id, 'phone', sanitize_text_field(wp_unslash($_POST['phone'])));
     }
@@ -65,26 +69,7 @@ function cic_save_faculty_user_fields($user_id)
     if ($area_ids) {
         update_user_meta($user_id, 'cic_research_area_ids', $area_ids);
     }
-    if (is_string($_POST['faculty_research_statement'] ?? null)) {
-        $statement = sanitize_textarea_field(wp_unslash($_POST['faculty_research_statement']));
-        if (
-            $statement !==
-                sanitize_textarea_field(get_user_meta($user_id, 'erp_research_statement', true)) ||
-            metadata_exists('user', $user_id, 'faculty_research_statement')
-        ) {
-            update_user_meta($user_id, 'faculty_research_statement', wp_slash($statement));
-        }
-    }
-    $import = cic_faculty_erp_editor_input(wp_unslash($_POST['cic_erp_edits'] ?? ''));
-    if ($import) {
-        foreach (cic_faculty_erp_list_fields() as $key => $label) {
-            $items = array_values(
-                array_filter(array_map('trim', explode("\n", $import[$key])), 'strlen'),
-            );
-            update_user_meta($user_id, 'erp_' . $key, wp_slash($items));
-        }
-        update_user_meta($user_id, 'faculty_students', wp_slash($import['students']));
-    }
+    cic_save_faculty_import_fields($user_id, $_POST);
     if (is_string($_POST['education'] ?? null)) {
         update_user_meta(
             $user_id,
@@ -158,13 +143,6 @@ function cic_save_faculty_user_fields($user_id)
         $posted_links = wp_unslash($_POST['cic_social_links'] ?? []);
         update_user_meta($user_id, 'faculty_social_links', cic_clean_social_links($posted_links));
     }
-    if (is_string($_POST['iitkgp_profile_url'] ?? null)) {
-        update_user_meta(
-            $user_id,
-            'iitkgp_profile_url',
-            esc_url_raw(wp_unslash($_POST['iitkgp_profile_url'])),
-        );
-    }
 }
 add_action('profile_update', 'cic_save_faculty_user_fields');
 
@@ -184,28 +162,11 @@ add_action(
         ) {
             return;
         }
+        // WordPress expects internal nickname metadata on profile updates.
+        $user->nickname = $target->nickname ?: $target->user_login;
+        $errors->remove('nickname');
         $missing = [];
-        $revision = $_POST['cic_erp_revision'] ?? null;
-        if (
-            $revision !== null &&
-            (!is_string($revision) ||
-                !hash_equals(
-                    cic_faculty_erp_revision($id, cic_faculty_erp_editor_data($id)),
-                    $revision,
-                ))
-        ) {
-            $errors->add(
-                'cic_erp_stale',
-                'The imported research changed since this page was opened. Reload the profile before saving.',
-            );
-        }
-        $edits = $_POST['cic_erp_edits'] ?? '';
-        if ($edits !== '' && !cic_faculty_erp_editor_input(wp_unslash($edits))) {
-            $errors->add(
-                'cic_erp_invalid',
-                'Each imported student needs a name. Check the imported records before saving.',
-            );
-        }
+        cic_validate_faculty_import_fields($errors, $id, $_POST);
         if (($_POST['cic_profile_courses_present'] ?? '') === '1') {
             foreach (
                 cic_faculty_profile_courses(wp_unslash($_POST['cic_profile_courses'] ?? []))
@@ -229,6 +190,7 @@ add_action(
         $fields = [
             'first_name' => 'First name',
             'last_name' => 'Last name',
+            'display_name' => 'Public display name',
             'description' => 'Biographical info',
             'department' => 'Department',
             'office' => 'Office / cabin location',
@@ -237,6 +199,9 @@ add_action(
             'iitkgp_profile_url' => 'IIT Kharagpur profile URL',
             'faculty_research_statement' => 'Research statement',
         ];
+        if (cic_is_faculty_manager(wp_get_current_user())) {
+            unset($fields['iitkgp_profile_url'], $fields['faculty_research_statement']);
+        }
         $legacy_profile_fields = ['description', 'office', 'education', 'website_url'];
         $admin_editing_faculty =
             current_user_can('manage_options') && get_current_user_id() !== $id;

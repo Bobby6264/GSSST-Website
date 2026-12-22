@@ -49,7 +49,16 @@ function cic_directory_types()
             'label' => 'Laboratories & Facilities',
             'slug' => 'laboratories',
             'fields' => [
-                'url' => ['Link to page', 'url'],
+                'icon' => ['Choose lab icon', 'lab_image'],
+                'photos' => ['Choose gallery photos', 'lab_gallery'],
+                'room' => ['Room number', 'text'],
+                'opens' => ['Opening time', 'time'],
+                'closes' => ['Closing time', 'time'],
+                'description' => ['Description', 'textarea'],
+                'supervisors' => ['Supervisors', 'faculty'],
+                'student_ids' => ['Research students', 'lab_students'],
+                'facilities' => ['Facilities and equipment', 'textarea'],
+                'access' => ['Access and booking details', 'textarea'],
             ],
         ],
         'cic_research_area' => [
@@ -132,12 +141,6 @@ add_action('init', function () {
             $labels['singular_name'] = 'Laboratory';
             $labels['add_new_item'] = 'Add Laboratory';
             $labels['edit_item'] = 'Edit Laboratory';
-            $labels += [
-                'featured_image' => 'Image',
-                'set_featured_image' => 'Choose image',
-                'remove_featured_image' => 'Remove image',
-                'use_featured_image' => 'Use as image',
-            ];
         }
         if ($type === 'cic_staff') {
             $labels = [
@@ -160,7 +163,7 @@ add_action('init', function () {
             'labels' => $labels,
             'public' => $is_lab,
             'show_ui' => true,
-            'show_in_rest' => true,
+            'show_in_rest' => !$is_lab,
             'publicly_queryable' => $is_lab,
             'rewrite' => $is_lab ? ['slug' => 'laboratories', 'with_front' => false] : false,
             'query_var' => $is_lab,
@@ -168,7 +171,7 @@ add_action('init', function () {
             'map_meta_cap' => false,
             'show_in_menu' => $type !== 'cic_staff',
             'supports' => $form_only
-                ? (in_array($type, ['cic_alumni', 'cic_staff', 'cic_lab'], true)
+                ? (in_array($type, ['cic_alumni', 'cic_staff'], true)
                     ? ['title', 'thumbnail']
                     : ['title'])
                 : ['title', 'editor', 'thumbnail', 'excerpt', 'revisions'],
@@ -192,24 +195,13 @@ function cic_directory_record_form($post)
 {
     $config = cic_directory_types()[$post->post_type];
     $data = (array) get_post_meta($post->ID, 'cic_directory_record', true);
-    wp_nonce_field('cic_directory_record', 'cic_directory_nonce');
     if ($post->post_type === 'cic_lab') {
-        $url = cic_laboratory_destination($post);
-        if ($url === get_permalink($post)) {
-            $url = '';
+        $retry = cic_laboratory_retry($post->ID);
+        if ($retry) {
+            $data = array_replace($data, $retry['fields']);
         }
-        $legacy_detail = trim($post->post_content) !== '';
-        cic_render_link_record_field(
-            'cic_directory_url',
-            'cic_directory_record[url]',
-            $url,
-            !$legacy_detail,
-        );
-        if ($legacy_detail) {
-            echo '<p class="description">Leave the link blank to keep the existing lab overview.</p>';
-        }
-        return;
     }
+    wp_nonce_field('cic_directory_record', 'cic_directory_nonce');
     if ($post->post_type === 'cic_research_area' && !array_key_exists('description', $data)) {
         $data['description'] = cic_research_area_legacy_description($post);
     }
@@ -235,17 +227,41 @@ function cic_directory_record_form($post)
     foreach ($config['fields'] as $key => $field) {
         $required =
             $key !== 'phone' &&
-            in_array($post->post_type, ['cic_alumni', 'cic_research_area', 'cic_staff'], true)
+            in_array($post->post_type, ['cic_alumni', 'cic_research_area', 'cic_staff', 'cic_lab'], true)
                 ? ' required'
                 : '';
         $id = 'cic_directory_' . $key;
         $name = 'cic_directory_record[' . $key . ']';
-        echo '<p><label for="' .
+        $media = in_array($field[1], ['lab_image', 'lab_gallery'], true);
+        echo ($media ? '<div>' : '<p>') . '<label for="' .
             esc_attr($id) .
             '"><strong>' .
             esc_html($field[0]) .
             '</strong></label><br>';
-        if ($field[1] === 'select') {
+        if (in_array($field[1], ['lab_image', 'lab_gallery'], true)) {
+            $images = array_filter(array_map('absint', (array) ($data[$key] ?? [])));
+            printf('<input type="hidden" id="%s" name="%s" value="%s" data-multiple="%s">',
+                esc_attr($id), esc_attr($name), esc_attr(implode(',', $images)),
+                $field[1] === 'lab_gallery' ? 'true' : 'false');
+            printf('<button type="button" class="button" data-lab-media="%s">%s</button>',
+                esc_attr($id), esc_html($field[0]));
+            $context = $field[1] === 'lab_gallery' ? 'landscape' : 'logo';
+            printf('<div id="%s_preview">', esc_attr($id));
+            foreach ($images as $image) {
+                printf('<div data-lab-image="%d">', $image);
+                cic_image_frame_controls(
+                    "cic_lab_frames[$key][$image]",
+                    wp_get_attachment_image_url($image, 'large'),
+                    $data['frames'][$key][$image] ?? [],
+                    $context,
+                    50,
+                );
+                echo '</div>';
+            }
+            echo '</div><template>';
+            cic_image_frame_controls("cic_lab_frames[$key][IMAGE_ID]", '', [], $context, 50);
+            echo '</template>';
+        } elseif ($field[1] === 'select') {
             echo '<select id="' .
                 esc_attr($id) .
                 '" name="' .
@@ -270,6 +286,15 @@ function cic_directory_record_form($post)
                     '</option>';
             }
             echo '</select>';
+        } elseif ($field[1] === 'lab_students') {
+            printf('<select multiple size="7" class="widefat" id="%s" name="%s[]" required>',
+                esc_attr($id), esc_attr($name));
+            foreach (cic_laboratory_students() as $student_id => $student) {
+                printf('<option value="%d"%s>%s</option>', $student_id,
+                    selected(in_array($student_id, array_map('absint', (array) ($data[$key] ?? [])), true), true, false),
+                    esc_html($student['name'] . ($student['degree'] ? ' — ' . $student['degree'] : '')));
+            }
+            echo '</select><span class="description">Hold Ctrl or Command to select multiple students.</span>';
         } elseif ($field[1] === 'faculty') {
             echo '<select multiple size="6" class="widefat" id="' .
                 esc_attr($id) .
@@ -329,7 +354,7 @@ function cic_directory_record_form($post)
                 $required .
                 '>';
         }
-        echo '</p>';
+        echo $media ? '</div>' : '</p>';
     }
 }
 
@@ -357,7 +382,16 @@ function cic_directory_form_values($type)
     $clean = [];
     foreach ($types[$type]['fields'] as $key => $field) {
         $value = $input[$key] ?? '';
-        if ($field[1] === 'faculty') {
+        if (in_array($field[1], ['lab_image', 'lab_gallery'], true)) {
+            $images = is_string($value) ? array_map('absint', explode(',', $value)) : [];
+            $images = array_values(array_filter(array_unique($images), 'wp_attachment_is_image'));
+            $clean[$key] = $field[1] === 'lab_image' ? ($images[0] ?? 0) : $images;
+        } elseif ($field[1] === 'lab_students') {
+            $clean[$key] = array_values(array_intersect(
+                array_unique(array_map('absint', (array) $value)),
+                array_keys(cic_laboratory_students()),
+            ));
+        } elseif ($field[1] === 'faculty') {
             $clean[$key] = array_values(
                 array_filter(array_unique(array_map('absint', (array) $value)), function (
                     $user_id,
@@ -383,6 +417,20 @@ function cic_directory_form_values($type)
             }
         }
     }
+    if ($type === 'cic_lab') {
+        $input_frames = isset($_POST['cic_lab_frames']) && is_array($_POST['cic_lab_frames'])
+            ? wp_unslash($_POST['cic_lab_frames'])
+            : [];
+        $clean['frames'] = [];
+        foreach (['icon', 'photos'] as $placement) {
+            foreach (array_filter((array) $clean[$placement]) as $image) {
+                $frame = cic_submitted_image_frame($input_frames[$placement][$image] ?? []);
+                if ($frame) {
+                    $clean['frames'][$placement][$image] = $frame;
+                }
+            }
+        }
+    }
     return $clean;
 }
 
@@ -391,6 +439,16 @@ add_filter(
     function ($data, $postarr) {
         $type = $data['post_type'];
         $id = (int) ($postarr['ID'] ?? 0);
+        if ($type === 'cic_lab' && $data['post_status'] === 'publish' && !cic_directory_is_form_save($id) &&
+            get_post_status($id) !== 'publish'
+        ) {
+            if (is_admin() && current_user_can('manage_options')) {
+                wp_die('Open the laboratory editor and complete the required details before publishing.', 'Laboratory details required', [
+                    'response' => 422, 'back_link' => true,
+                ]);
+            }
+            $data['post_status'] = 'draft';
+        }
         if (!isset(cic_directory_types()[$type]) || !cic_directory_is_form_save($id)) {
             return $data;
         }
@@ -413,26 +471,33 @@ add_filter(
                 );
             }
         } elseif ($type === 'cic_lab') {
-            $legacy = get_post($id);
-            $image_id = cic_submitted_post_image($id);
-            if ($image_id === null) {
-                $image_id =
-                    isset($_POST['_thumbnail_id']) && is_scalar($_POST['_thumbnail_id'])
-                        ? max(0, (int) $_POST['_thumbnail_id'])
-                        : get_post_thumbnail_id($id);
+            $errors = [];
+            if ($title === '') {
+                $errors[] = 'Enter the laboratory name.';
             }
-            $submitted_url = $_POST['cic_directory_record']['url'] ?? '';
+            foreach (cic_directory_types()['cic_lab']['fields'] as $key => [$label]) {
+                if ($fields[$key] === '' || $fields[$key] === [] || $fields[$key] === 0) {
+                    $errors[] = 'Required: ' . $label;
+                }
+            }
+            if ($fields['photos'] && count($fields['photos']) < 2) {
+                $errors[] = 'Choose at least two distinct gallery photos.';
+            }
             if (
-                !$title ||
-                ((!$fields['url'] || !wp_attachment_is_image($image_id)) &&
-                    trim($legacy->post_content) === '') ||
-                ($submitted_url !== '' && !$fields['url'])
+                !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $fields['opens']) ||
+                !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $fields['closes']) ||
+                $fields['opens'] === $fields['closes']
             ) {
-                wp_die(
-                    'Enter a heading, choose an image and enter a valid HTTP or HTTPS page link.',
-                    'Laboratory details required',
-                    ['response' => 422, 'back_link' => true],
-                );
+                $errors[] = 'Enter valid, different opening and closing times.';
+            }
+            if ($errors) {
+                $token = wp_generate_uuid4();
+                set_transient(cic_laboratory_retry_key($id, $token), compact('title', 'fields', 'errors'), 30 * MINUTE_IN_SECONDS);
+                wp_safe_redirect(add_query_arg(
+                    ['post' => $id, 'action' => 'edit', 'cic_lab_retry' => $token],
+                    admin_url('post.php'),
+                ), 303);
+                exit;
             }
         } elseif ($type === 'cic_staff') {
             if (
@@ -477,12 +542,6 @@ add_action(
             $fields['description'] === cic_research_area_legacy_description($post)
         ) {
             unset($fields['description']);
-        }
-        if ($type === 'cic_lab') {
-            $page = absint(get_post_meta($id, '_cic_laboratory_page', true));
-            if ($page && $fields['url'] === get_permalink($page)) {
-                $fields['url'] = '';
-            }
         }
         update_post_meta($id, 'cic_directory_record', wp_slash(array_replace($saved, $fields)));
         if ($type === 'cic_alumni') {
@@ -610,12 +669,8 @@ add_action('wp_loaded', function () {
 function cic_laboratory_destination($post)
 {
     $post = get_post($post);
-    $data = (array) get_post_meta($post->ID, 'cic_directory_record', true);
     $page = absint(get_post_meta($post->ID, '_cic_laboratory_page', true));
-    return cic_link_record_url($data['url'] ?? '') ?:
-        ($page && get_post_status($page) === 'publish'
-            ? get_permalink($page)
-            : get_permalink($post));
+    return $page && get_post_status($page) === 'publish' ? get_permalink($page) : get_permalink($post);
 }
 
 add_action('template_redirect', function () {
@@ -745,4 +800,70 @@ add_filter('template_include', function ($template) {
         return get_theme_file_path('templates/laboratories/overview.php');
     }
     return $template;
+});
+
+add_action('admin_enqueue_scripts', function ($hook) {
+    if (in_array($hook, ['post.php', 'post-new.php'], true) && get_current_screen()?->post_type === 'cic_lab' &&
+        current_user_can('manage_options')) {
+        wp_enqueue_media();
+        cic_enqueue_script('cic-laboratory-media', '/assets/admin/settings/laboratory-media.js');
+    }
+});
+
+function cic_laboratory_icon_markup($post_id)
+{
+    $data = (array) get_post_meta($post_id, 'cic_directory_record', true);
+    $image = wp_get_attachment_image(absint($data['icon'] ?? 0), 'medium', false, [
+        'alt' => '', 'class' => 'laboratory-selected-icon',
+        'style' => cic_image_frame_style($data['frames']['icon'][absint($data['icon'] ?? 0)] ?? [], 'contain'),
+    ]);
+    return $image ?: '<i class="fas ' . esc_attr(cic_laboratory_icon(get_post_field('post_name', $post_id))) .
+        '" aria-hidden="true"></i>';
+}
+
+add_filter('map_meta_cap', function ($caps, $cap, $user_id, $args) {
+    if (in_array($cap, ['edit_post', 'edit_page', 'delete_post', 'delete_page'], true) &&
+        get_post_meta(absint($args[0] ?? 0), '_cic_laboratory_source', true)
+    ) {
+        $caps[] = 'manage_options';
+    }
+    return $caps;
+}, 10, 4);
+
+function cic_laboratory_students()
+{
+    $students = [];
+    foreach (cic_student_directory_records() as $student) {
+        if (!empty($student['post_id']) && empty($student['is_alumni']) &&
+            get_post_type($student['post_id']) === 'cic_student') {
+            $students[$student['post_id']] = $student;
+        }
+    }
+    return $students;
+}
+
+function cic_laboratory_retry_key($id, $token)
+{
+    return 'cic_lab_retry_' . get_current_user_id() . '_' . $id . '_' . $token;
+}
+
+function cic_laboratory_retry($id)
+{
+    $token = $_GET['cic_lab_retry'] ?? '';
+    if (!is_string($token) || !wp_is_uuid($token, 4) || !current_user_can('edit_post', $id)) {
+        return null;
+    }
+    return get_transient(cic_laboratory_retry_key($id, $token)) ?: null;
+}
+
+add_action('edit_form_top', function ($post) {
+    if ($post->post_type !== 'cic_lab' || !($retry = cic_laboratory_retry($post->ID))) {
+        return;
+    }
+    $post->post_title = $retry['title'];
+    echo '<div class="notice notice-error inline" role="alert"><p><strong>Laboratory changes could not be saved.</strong></p><ul>';
+    foreach ($retry['errors'] as $error) {
+        echo '<li>' . esc_html($error) . '</li>';
+    }
+    echo '</ul></div>';
 });

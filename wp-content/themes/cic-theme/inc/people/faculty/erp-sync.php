@@ -4,6 +4,31 @@ if (!defined('ABSPATH')) {
     exit();
 }
 
+function cic_faculty_institute_source_url($url)
+{
+    $parts = wp_parse_url($url);
+    $host = isset($parts['host']) ? strtolower($parts['host']) : '';
+    $path = isset($parts['path']) ? $parts['path'] : '';
+    if (
+        !$url ||
+        !in_array($host, ['iitkgp.ac.in', 'www.iitkgp.ac.in'], true) ||
+        ($parts['scheme'] ?? '') !== 'https' ||
+        isset($parts['user']) ||
+        isset($parts['pass']) ||
+        (isset($parts['port']) && (int) $parts['port'] !== 443) ||
+        isset($parts['query']) ||
+        isset($parts['fragment']) ||
+        !preg_match(
+            '~^/department/[A-Za-z0-9_-]+/faculty/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/?$~',
+            $path,
+        )
+    ) {
+        return '';
+    }
+    // The institute serves faculty profiles with a TLS certificate for its www hostname.
+    return 'https://www.iitkgp.ac.in' . $path;
+}
+
 /** Import research data from a public IIT Kharagpur faculty profile. */
 function cic_preview_erp_profile()
 {
@@ -28,23 +53,8 @@ function cic_preview_erp_profile()
         wp_send_json_error(['message' => 'You cannot update this faculty profile.'], 403);
     }
     $url = is_string($_POST['url'] ?? null) ? esc_url_raw(wp_unslash($_POST['url'])) : '';
-    $parts = wp_parse_url($url);
-    $host = isset($parts['host']) ? strtolower($parts['host']) : '';
-    $path = isset($parts['path']) ? $parts['path'] : '';
-    if (
-        !$url ||
-        !in_array($host, ['iitkgp.ac.in', 'www.iitkgp.ac.in'], true) ||
-        ($parts['scheme'] ?? '') !== 'https' ||
-        isset($parts['user']) ||
-        isset($parts['pass']) ||
-        (isset($parts['port']) && (int) $parts['port'] !== 443) ||
-        isset($parts['query']) ||
-        isset($parts['fragment']) ||
-        !preg_match(
-            '~^/department/[A-Za-z0-9_-]+/faculty/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/?$~',
-            $path,
-        )
-    ) {
+    $url = cic_faculty_institute_source_url($url);
+    if (!$url) {
         wp_send_json_error(['message' => 'Enter an HTTPS IIT Kharagpur faculty profile URL.'], 400);
     }
     $request_args = [

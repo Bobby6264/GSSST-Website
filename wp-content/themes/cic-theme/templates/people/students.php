@@ -85,21 +85,15 @@ $degree_url =
 $status_url = $status === '' ? $search_url : add_query_arg('student_status', $status, $search_url);
 $filtered_url =
     $status === '' ? $degree_url : add_query_arg('student_status', $status, $degree_url);
-$intro = get_post_field('post_content', get_queried_object_id(), 'raw');
-$intro =
-    trim($intro) === ''
-        ? 'Research scholars at the G.S. Sanyal School of Telecommunication, IIT Kharagpur.'
-        : $intro;
 ?>
 <main id="main-content" class="department-content-page students-directory">
     <?php get_template_part('templates/shared/directory-hero', null, [
         'title' => get_the_title(),
-        'description_html' => apply_filters('the_content', $intro),
     ]); ?>
     <div class="container department-directory-body">
         <section aria-label="Student directory">
             <div class="directory-search-controls students-toolbar">
-                <div class="students-filter-groups">
+                <div class="students-filter-groups" data-live-filter-links>
                     <nav class="students-filters" aria-label="Filter by degree">
                         <?php foreach (['' => 'All degrees'] + $degrees as $key => $label):
 
@@ -141,7 +135,7 @@ $intro =
                         endforeach; ?>
                     </nav>
                 </div>
-                <form class="students-search-form" method="get" action="<?php echo esc_url(
+                <form class="students-search-form" data-live-search method="get" action="<?php echo esc_url(
                     $page_url,
                 ); ?>">
                     <?php if (!get_option('permalink_structure')): ?>
@@ -162,13 +156,14 @@ $intro =
                     <label class="directory-search">
                         <i class="fas fa-search" aria-hidden="true"></i>
                         <span class="screen-reader-text">Search students</span>
-                        <input type="search" name="student_search" placeholder="Search students" value="<?php echo esc_attr(
+                        <input type="search" name="student_search" placeholder="Search" value="<?php echo esc_attr(
                             $search,
                         ); ?>">
                     </label>
-                    <button type="submit">Search</button>
+                    <button type="submit" data-live-submit>Search</button>
                 </form>
             </div>
+        <div data-live-results aria-live="polite">
             <?php if (!$students): ?>
                 <p class="department-empty"><?php echo !$records
                     ? 'No students have been published yet.'
@@ -255,6 +250,7 @@ $intro =
                     </nav>
                 <?php endif; ?>
             <?php endif; ?>
+        </div>
         </section>
     </div>
 </main>

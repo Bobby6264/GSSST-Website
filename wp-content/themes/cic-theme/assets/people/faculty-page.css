@@ -291,16 +291,16 @@
 }
 .faculty-directory-container .faculty-controls-row {
   align-items: center;
-  flex-wrap: nowrap;
-  gap: 18px;
+  flex-flow: row wrap;
+  gap: 12px 18px;
   margin-bottom: 24px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--directory-line);
-  overflow-x: auto;
 }
 .faculty-directory-container .faculty-search-col {
-  width: 338px;
-  flex: 0 0 338px;
+  width: min(100%, 338px);
+  flex: 0 1 338px;
+  min-width: 0;
   margin-left: auto;
 }
 .faculty-directory-container .faculty-search-box {
@@ -309,10 +309,6 @@
   border-color: var(--directory-line);
   background: var(--directory-surface);
   box-shadow: 0 4px 15px rgba(25, 50, 60, 0.03);
-}
-.faculty-directory-container .faculty-search-box:focus-within {
-  border-color: #7a9fa3;
-  box-shadow: 0 0 0 3px rgba(63, 113, 116, 0.12);
 }
 .faculty-directory-container .faculty-search-input {
   color: var(--directory-ink);
@@ -327,8 +323,9 @@
 }
 .faculty-directory-container .faculty-filter-tabs {
   gap: 6px;
-  flex: 0 0 auto;
-  flex-wrap: nowrap;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
   padding: 0;
   border: 0;
   margin: 0;
@@ -341,7 +338,7 @@
   border-color: var(--directory-line);
   color: var(--directory-muted);
   font-size: 14.3px;
-  background: var(--directory-surface);
+  background: var(--directory-button);
 }
 .faculty-directory-container .filter-tab .tab-count {
   font-size: 15.6px;
@@ -464,7 +461,7 @@
   border: 1px solid var(--directory-line);
   border-radius: 5px;
   color: var(--directory-ink);
-  background: var(--directory-surface);
+  background: var(--directory-button);
   text-decoration: none;
   text-transform: uppercase;
   font-size: 12px;

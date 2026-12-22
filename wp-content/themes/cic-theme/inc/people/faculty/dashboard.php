@@ -9,6 +9,11 @@ function cic_faculty_management_url()
     return admin_url('admin.php?page=cic-faculty-dashboard');
 }
 
+function cic_faculty_institute_sync_url()
+{
+    return admin_url('admin.php?page=cic-faculty-institute-sync');
+}
+
 function cic_is_faculty_manager($user)
 {
     return $user instanceof WP_User &&
@@ -48,21 +53,15 @@ add_action('admin_menu', function () {
         3,
     );
     $sync_screen = add_menu_page(
-        'Institute Sync',
-        'Institute Sync',
+        'Institute Content Sync',
+        'Institute Content Sync',
         'read',
         'cic-faculty-institute-sync',
-        '',
+        'cic_render_faculty_institute_sync',
         'dashicons-update',
         4,
     );
-    add_action('load-' . $sync_screen, function () {
-        if (!cic_is_faculty_manager(wp_get_current_user())) {
-            wp_die('This sync belongs to faculty accounts.', '', ['response' => 403]);
-        }
-        wp_safe_redirect(get_edit_profile_url(get_current_user_id()) . '#research');
-        exit();
-    });
+    add_action('load-' . $sync_screen, 'cic_load_faculty_institute_sync');
 });
 
 function cic_render_faculty_dashboard()
@@ -81,6 +80,10 @@ function cic_render_faculty_dashboard()
                 get_edit_profile_url($user->ID),
             ); ?>">Edit Profile</a>
             <a class="button" href="<?php echo esc_url($profile_url); ?>">View My Page</a>
+            <a class="button" href="<?php echo esc_url(cic_job_creation_url()); ?>">Create job posting</a>
+            <a class="button" href="<?php echo esc_url(
+                cic_faculty_institute_sync_url(),
+            ); ?>">Institute Content Sync</a>
             <a class="button" href="<?php echo esc_url(
                 get_edit_profile_url($user->ID) . '#password',
             ); ?>">Change Password</a>

@@ -186,3 +186,55 @@ jQuery(document).ready(function ($) {
       }).observe(document.querySelector(".site-desktop-wrapper"));
   }
 });
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("form[data-live-search]").forEach((form) => {
+    const main = form.closest("main");
+    const results = main.querySelector("[data-live-results]");
+    const submit = form.querySelector("[data-live-submit]");
+    const clear = form.querySelector("[data-live-clear]");
+    let timer;
+    let currentRequest;
+
+    async function refresh() {
+      const request = new AbortController();
+      currentRequest = request;
+      const url = new URL(form.action);
+      for (const [name, value] of new FormData(form)) {
+        if (value !== "") url.searchParams.set(name, value);
+      }
+      try {
+        const response = await fetch(url, { signal: request.signal });
+        if (!response.ok) throw new Error("Search unavailable");
+        const next = new DOMParser().parseFromString(await response.text(), "text/html");
+        const nextResults = next.querySelector("[data-live-results]");
+        if (!nextResults) throw new Error("Search results missing");
+        if (request.signal.aborted) return;
+        results.replaceChildren(...nextResults.childNodes);
+        const links = main.querySelector("[data-live-filter-links]");
+        const nextLinks = next.querySelector("[data-live-filter-links]");
+        if (links && nextLinks) links.replaceChildren(...nextLinks.childNodes);
+        if (clear) clear.hidden = next.querySelector("[data-live-clear]").hidden;
+        history.replaceState(history.state, "", url);
+        submit.hidden = true;
+      } catch (error) {
+        if (!request.signal.aborted) submit.hidden = false;
+      }
+    }
+
+    function queue(delay) {
+      clearTimeout(timer);
+      currentRequest?.abort();
+      timer = setTimeout(refresh, delay);
+    }
+
+    submit.hidden = true;
+    form.addEventListener("input", () => queue(260));
+    form.addEventListener("change", () => queue(0));
+    form.addEventListener("submit", (event) => {
+      if (!submit.hidden) return;
+      event.preventDefault();
+      queue(0);
+    });
+  });
+});

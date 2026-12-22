@@ -7,7 +7,6 @@ get_header(); ?>
         <canvas class="academics-hero-canvas" aria-hidden="true"></canvas>
         <div class="container">
             <h1><?php the_title(); ?></h1>
-            <div class="academic-introduction entry-content"><?php the_content(); ?></div>
         </div>
     </header>
     <div class="container programme-content entry-content">

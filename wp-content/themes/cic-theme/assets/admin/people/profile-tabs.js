@@ -2,6 +2,21 @@ jQuery(function ($) {
   var $form = $("#your-profile");
   if (!$form.length) return;
 
+  const isFacultyProfile = $form.find('[name="cic_faculty_nonce"]').length > 0;
+  const displayName = $form.find("select#display_name")[0];
+  if (isFacultyProfile) $form.find(".user-nickname-wrap").remove();
+  if (displayName && isFacultyProfile) {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.id = "cic-faculty-display-name";
+    input.name = displayName.name;
+    input.className = "regular-text";
+    input.defaultValue = displayName.value;
+    input.required = true;
+    $form.find('label[for="display_name"]').attr("for", input.id).text("Public display name");
+    displayName.replaceWith(input);
+  }
+
   var $header = $(
     '<div class="cic-admin-header-bar cic-profile-header"><div class="cic-admin-brand"><span class="dashicons dashicons-id"></span><div><h2>Profile Settings</h2><p class="cic-admin-tagline">Manage your account and directory information</p></div></div><nav class="cic-admin-tabs" aria-label="Profile sections"></nav></div>',
   );
@@ -48,6 +63,7 @@ jQuery(function ($) {
   [
     ".user-user-login-wrap",
     ".user-first-name-wrap",
+    "#cic-faculty-middle-name-row",
     ".user-last-name-wrap",
     ".user-nickname-wrap",
     ".user-display-name-wrap",
@@ -152,30 +168,6 @@ jQuery(function ($) {
     $(this).closest(".cic-profile-course-row").remove();
     $courseEditor.find(".cic-add-profile-course").trigger("focus");
   });
-
-  var editor = $form.find("#cic-erp-editor")[0];
-  if (editor) {
-    var edits = editor.querySelector('[name="cic_erp_edits"]');
-    function serializeResearch() {
-      var data = {};
-      editor.querySelectorAll("[data-cic-erp-list]").forEach(function (field) {
-        data[field.dataset.cicErpList] = field.value;
-      });
-      data.students = Array.from(editor.querySelectorAll("[data-cic-erp-student]"), function (row) {
-        var student = { is_alumni: row.dataset.cicErpStudent === "1" };
-        row.querySelectorAll("[data-cic-erp-student-field]").forEach(function (field) {
-          student[field.dataset.cicErpStudentField] = field.value;
-        });
-        return student;
-      });
-      return JSON.stringify(data);
-    }
-    var originalResearch = serializeResearch();
-    editor.addEventListener("input", function () {
-      var currentResearch = serializeResearch();
-      edits.value = currentResearch === originalResearch ? edits.defaultValue : currentResearch;
-    });
-  }
 
   var picker = $form.find(".cic-research-picker")[0];
   if (!picker) return;
