@@ -758,6 +758,7 @@ add_action('wp_enqueue_scripts', function () {
         is_page(['alumni', 'staff', 'laboratories', 'research', 'academics']) ||
         is_page_template([
             'page-department-directory.php',
+            'page-statistics.php',
             'page-programme.php',
             'page-academic-resource.php',
             'page-students.php',

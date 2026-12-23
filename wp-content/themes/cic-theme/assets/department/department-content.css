@@ -956,3 +956,55 @@
     flex-basis: 100%;
   }
 }
+
+.school-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0 24px;
+}
+.school-statistics .school-stat-grid a {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding: clamp(16px, 2vw, 28px);
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.school-stat-grid a:is(:hover, :focus-visible) {
+  border-color: #438dde;
+}
+.school-stat-grid strong {
+  font: 700 clamp(32px, 3vw, 48px)/1 var(--font-display);
+}
+.school-stat-bar {
+  display: grid;
+  grid-template-columns: 6em 1fr 3em;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+.school-stat-bar progress {
+  width: 100%;
+  min-width: 0;
+  accent-color: #2877c8;
+}
+.school-stat-bar:last-child progress {
+  accent-color: #168579;
+}
+@media (max-width: 900px) {
+  .school-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .school-stat-bar {
+    grid-template-columns: 6em minmax(0, 1fr) auto;
+    font-size: 14px;
+  }
+}

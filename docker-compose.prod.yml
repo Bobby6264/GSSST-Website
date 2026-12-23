@@ -1,0 +1,170 @@
+# Standalone stack. Do not merge with docker-compose.yml.
+# MySQL 8.0.46, Redis 8.10.1, WordPress 7.2 / PHP 8.3.38, WP-CLI 2.12.0
+name: gssst-prod
+services:
+  db:
+    image: mysql@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Set MYSQL_DATABASE in .env}
+      MYSQL_USER: ${MYSQL_USER:?Set MYSQL_USER in .env}
+      MYSQL_PASSWORD_FILE: /run/secrets/db_password
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+    volumes:
+    - db_data:/var/lib/mysql
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - MYSQL_PWD=$$(cat /run/secrets/db_password) mysql -h127.0.0.1 -u"$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1" >/dev/null
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    secrets:
+    - db_password
+    - db_root_password
+  redis:
+    image: redis@sha256:becdda6c7f4b3fb42e42fd7f120bbf5c54c4caaaf16f26da24e4563d2c1f0576
+    restart: unless-stopped
+    command:
+    - redis-server
+    - --maxmemory
+    - 128mb
+    - --maxmemory-policy
+    - allkeys-lru
+    - --save
+    - ''
+    healthcheck:
+      test:
+      - CMD
+      - redis-cli
+      - ping
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  wordpress:
+    image: wordpress@sha256:8d801e7fb2d029f6c8c98c64e342bd20aff3e35eb0f7a6bb9b7cb303d126bfa4
+    restart: unless-stopped
+    ports:
+    - ${APP_BIND:-127.0.0.1}:${APP_PORT:-8000}:80
+    environment:
+      SITE_URL: ${SITE_URL:?required}
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: ${MYSQL_USER:?Set MYSQL_USER in .env}
+      WORDPRESS_DB_NAME: ${MYSQL_DATABASE:?Set MYSQL_DATABASE in .env}
+      WORDPRESS_CONFIG_EXTRA: require '/etc/gssst/production.php';
+      TLS_PROXY: ${TLS_PROXY:?required}
+      WP_ENVIRONMENT_TYPE: production
+      WORDPRESS_DB_PASSWORD_FILE: /run/secrets/db_password
+      WORDPRESS_AUTH_KEY_FILE: /run/secrets/auth_key
+      WORDPRESS_SECURE_AUTH_KEY_FILE: /run/secrets/secure_auth_key
+      WORDPRESS_LOGGED_IN_KEY_FILE: /run/secrets/logged_in_key
+      WORDPRESS_NONCE_KEY_FILE: /run/secrets/nonce_key
+      WORDPRESS_AUTH_SALT_FILE: /run/secrets/auth_salt
+      WORDPRESS_SECURE_AUTH_SALT_FILE: /run/secrets/secure_auth_salt
+      WORDPRESS_LOGGED_IN_SALT_FILE: /run/secrets/logged_in_salt
+      WORDPRESS_NONCE_SALT_FILE: /run/secrets/nonce_salt
+    volumes:
+    - wp_html:/var/www/html
+    - ./wp-content/themes/cic-theme:/var/www/html/wp-content/themes/cic-theme:ro
+    - ./docker/apache/privacy-logging.conf:/etc/apache2/conf-enabled/zz-privacy-logging.conf:ro
+    - ./docker/php/privacy-errors.ini:/usr/local/etc/php/conf.d/zz-privacy-errors.ini:ro
+    - ./docker/wordpress/production.php:/etc/gssst/production.php:ro
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - 'test "$$(curl --silent --show-error --max-time 5 --output /dev/null --write-out ''%{http_code}'' --header "Host: $${SITE_URL#*://}" http://127.0.0.1/)" = 200'
+      interval: 30s
+      timeout: 12s
+      retries: 12
+      start_period: 60s
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    secrets:
+    - db_password
+    - auth_key
+    - secure_auth_key
+    - logged_in_key
+    - nonce_key
+    - auth_salt
+    - secure_auth_salt
+    - logged_in_salt
+    - nonce_salt
+  wp-cli:
+    image: wordpress@sha256:2b5e9d4d3e51909dca1aaa4732e9f5e5bf0377c2114dbd8ff39f060bff202586
+    user: '33:33'
+    working_dir: /var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      wordpress:
+        condition: service_started
+    volumes:
+    - wp_html:/var/www/html
+    - ./wp-content/themes/cic-theme:/var/www/html/wp-content/themes/cic-theme:ro
+    - ./scripts/operations/normalize-redis-config.php:/usr/local/bin/normalize-redis-config.php:ro
+    - ./docker/wordpress/setup.sh:/usr/local/bin/gssst-setup:ro
+    - ./docker/wordpress/production.php:/etc/gssst/production.php:ro
+    environment:
+      SITE_URL: ${SITE_URL:?required}
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: ${MYSQL_USER:?Set MYSQL_USER in .env}
+      WORDPRESS_DB_NAME: ${MYSQL_DATABASE:?Set MYSQL_DATABASE in .env}
+      WORDPRESS_CONFIG_EXTRA: require '/etc/gssst/production.php';
+      WP_ADMIN_USER: ${WP_ADMIN_USER:-}
+      WP_ADMIN_EMAIL: ${WP_ADMIN_EMAIL:-}
+      WP_CLI_CACHE_DIR: /tmp/wp-cli-cache
+      TLS_PROXY: ${TLS_PROXY:?required}
+      WP_ENVIRONMENT_TYPE: production
+      WORDPRESS_DB_PASSWORD_FILE: /run/secrets/db_password
+      WORDPRESS_AUTH_KEY_FILE: /run/secrets/auth_key
+      WORDPRESS_SECURE_AUTH_KEY_FILE: /run/secrets/secure_auth_key
+      WORDPRESS_LOGGED_IN_KEY_FILE: /run/secrets/logged_in_key
+      WORDPRESS_NONCE_KEY_FILE: /run/secrets/nonce_key
+      WORDPRESS_AUTH_SALT_FILE: /run/secrets/auth_salt
+      WORDPRESS_SECURE_AUTH_SALT_FILE: /run/secrets/secure_auth_salt
+      WORDPRESS_LOGGED_IN_SALT_FILE: /run/secrets/logged_in_salt
+      WORDPRESS_NONCE_SALT_FILE: /run/secrets/nonce_salt
+    command:
+    - sh
+    - /usr/local/bin/gssst-setup
+    secrets:
+    - db_password
+    - auth_key
+    - secure_auth_key
+    - logged_in_key
+    - nonce_key
+    - auth_salt
+    - secure_auth_salt
+    - logged_in_salt
+    - nonce_salt
+    profiles:
+    - tools
+volumes:
+  db_data: null
+  wp_html: null
+secrets:
+  db_password:
+    file: ${SECRET_DIR:?required}/db_password
+  db_root_password:
+    file: ${SECRET_DIR:?required}/db_root_password
+  auth_key:
+    file: ${SECRET_DIR:?required}/auth_key
+  secure_auth_key:
+    file: ${SECRET_DIR:?required}/secure_auth_key
+  logged_in_key:
+    file: ${SECRET_DIR:?required}/logged_in_key
+  nonce_key:
+    file: ${SECRET_DIR:?required}/nonce_key
+  auth_salt:
+    file: ${SECRET_DIR:?required}/auth_salt
+  secure_auth_salt:
+    file: ${SECRET_DIR:?required}/secure_auth_salt
+  logged_in_salt:
+    file: ${SECRET_DIR:?required}/logged_in_salt
+  nonce_salt:
+    file: ${SECRET_DIR:?required}/nonce_salt

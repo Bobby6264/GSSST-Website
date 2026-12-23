@@ -225,6 +225,10 @@ add_action('admin_enqueue_scripts', function () {
     ]);
 });
 add_action('wp_enqueue_scripts', function () {
+    if (is_page_template('page-statistics.php')) {
+        cic_enqueue_script('cic-academics-hero', '/assets/academics/academics-hero.js');
+        return;
+    }
     if (!is_page('academics') && !is_page_template('page-academics.php')) {
         return;
     }

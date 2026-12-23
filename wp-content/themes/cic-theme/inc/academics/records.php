@@ -448,7 +448,7 @@ function cic_imported_projects($faculty)
     return $projects;
 }
 
-function cic_academic_projects(array $faculty_members)
+function cic_academic_projects(array $faculty_members, $viewer_id = null)
 {
     $projects = [];
     $faculty_names = array_column($faculty_members, 'name', 'id');
@@ -458,7 +458,7 @@ function cic_academic_projects(array $faculty_members)
     }
     foreach ($posts as $post) {
         $data = (array) get_post_meta($post->ID, 'cic_record', true);
-        if (!cic_user_can_access_project($post->ID)) {
+        if (($viewer_id === 0 && $post->post_password !== "") || !cic_user_can_access_project($post->ID, $viewer_id)) {
             continue;
         }
         $key = cic_project_title_key($post->post_title);

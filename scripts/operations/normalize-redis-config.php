@@ -11,7 +11,7 @@ $updated = preg_replace(
     $original,
 );
 $updated = preg_replace(
-    "/^define\\(\\s*'WP_REDIS_PORT'\\s*,\\s*6379\\s*\\);[ \\t]*$/m",
+    "/^define\\(\\s*'WP_REDIS_PORT'\\s*,\\s*(?:6379|'6379')\\s*\\);[ \\t]*$/m",
     "if (!defined('WP_REDIS_PORT')) { define('WP_REDIS_PORT', 6379); }",
     $updated,
 );

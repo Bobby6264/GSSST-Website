@@ -15,6 +15,7 @@ function cic_page_templates()
             'templates/people/faculty/directory.php',
         ],
         'page-academic-resource.php' => ['Academic Resource', 'templates/academics/resource.php'],
+        'page-statistics.php' => ['Academic Statistics', 'templates/academics/statistics.php'],
         'page-academics.php' => ['Academics Overview', 'templates/academics/overview.php'],
         'page-department-directory.php' => [
             'Department Directory',

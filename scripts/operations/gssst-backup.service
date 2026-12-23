@@ -1,0 +1,12 @@
+[Unit]
+Description=GSSST WordPress backup
+Requires=docker.service
+After=docker.service
+RequiresMountsFor=/srv/gssst-backups
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/gssst
+Environment=GSSST_ENV=/srv/gssst/.env.production
+ExecStart=/srv/gssst/scripts/operations/backup.sh /srv/gssst-backups
+UMask=0077

@@ -80,6 +80,7 @@ function cic_render_faculty_dashboard()
                 get_edit_profile_url($user->ID),
             ); ?>">Edit Profile</a>
             <a class="button" href="<?php echo esc_url($profile_url); ?>">View My Page</a>
+            <a class="button" href="<?php echo esc_url(\GSSST\Review\url()); ?>">Academic Review</a>
             <a class="button" href="<?php echo esc_url(cic_job_creation_url()); ?>">Create job posting</a>
             <a class="button" href="<?php echo esc_url(
                 cic_faculty_institute_sync_url(),

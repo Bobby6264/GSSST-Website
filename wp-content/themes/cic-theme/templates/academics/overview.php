@@ -10,6 +10,13 @@ get_header(); ?>
         </div>
     </header>
     <div class="container programme-content entry-content">
+        <section class="academic-programme-card">
+            <h2>Academic statistics</h2>
+            <p>Explore the school's research projects, publications, laboratories and people.</p>
+            <div class="academic-card-actions">
+                <a class="academic-card-button" href="<?= esc_url(home_url('/academics/statistics/')) ?>">View statistics →</a>
+            </div>
+        </section>
         <?php $department_calendar = cic_academic_card_data(0); ?>
         <?php if ($department_calendar['external_url']): ?>
         <section class="academic-programme-card" aria-labelledby="department-calendar-title">
