@@ -14,7 +14,9 @@ Avoid sharing unredacted Compose configuration or container inspection output. B
 
 ## Production and recovery
 
-Start with the [campus server setup guide](docs/SERVER-SETUP.md) and [CIC handover guide](docs/CIC-HANDOVER.md).
+Start with the [campus server setup guide](docs/SERVER-SETUP.pdf) and [CIC handover guide](docs/CIC-HANDOVER.pdf).
+
+The first handover includes the encrypted database, uploads and plugins in `backups/initial-site.tar.gpg`. Install GnuPG 2.2 or newer. Get the unlock code directly from the release owner. Never commit the code or the decrypted files. After preparing the host below, run `scripts/operations/install-from-github.sh` once instead of the manual restore steps. It starts the production stack, imports only into an empty site and runs the migrations and checks. For later releases, keep the server database and uploads. Back up the server before pulling and follow the code-only steps in the setup PDF. Do not refresh the Git snapshot from production.
 
 Use the standalone `docker-compose.prod.yml`. Combining it with the development file would expose development settings. Run commands from a clean release checkout on a Linux host with Docker Compose v2, Bash, Python 3, OpenSSL, Git, gzip, tar, flock and GNU coreutils. Check for exported variables that might override the chosen environment file, especially `COMPOSE_PROJECT_NAME`, `SITE_URL` and `SECRET_DIR`. Give every rehearsal its own project name, port and secrets directory.
 

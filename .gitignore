@@ -17,7 +17,9 @@ auth.json
 /.codex/
 
 # Private database dumps and site backups
-/backups/
+/backups/*
+!/backups/initial-site.tar.gpg
+!/backups/SHA256SUMS
 *.sql
 *.sql.*
 *.sqlitedb
