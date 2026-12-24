@@ -34,6 +34,7 @@ require_once __DIR__ . '/inc/auth/account-verification.php';
 require_once __DIR__ . '/inc/media/image-framing.php';
 require_once __DIR__ . '/inc/people/faculty/bootstrap.php';
 require_once __DIR__ . '/inc/people/faculty/dashboard.php';
+require_once __DIR__ . '/inc/academics/activity.php';
 require_once __DIR__ . '/inc/people/faculty/erp-parser.php';
 
 require_once __DIR__ . '/inc/content/announcements.php';

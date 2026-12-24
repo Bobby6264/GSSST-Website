@@ -1,6 +1,81 @@
 # GSSST WordPress website
 
-Custom WordPress theme for the G.S. Sanyal School of Telecommunication. Run locally with `docker compose up -d`, then open http://localhost:8000. Theme files are mounted into the WordPress container.
+Custom WordPress theme for the G.S. Sanyal School of Telecommunication. Theme files are mounted into the WordPress container.
+
+## Local setup
+
+1. If you do not already have a private `.env`, run `cp -n .env.example .env` and `chmod 600 .env`. Keep it out of Git.
+2. Set all four MySQL values in `.env`. For an existing volume, use the original database name, user and passwords from the installation owner. Editing these values does not change MySQL accounts. For a new database, choose a non-root application user and separate, randomly generated passwords for that user and root.
+3. Only for a fresh WordPress installation, fill in `WP_ADMIN_USER`, `WP_ADMIN_EMAIL` and `WP_ADMIN_PASSWORD`. Use a unique password. Existing and restored databases retain their own WordPress accounts.
+4. Run `docker compose config -q`, then `docker compose up -d`. Check `docker compose logs wp-cli` for successful setup and open http://localhost:8000/login/ using the admin email.
+5. After first installation, clear the three admin values in `.env` and remove the stopped setup container with `docker compose rm -f wp-cli`. Future sign-in changes are made in WordPress.
+
+Avoid sharing unredacted Compose configuration or container inspection output. Before deployment, rotate any credentials previously committed to Git and provision separate production secrets.
+
+## Production and recovery
+
+Start with the [campus server setup guide](docs/SERVER-SETUP.pdf) and [CIC handover guide](docs/CIC-HANDOVER.pdf).
+
+The first handover includes the encrypted database, uploads and plugins in `backups/initial-site.tar.gpg`. Install GnuPG 2.2 or newer. Get the unlock code directly from the release owner. Never commit the code or the decrypted files. After preparing the host below, run `scripts/operations/install-from-github.sh` once instead of the manual restore steps. It starts the production stack, imports only into an empty site and runs the migrations and checks. For later releases, keep the server database and uploads. Back up the server before pulling and follow the code-only steps in the setup PDF. Do not refresh the Git snapshot from production.
+
+Use the standalone `docker-compose.prod.yml`. Combining it with the development file would expose development settings. Run commands from a clean release checkout on a Linux host with Docker Compose v2, Bash, Python 3, OpenSSL, Git, gzip, tar, flock and GNU coreutils. Check for exported variables that might override the chosen environment file, especially `COMPOSE_PROJECT_NAME`, `SITE_URL` and `SECRET_DIR`. Give every rehearsal its own project name, port and secrets directory.
+
+### Prepare the host
+
+1. Copy `.env.production.example` to `.env.production`, set mode 600 and edit it. Set the approved origin including scheme, without a path or trailing slash. Use `TLS_PROXY=1` with HTTPS. For an isolated HTTP test use `TLS_PROXY=0` and an HTTP origin with the published test port.
+2. Have the host operator create a private parent directory, then run `scripts/operations/init-secrets.sh /etc/gssst/secrets` once as the account operating Compose. The final directory must not exist yet. This creates unique database passwords and eight WordPress keys/salts. The host directory is mode 700. Individual read-only files are readable by the container processes. Keep a separate encrypted copy of the secrets and environment settings. Never regenerate them for a running database. New salts invalidate sessions and can make saved SMTP credentials unreadable. Reconfigure and test recovery email after transfer.
+3. Keep the proxy closed to visitors during installation, recovery and migration. Bind to loopback for a host proxy. If the proxy is remote, bind to a private address and firewall it to the gateway alone. The gateway terminates TLS, redirects HTTP to HTTPS, validates the hostname, preserves Host and overwrites forwarded headers. The application uses the configured origin and TLS mode unconditionally. Do not expose the backend to untrusted clients.
+
+In Bash, initialize the selected stack and wait for the WordPress files.
+
+```bash
+export GSSST_ENV="$PWD/.env.production"
+prod=(docker compose --env-file "$GSSST_ENV" -f docker-compose.prod.yml)
+"${prod[@]}" config -q
+"${prod[@]}" up -d db redis wordpress
+"${prod[@]}" exec -T wordpress sh -ec 'until test -s wp-config.php; do sleep 1; done'
+```
+
+**For a handover with existing content**, restore the approved snapshot below. Do not bootstrap a new admin first. **For a new empty site only**, set the two admin fields, then run the following in Bash. The password is read from standard input. A new site still needs approved pages and content, including a published Academics page using the Academics Overview template before migration 002.
+
+```bash
+read -rsp 'Initial admin password: ' initial_password
+printf '\n'
+printf '%s\n' "$initial_password" | "${prod[@]}" run --rm -T --no-deps wp-cli
+unset initial_password
+```
+
+### Snapshots and recovery
+
+Use `export GSSST_ENV=.env` for a development source, or the absolute production env file for a production source. Keep content writes paused during the final handover snapshot. MySQL uses a transactional dump, while media are copied separately. The script writes private timestamped directories, checks gzip/tar integrity and records checksums, the source origin, Git revision and image list. It includes the database, uploads and plugins. The release checkout supplies the theme. Secrets, wp-config.php, Redis cache and server configuration are excluded. Only trusted snapshots made by this script are supported. Old loose SQL/media pairs need a fresh export from the approved source.
+
+```bash
+scripts/operations/backup.sh /srv/gssst-backups
+```
+
+For recovery, start an **empty, isolated project** with new volumes as above and select its env file. Restore a specific timestamped directory. The script verifies checksums, checks WordPress versions, rejects populated targets, imports the database and files, runs the WordPress core DB upgrade, rewrites changed origins with WP-CLI and enables Redis. If a restore fails after import, investigate and retry in a new empty project. Keep the old stack intact for rollback.
+
+```bash
+export GSSST_ENV="$PWD/.env.production"
+scripts/operations/restore.sh /srv/gssst-backups/REPLACE_WITH_SNAPSHOT --empty-target
+scripts/operations/migrate.sh status
+scripts/operations/migrate.sh apply
+scripts/operations/migrate.sh status
+"${prod[@]}" ps
+"${prod[@]}" run --rm -T --no-deps wp-cli wp redis status
+```
+
+Before opening the gateway, check sign-in, media, permalink routes, public statistics, confidential reports and SMTP. Avoid overwriting the production database on code releases. Snapshot first, deploy the tested checkout, then apply only pending migrations. The registry in `scripts/operations/migrate.php` serializes runs with a MySQL advisory lock and stores completion timestamps in WordPress options. Append immutable, idempotent steps with new identifiers. Legacy scripts are never run in bulk. DDL is not transactional. Use the previous release and a rehearsed recovery plan for rollback.
+
+### Scheduled backups and version maintenance
+
+The example systemd units in `scripts/operations/` assume a checkout at `/srv/gssst` and protected backup storage at `/srv/gssst-backups`. Adjust both paths for CIC. Install the units under `/etc/systemd/system/`, run `systemctl daemon-reload`, test `systemctl start gssst-backup.service`, then `systemctl enable --now gssst-backup.timer`. This schedules daily runs at 02:00 server time. Monitor failures and disk capacity, encrypt storage, copy snapshots off-host, apply institutional retention and test restores regularly. The script never deletes older backups. A timer alone provides neither replication nor automatic failover.
+
+Production image digests are fixed in Compose. Setup expects Redis Object Cache 2.8.0 and User Role Editor 4.66.2. Review patches regularly, update approved pins and test on a restored copy. The WordPress volume persists across container replacements. Changing the image digest alone does not upgrade existing core files. Verify actual versions with `wp core version` and `wp plugin list` in the CLI container before cutover.
+
+## Faculty Academic Review
+
+Sign in with a faculty account and open **Faculty Dashboard → Academic Review**. Use **Add activity** to enter shared work once. Select faculty, activities and months, then apply the filters or export the matching summary and details to Excel. Faculty can edit their own entries. Administrators can open Academic Review from the sidebar, add entries for faculty, edit any entry and export reports. Visitors cannot access the portal. Public Academics statistics use separate public directory data.
 
 ## Editing content
 
@@ -40,7 +115,7 @@ The active theme is in `wp-content/themes/cic-theme/`.
 
 The routing map resolves existing WordPress template IDs directly to feature templates. The root `header.php`, `footer.php`, and `index.php` contain the shared layout and WordPress fallback. Responsive rules load last from `assets/shared/responsive.css`.
 
-Repository scripts are grouped by purpose. `scripts/migrations/` contains explicit content updates, `scripts/checks/` contains verification scripts, `scripts/fixtures/` contains demo seed scripts, `scripts/operations/` contains maintenance utilities, and `scripts/qa/` contains browser test pages.
+Repository scripts are grouped by purpose. `scripts/migrations/` contains explicit content updates, `scripts/checks/` contains verification scripts, `scripts/operations/` contains maintenance utilities, and `scripts/qa/` contains browser test pages.
 
 ### Formatting
 
